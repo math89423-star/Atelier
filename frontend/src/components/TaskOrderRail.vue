@@ -1,6 +1,6 @@
 <template>
-  <section class="task-rail" aria-label="任务单">
-    <header class="rail-head">
+  <section class="task-rail" :class="{ embedded }" aria-label="任务单">
+    <header v-if="!embedded" class="rail-head">
       <div class="rail-title">
         <span class="mono">A2A / ORDERS</span>
         <b>任务单 <em>{{ orders.length }}</em></b>
@@ -13,6 +13,12 @@
           <Close class="ico" />
         </button>
       </div>
+    </header>
+    <header v-else class="rail-head rail-head-compact">
+      <span class="mono">{{ orders.length }} ORDERS</span>
+      <button class="rail-btn" type="button" :disabled="refreshing" title="刷新任务单" aria-label="刷新任务单" @click="load(true)">
+        <Refresh class="ico" :class="{ spinning: refreshing }" />
+      </button>
     </header>
 
     <p v-if="error" class="rail-alert">
@@ -70,7 +76,7 @@
       </template>
     </div>
 
-    <footer class="rail-foot mono">
+    <footer v-if="!embedded" class="rail-foot mono">
       <span>{{ orders.length }} ORDERS</span>
       <span>4S AUTO</span>
     </footer>
@@ -83,6 +89,7 @@ import { Close, Refresh } from '@element-plus/icons-vue'
 import { fetchOrder, fetchOrders, type A2AOrder } from '../api/orders'
 
 defineOptions({ name: 'TaskOrderRail' })
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 defineEmits<{ close: [] }>()
 
 type StatusGroup = 'running' | 'waiting' | 'done' | 'failed'
@@ -230,6 +237,15 @@ onUnmounted(() => {
   background: var(--at-paper-3);
   color: var(--at-ink);
 }
+
+.task-rail.embedded { flex: 1 1 auto; width: 100%; min-width: 0; background: transparent; }
+.task-rail.embedded .rail-list { padding: 0 0 6px; }
+.rail-head-compact {
+  align-items: center;
+  min-height: 28px;
+  padding: 0 0 8px;
+}
+.rail-head-compact .mono { color: var(--at-muted); font-size: 7.5px; letter-spacing: 0.12em; }
 
 .rail-head {
   display: flex;

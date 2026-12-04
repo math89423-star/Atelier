@@ -1,7 +1,7 @@
 <template>
-  <div class="agent-home" :class="{ 'side-open': sideOpen, 'orders-open': ordersOpen }">
+  <div class="agent-home" :class="{ 'side-open': sideOpen, 'desk-open': deskOpen }">
     <div v-if="sideOpen" class="side-scrim" @click="closeSide" />
-    <div v-if="ordersOpen" class="orders-scrim" @click="closeOrders" />
+    <div v-if="deskOpen" class="desk-scrim" @click="closeDesk" />
 
     <aside
       id="agent-side-panel"
@@ -111,9 +111,9 @@
           <b>{{ currentTitle || '新对话' }}</b>
         </div>
         <span class="head-spacer" />
-        <button ref="ordersToggleRef" class="head-action orders-toggle" type="button" aria-controls="agent-orders-panel" @click="ordersOpen = true">
-          <el-icon><Tickets /></el-icon>
-          任务单
+        <button ref="deskToggleRef" class="head-action desk-toggle" type="button" aria-controls="agent-desk-panel" @click="openDesk()">
+          <el-icon><User /></el-icon>
+          莉露恩
         </button>
         <button v-if="curKey" class="head-action rename-action" type="button" @click="renameCurrent">重命名</button>
         <button v-if="projectName && !OFFLINE" class="head-action" type="button" @click="openArtifacts" title="浏览最近项目的产物，不进入 Agent 上下文">
@@ -447,42 +447,79 @@
       </footer>
     </main>
 
-    <aside id="agent-orders-panel" class="agent-orders" aria-label="任务单">
-      <TaskOrderRail @close="closeOrders" />
-    </aside>
-
-    <aside class="agent-desk" aria-label="莉露恩工作台">
-      <div class="desk-head mono"><span>{{ agentProfile.latin_name }} / DESK</span><span>HOME · 001</span></div>
-
-      <div class="desk-portrait">
-        <img v-if="agentProfile.avatar_url" :src="agentProfile.avatar_url" alt="莉露恩" />
-        <span v-else class="desk-portrait-fallback">{{ agentProfile.avatar || '莉' }}</span>
-        <span class="desk-portrait-code mono">LILUNE / ART DIRECTOR</span>
+    <aside id="agent-desk-panel" class="agent-desk" :class="{ 'orders-mode': deskTab === 'orders' }" aria-label="莉露恩工作台" :aria-hidden="!isWideDesk && !deskOpen ? 'true' : 'false'" :inert="!isWideDesk && !deskOpen ? true : undefined">
+      <div class="desk-head mono">
+        <span>{{ agentProfile.latin_name }} / DESK</span>
+        <span class="desk-head-end">
+          <span>HOME · 001</span>
+          <button class="desk-close" type="button" title="关闭莉露恩工作台" aria-label="关闭莉露恩工作台" @click="closeDesk">
+            <Close class="ico" />
+          </button>
+        </span>
       </div>
 
-      <div class="desk-persona">
-        <h2>{{ agentProfile.name }}</h2>
-        <p>{{ agentProfile.role }}</p>
-        <p class="desk-tone">{{ agentProfile.tone }}</p>
-      </div>
-
-      <div class="desk-stats">
-        <div><span class="mono">SESSIONS</span><b>{{ filteredSessions.length }}</b></div>
-        <div><span class="mono">ARTIFACTS</span><b>{{ artifacts.length }}</b></div>
-      </div>
-
-      <section v-if="deskArtifacts.length" class="desk-recent">
-        <div class="desk-label mono"><span>最近产物</span><button type="button" @click="openArtifacts">全部 ↗</button></div>
-        <button v-for="a in deskArtifacts" :key="a.id" class="desk-artifact" type="button" @click="openArtifact(a)">
-          <span class="desk-artifact-type mono">{{ a.type_label || a.type }}</span>
-          <span class="desk-artifact-title">{{ a.title }}</span>
-          <span class="desk-artifact-status mono">{{ a.status || '—' }}</span>
+      <div class="desk-tabs" role="tablist" aria-label="莉露恩工作台分页">
+        <button
+          id="desk-tab-profile"
+          type="button"
+          role="tab"
+          :aria-selected="deskTab === 'profile'"
+          aria-controls="desk-panel-profile"
+          :class="{ active: deskTab === 'profile' }"
+          @click="deskTab = 'profile'"
+        >
+          角色
         </button>
-      </section>
+        <button
+          id="desk-tab-orders"
+          type="button"
+          role="tab"
+          :aria-selected="deskTab === 'orders'"
+          aria-controls="desk-panel-orders"
+          :class="{ active: deskTab === 'orders' }"
+          @click="deskTab = 'orders'"
+        >
+          任务单
+        </button>
+      </div>
 
-      <div class="desk-foot">
-        <button type="button" @click="goLobby">项目大厅</button>
-        <button v-if="projectName" type="button" @click="goRoom">工作间 ↗</button>
+      <template v-if="deskTab === 'profile'">
+        <div id="desk-panel-profile" class="desk-panel" role="tabpanel" aria-labelledby="desk-tab-profile">
+          <div class="desk-portrait">
+            <img v-if="agentProfile.avatar_url" :src="agentProfile.avatar_url" alt="莉露恩" />
+            <span v-else class="desk-portrait-fallback">{{ agentProfile.avatar || '莉' }}</span>
+            <span class="desk-portrait-code mono">LILUNE / ART DIRECTOR</span>
+          </div>
+
+          <div class="desk-persona">
+            <h2>{{ agentProfile.name }}</h2>
+            <p>{{ agentProfile.role }}</p>
+            <p class="desk-tone">{{ agentProfile.tone }}</p>
+          </div>
+
+          <div class="desk-stats">
+            <div><span class="mono">SESSIONS</span><b>{{ filteredSessions.length }}</b></div>
+            <div><span class="mono">ARTIFACTS</span><b>{{ artifacts.length }}</b></div>
+          </div>
+
+          <section v-if="deskArtifacts.length" class="desk-recent">
+            <div class="desk-label mono"><span>最近产物</span><button type="button" @click="openArtifacts">全部 ↗</button></div>
+            <button v-for="a in deskArtifacts" :key="a.id" class="desk-artifact" type="button" @click="openArtifact(a)">
+              <span class="desk-artifact-type mono">{{ a.type_label || a.type }}</span>
+              <span class="desk-artifact-title">{{ a.title }}</span>
+              <span class="desk-artifact-status mono">{{ a.status || '—' }}</span>
+            </button>
+          </section>
+
+          <div class="desk-foot">
+            <button type="button" @click="goLobby">项目大厅</button>
+            <button v-if="projectName" type="button" @click="goRoom">工作间 ↗</button>
+          </div>
+        </div>
+      </template>
+
+      <div v-else id="desk-panel-orders" class="desk-orders" role="tabpanel" aria-labelledby="desk-tab-orders">
+        <TaskOrderRail embedded />
       </div>
     </aside>
 
@@ -636,7 +673,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   CircleClose, Clock, Close, Connection, Delete, EditPen, FolderOpened, House, MagicStick, Memo, Menu,
-  Paperclip, Picture, Plus, Promotion, Search, Tickets, VideoCamera,
+  Paperclip, Picture, Plus, Promotion, Search, User, VideoCamera,
 } from '@element-plus/icons-vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import AgentExtensionsPanel from '../components/AgentExtensionsPanel.vue'
@@ -777,7 +814,9 @@ const uploading = ref(false)
 const starting = ref(false)
 const progress = ref('')
 const sideOpen = ref(false)
-const ordersOpen = ref(false)
+const deskOpen = ref(false)
+const deskTab = ref<'profile' | 'orders'>('profile')
+const isWideDesk = ref(false)
 const sessionKw = ref('')
 const pendingApprovals = ref<AgentApproval[]>([])
 const productionCard = ref<any>(null)
@@ -843,12 +882,13 @@ const approvalBusyId = ref('')
 const isMobile = ref(false)
 const sideToggleRef = ref<HTMLButtonElement | null>(null)
 const sideCloseRef = ref<HTMLButtonElement | null>(null)
-const ordersToggleRef = ref<HTMLButtonElement | null>(null)
+const deskToggleRef = ref<HTMLButtonElement | null>(null)
 let approvalTimer: number | undefined
 let productionTimer: number | undefined
 let approvalSeq = 0
 let productionSeq = 0
 let mobileMedia: MediaQueryList | undefined
+let deskMedia: MediaQueryList | undefined
 
 const scrollEl = ref<HTMLElement | null>(null)
 const stickBottom = ref(true)
@@ -2657,20 +2697,30 @@ function closeSide() {
   if (isMobile.value) nextTick(() => sideToggleRef.value?.focus())
 }
 
-function closeOrders() {
-  if (!ordersOpen.value) return
-  ordersOpen.value = false
-  nextTick(() => ordersToggleRef.value?.focus())
+function openDesk(tab: 'profile' | 'orders' = 'profile') {
+  deskTab.value = tab
+  deskOpen.value = true
+  nextTick(() => document.getElementById(tab === 'orders' ? 'desk-tab-orders' : 'desk-tab-profile')?.focus())
+}
+
+function closeDesk() {
+  if (!deskOpen.value) return
+  deskOpen.value = false
+  nextTick(() => deskToggleRef.value?.focus())
 }
 
 function onWindowKeydown(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
   if (sideOpen.value) closeSide()
-  else if (ordersOpen.value) closeOrders()
+  else if (deskOpen.value) closeDesk()
 }
 
 function syncMobile(e?: MediaQueryListEvent) {
   isMobile.value = e ? e.matches : !!mobileMedia?.matches
+}
+
+function syncWideDesk(e?: MediaQueryListEvent) {
+  isWideDesk.value = e ? e.matches : !!deskMedia?.matches
 }
 
 function openExtensions(value: 'skills' | 'plugins') {
@@ -2697,6 +2747,9 @@ onMounted(async () => {
   mobileMedia = window.matchMedia('(max-width: 760px)')
   syncMobile()
   mobileMedia.addEventListener('change', syncMobile)
+  deskMedia = window.matchMedia('(min-width: 1281px)')
+  syncWideDesk()
+  deskMedia.addEventListener('change', syncWideDesk)
   window.addEventListener('paste', onPaste)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
@@ -2741,6 +2794,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('online', onOnline)
   mobileMedia?.removeEventListener('change', syncMobile)
+  deskMedia?.removeEventListener('change', syncWideDesk)
   activeAbort.value?.abort()
 })
 </script>
@@ -2748,7 +2802,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .agent-home {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) 288px;
+  grid-template-columns: 264px minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   max-height: 100vh;
@@ -2976,17 +3030,8 @@ onBeforeUnmount(() => {
 
 .agent-desk { display: none; }
 
-.agent-orders {
-  position: relative;
-  z-index: 1;
-  min-height: 0;
-  overflow: hidden;
-  border-left: 1px solid var(--at-line);
-  background: var(--at-paper-3);
-}
-
-.orders-scrim { display: none; }
-.orders-toggle { display: none; align-items: center; gap: 4px; }
+.desk-scrim { display: none; }
+.desk-toggle { display: none; align-items: center; gap: 4px; }
 
 .chat-head {
   display: flex;
@@ -3755,6 +3800,54 @@ onBeforeUnmount(() => {
 }
 
 .desk-head { display: flex; justify-content: space-between; gap: 8px; color: var(--at-gold); font-size: 8px; letter-spacing: 0.12em; }
+.desk-head-end { display: flex; align-items: center; gap: 6px; }
+.desk-close {
+  display: none;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--at-muted);
+  cursor: pointer;
+}
+.desk-close:hover { border-color: var(--at-line); color: var(--at-ink); }
+.desk-close .ico { width: 13px; height: 13px; }
+
+.desk-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--at-line);
+}
+.desk-tabs button {
+  position: relative;
+  padding: 9px 2px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--at-muted);
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.desk-tabs button::after {
+  content: '';
+  position: absolute;
+  right: 18%;
+  bottom: -1px;
+  left: 18%;
+  height: 1px;
+  background: transparent;
+}
+.desk-tabs button:hover { color: var(--at-ink-2); }
+.desk-tabs button.active { color: var(--at-ink); }
+.desk-tabs button.active::after { background: var(--at-gold); }
+.desk-tabs em { margin-left: 4px; color: var(--at-muted); font-family: var(--at-mono); font-size: 8px; font-style: normal; }
+
+.desk-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 16px; }
+.agent-desk.orders-mode { gap: 8px; overflow: hidden; }
+.desk-orders { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
 .desk-portrait {
   position: relative;
@@ -3806,28 +3899,30 @@ onBeforeUnmount(() => {
 .desk-foot button { padding: 0; border: 0; background: transparent; color: var(--at-muted); font-size: 9px; cursor: pointer; }
 .desk-foot button:hover { color: var(--at-ink); }
 
-@media (min-width: 1760px) {
-  .agent-home { grid-template-columns: 264px minmax(0, 1fr) 288px 304px; }
+@media (min-width: 1281px) {
+  .agent-home { grid-template-columns: 264px minmax(0, 1fr) 304px; }
   .agent-desk { display: flex; }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
   .agent-home { grid-template-columns: 264px minmax(0, 1fr); }
-  .agent-orders {
+  .agent-desk {
     position: fixed;
     z-index: 48;
     top: 0;
     right: 0;
     bottom: 0;
+    display: flex;
     width: min(330px, 92vw);
     transform: translateX(102%);
     transition: transform 180ms ease;
     border-left: 1px solid var(--at-line);
     box-shadow: -18px 0 40px rgba(27, 22, 32, 0.12);
   }
-  .agent-home.orders-open .agent-orders { transform: translateX(0); }
-  .orders-scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(27, 22, 32, 0.22); }
-  .orders-toggle { display: inline-flex; }
+  .agent-home.desk-open .agent-desk { transform: translateX(0); }
+  .desk-scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(27, 22, 32, 0.22); }
+  .desk-toggle { display: inline-flex; }
+  .desk-close { display: grid; }
 }
 
 @media (max-width: 980px) {
