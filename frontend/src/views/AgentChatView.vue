@@ -197,12 +197,13 @@
                   </div>
                 </details>
 
-                <div v-if="t.status === 'running' && !t.a && (!t.acts || !t.acts.length)" class="running-line">
-                  <i class="run-dot" />
-                  <span>{{ progress || '思考中…' }}</span>
-                </div>
-
                 <MarkdownView v-if="t.a" class="chat-md agent-md" :content="t.a" />
+
+                <div v-if="t.status === 'running'" class="running-line" role="status" aria-live="polite">
+                  <span class="run-dots" aria-hidden="true"><i /><i /><i /></span>
+                  <span class="run-label mono">运行中</span>
+                  <span class="run-text">{{ progress || (t.a ? '正在输出…' : '正在执行…') }}</span>
+                </div>
 
                 <div v-if="t.replyFiles && t.replyFiles.length" class="reply-media">
                   <template v-for="(f, ri) in t.replyFiles" :key="`${f.url}:${ri}`">
@@ -3136,17 +3137,26 @@ onBeforeUnmount(() => {
 .act-row.is-think .act-label { color: var(--at-gold); }
 .act-row.is-tool .act-label { color: var(--at-iris); }
 
-.running-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; color: var(--at-muted); font-size: 10.5px; }
-.run-dot {
-  width: 6px;
-  height: 6px;
+.running-line { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px; color: var(--at-muted); font-size: 10.5px; }
+.running-line .run-label {
+  color: var(--at-gold);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+.running-line .run-text { min-width: 0; overflow-wrap: anywhere; }
+.run-dots { display: inline-flex; align-items: center; gap: 3px; height: 10px; flex: 0 0 auto; }
+.run-dots i {
+  width: 4px;
+  height: 4px;
   border-radius: 999px;
   background: var(--at-gold);
-  animation: agent-pulse 1.4s ease-in-out infinite;
+  animation: agent-bounce 1.1s ease-in-out infinite;
 }
-@keyframes agent-pulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1); }
+.run-dots i:nth-child(2) { animation-delay: 0.14s; }
+.run-dots i:nth-child(3) { animation-delay: 0.28s; }
+@keyframes agent-bounce {
+  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
 }
 
 .agent-body .agent-md { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 13px; line-height: 1.85; }
@@ -3894,5 +3904,6 @@ onBeforeUnmount(() => {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+  .run-dots i { opacity: 1; }
 }
 </style>
