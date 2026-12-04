@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import os
 import secrets
 import urllib.parse
@@ -19,7 +20,7 @@ PUBLIC_PATHS = {
     "/api/v1/auth/register",
     "/api/v1/auth/config",
 }
-# Agent 工具网关：只接受本机回环（容器内 dsh 进程）调用，不暴露给外部。
+# Agent 工具网关：允许本机/容器私网直连；公网来源仍由登录网关拦截。
 INTERNAL_HEADER = "X-Atelier-Internal"
 AGENT_PREFIX = "/api/v1/agent"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -50,23 +51,56 @@ def client_ip() -> str:
     return str(request.remote_addr or "")[:200]
 
 
-def _loopback_request() -> bool:
-    return str(request.remote_addr or "") in ("127.0.0.1", "::1")
+def _private_address(raw: str) -> bool:
+    """回环、RFC1918、容器网段与链路本地地址。"""
+    value = str(raw or "").strip().strip("[]").split("%", 1)[0]
+    if not value:
+        return False
+    try:
+        ip = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return bool(ip.is_loopback or ip.is_private or ip.is_link_local)
+
+
+def _agent_gateway_request(path: str) -> bool:
+    """Agent 网关的私网直连通道。
+
+    允许本机回环、Docker bridge / 宿主机私网地址调用；如果反向代理带来了
+    公网 X-Forwarded-For，则拒绝，避免把 `/api/v1/agent/*` 暴露到公网。
+    """
+    if not (path == AGENT_PREFIX or path.startswith(AGENT_PREFIX + "/")):
+        return False
+    if not _private_address(request.remote_addr):
+        return False
+    if trust_proxy():
+        forwarded = str(request.headers.get("X-Forwarded-For", ""))
+        for item in forwarded.split(","):
+            item = item.strip()
+            if item and not _private_address(item):
+                return False
+    return True
+
+
+def internal_token() -> str:
+    """进程内服务凭据；Agent 网关回环调用领域路由时携带。"""
+    try:
+        return str(current_app.config.get("ATELIER_INTERNAL_TOKEN") or "")
+    except Exception:
+        return str(os.getenv("ATELIER_INTERNAL_TOKEN", "")).strip()
 
 
 def _internal_request(path: str) -> bool:
-    """Agent 网关直连：只对本机回环放行。
+    """Agent 网关直连，或带有效进程内凭据的服务调用。
 
-    - `/api/v1/agent/*`：dsh 进程直接调网关，网关自己再做白名单/确认门；
-    - 其余路由：网关回环调用领域路由时带进程内 token（X-Atelier-Internal），
-      外部请求（nginx/公网）remote_addr 不是回环，拿不到这条通道。
+    - `/api/v1/agent/*`：本机/容器私网可直连，公网来源必须带有效凭据；
+    - 其余路由：网关回环调用领域路由时带 `X-Atelier-Internal`，
+      外部请求拿不到这条通道。
     """
-    if not _loopback_request():
-        return False
-    if path == AGENT_PREFIX or path.startswith(AGENT_PREFIX + "/"):
+    if _agent_gateway_request(path):
         return True
     sent = str(request.headers.get(INTERNAL_HEADER, ""))
-    secret = str(current_app.config.get("ATELIER_INTERNAL_TOKEN") or "")
+    secret = internal_token()
     return bool(secret and sent and hmac.compare_digest(sent, secret))
 
 

@@ -530,12 +530,9 @@ def _query_for(tool, args):
 
 
 def _internal_token():
-    """网关回环调用领域路由时证明自己：只发给本机回环，不外发。"""
-    try:
-        from flask import current_app
-        return str(current_app.config.get("ATELIER_INTERNAL_TOKEN") or "")
-    except Exception:
-        return str(os.getenv("ATELIER_INTERNAL_TOKEN", ""))
+    """网关回环调用领域路由时证明自己。"""
+    from ..auth.service import internal_token
+    return internal_token()
 
 
 def _http_call(tool, args):
@@ -547,10 +544,9 @@ def _http_call(tool, args):
     payload = {k: v for k, v in args.items() if k not in path_keys and k not in query_keys}
     data = None
     headers = {"Accept": "application/json"}
-    if "127.0.0.1" in LOOPBACK_BASE or "localhost" in LOOPBACK_BASE:
-        token = _internal_token()
-        if token:
-            headers["X-Atelier-Internal"] = token
+    token = _internal_token()
+    if token:
+        headers["X-Atelier-Internal"] = token
     if tool["method"] == "GET":
         if payload:
             raise ToolError("GET 工具不接受请求体参数：%s" % " / ".join(sorted(payload)), 400, 4001)

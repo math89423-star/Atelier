@@ -19,6 +19,7 @@ import uuid
 from pathlib import Path
 
 from . import lport_a2a
+from ..auth.service import internal_token
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DB_PATH = DATA_DIR / "production_jobs.db"
@@ -407,10 +408,14 @@ def _write_receipt(row, artifact, status="done"):
         "log_tail": "",
     }
     base = os.getenv("AGENT_LOOPBACK_BASE", "http://127.0.0.1:5001").rstrip("/")
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    token = internal_token()
+    if token:
+        headers["X-Atelier-Internal"] = token
     req = urllib.request.Request(
         base + "/api/v1/receipts",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers=headers,
         method="POST",
     )
     try:
