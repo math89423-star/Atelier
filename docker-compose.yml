@@ -1,0 +1,119 @@
+name: sulianimecreator
+
+services:
+  suli-anime-mysql:
+    image: mysql:8.4
+    container_name: sulianimecreator-mysql-1
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-suli2026}
+      - MYSQL_DATABASE=suli_anime
+      - MYSQL_USER=suli
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-suli2026}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 2s
+      retries: 20
+    networks:
+      default:
+        aliases: [suli-anime-mysql]
+  # service 名不叫 backend：compose 会把 service 名注册成该服务所在**每个**网络的别名，
+  # 叫 backend 就会在共享网络 infra 上跟 L-Port 的 lport_backend 抢同一个名字
+  # （DNS 随机返回两个 IP → 解析到对方再连 :5001 必被拒，「有时通有时不通」）。
+  # 改名后 infra 上只有 suli-anime-backend；私有网络上额外挂 backend 别名给自家 frontend。
+  suli-anime-backend:
+    build: ./backend
+    container_name: sulianimecreator-backend-1
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./backend/data:/app/data
+      # 后端源码热挂：镜像里的 app/ 是构建期副本，改了代码不重建镜像就永远是旧逻辑
+      # （2026-10-16 事故：cast 角色库化改完，路由 404，查出来跑的是旧镜像）。
+      - ./backend/app:/app/app
+      # Agent 可直接修改 canonical skills；写入权限仅授予 /skills，其他源码/运行目录保持只读。
+      - ./skills:/skills
+      # L-Port 共享库（可选）：导演包 / 单图方案写进 suli_packages/。
+      # 默认指向仓库内 .local/lport-lib（本地挂载，不入库）；接入 L-Port 时用 LPORT_LIB_PATH 覆盖。
+      - ${LPORT_LIB_PATH:-./.local/lport-lib}:/lport-lib
+      # dsh 原生 runtime 家目录（项目本地 ./dsh-home:/root/.dsh）：
+      # 首次部署先 mkdir dsh-home，把宿主 ~/.dsh/{profiles,.credentials.yaml} 拷进去；
+      # sessions/凭据全落这里，不进镜像。详见 README 部署节。
+      - ./dsh-home:/root/.dsh
+      # dsh CLI 各版本（宿主 dsh-runtime/<版本>/，由 scripts/dsh-runtime.sh 安装）：
+      # 挂进来后容器按 DSH_VERSION 选版本跑，dsh 升版不必重建镜像。
+      # 每版本目录自带完整的 @deepseek-ai/* bundle（profile 的 dsh-base/dsh-headless 从这里解析），
+      # 所以不同版本互不干扰。
+      - ./dsh-runtime:/opt/dsh
+      # 项目指令链：容器 WORKDIR=/app，AGENTS.md 走"cwd 向上收集"，两处都要挂。
+      - ./backend/AGENTS.md:/app/AGENTS.md:ro
+      - ./AGENTS.md:/AGENTS.md:ro
+      # dsh 桥接层（拒答治理口径：授权话术不再贴进 user 消息，改走系统级注入）。
+      # 镜像里是构建期副本；改这一个文件不必整镜像 rebuild，挂进去即可热生效（重启容器）。
+      - ./backend/app/api/dsh.py:/app/app/api/dsh.py:ro
+    extra_hosts:
+      # 宿主自带 SearXNG（:8888）时，容器内用 http://host.docker.internal:8888 够到它；
+      # 不填 SEARXNG_URL 则走容器内 127.0.0.1:8888（连不上自动降级 Wikipedia/DDG，不报错）
+      - "host.docker.internal:host-gateway"
+    environment:
+      - DATABASE_URL=mysql+pymysql://suli:${MYSQL_PASSWORD:-suli2026}@suli-anime-mysql:3306/suli_anime?charset=utf8mb4
+      - FLASK_DEBUG=0
+      # 登录/会话：生产必须 ATELIER_ENV=production + 强密码 + HTTPS；首次启动用 bootstrap 密码建管理员。
+      - ATELIER_ENV=${ATELIER_ENV:-development}
+      - ATELIER_SECURE_COOKIES=${ATELIER_SECURE_COOKIES:-0}
+      - ATELIER_TRUST_PROXY=${ATELIER_TRUST_PROXY:-0}
+      - ATELIER_PUBLIC_ORIGIN=${ATELIER_PUBLIC_ORIGIN:-}
+      # dsh CLI 版本：装在宿主 dsh-runtime/<版本>/，容器挂载后按此选版本。
+      # 升版 = scripts/dsh-runtime.sh install <版本> + 改 .env 的 DSH_VERSION + 重启容器，
+      # 不重建镜像（dsh 已移出镜像，见 backend/Dockerfile）。
+      - DSH_VERSION=${DSH_VERSION:-0.2.0-rc.2}
+      - DSH_BIN=/opt/dsh/${DSH_VERSION:-0.2.0-rc.2}/bin/dsh
+      - DSH_HOME=/root/.dsh
+      - DSH_TIMEOUT_S=180
+      # dsh 是 Node 进程，默认只认 Node 内置根（编在二进制里，apt/pip 都管不到）。
+      # 让它改用 OpenSSL 系统库：ca-certificates 一升级就同步生效，不再三处漂移。
+      - NODE_OPTIONS=--use-openssl-ca
+      - SEARXNG_URL=http://searxng:8080
+      - OPENCODE_API_KEY=${OPENCODE_API_KEY:-}
+      - OPENCODE_BASE=${OPENCODE_BASE:-https://opencode.ai/zen/go/v1}
+      # 仅离线兜底：模型真源是设置页 / backend/data/model_settings.json；不要把这里当运行时配置改
+      - OPENCODE_MODEL=${OPENCODE_MODEL:-opencode-go/mimo-v2.6-flash}
+      # 境外站点下载代理（容器直连不通时用；留空=直连）。
+      # 地址按自己环境设置，不写死默认值。
+      - MEDIA_DL_PROXY=${MEDIA_DL_PROXY:-}
+    env_file:
+      - path: ./.env
+        required: false
+    depends_on:
+      suli-anime-mysql:
+        condition: service_healthy
+    networks:
+      default:
+        # 私有网络：backend 这个名字只归我们（frontend 的 nginx proxy_pass http://backend:5001 走这里）。
+        aliases: [backend]
+      infra:
+        # 共享网络 infra 上**不叫 backend** —— 那个名字已归 L-Port 的 lport_backend
+        # （同一个 infra 上两个容器都注册 backend 时，DNS 会随机返回两个 IP：
+        #  解析到 L-Port 那台再连 :5001 必然被拒，表现为「有时通有时不通」）。
+        # 这里用项目唯一别名，谁要调我们走 suli-anime-backend:5001。
+        aliases: [suli-anime-backend]
+    restart: unless-stopped
+  frontend:
+    build: ./frontend
+    # 5173 已被 L-Port 的 Vite 占用；Atelier 的容器前端沿用原来的 5174 端口。
+    ports:
+      - "5174:80"
+    depends_on:
+      - suli-anime-backend
+      - suli-anime-mysql
+    restart: unless-stopped
+networks:
+  infra:
+    external: true
+volumes:
+  mysql-data:

@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-11-30T18:34:51+0800",
+  "base": "http://127.0.0.1:5001",
+  "episode_id": "EP-RAIN-01",
+  "python": "3.14.4",
+  "health": {
+    "ok": true,
+    "blueprints": 14,
+    "route_count": 201,
+    "route_total": 204
+  },
+  "runs": 20,
+  "warmup": 1,
+  "elapsed_ms": {
+    "p50": 2.23,
+    "p95": 2.39,
+    "min": 2.07,
+    "max": 2.43
+  },
+  "bundle": {
+    "files": 12,
+    "zip_bytes": 8106,
+    "manifest_entries": 11,
+    "missing": 0,
+    "verified_sha256": 11
+  },
+  "stable_files": {
+    "stable": 11,
+    "total": 12,
+    "changed": [
+      "manifest.json"
+    ]
+  },
+  "package_ids": [
+    "PKG-EP-RAIN-01-1796034890",
+    "PKG-EP-RAIN-01-1796034891"
+  ]
+}

@@ -1,0 +1,34 @@
+# 生产覆盖层：只在云服务器上叠加使用。
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# 原则：
+# - MySQL / 后端不再 publish 到公网；公网只经宿主 Nginx 的 8443(TLS) 进前端。
+# - 前端只绑 127.0.0.1:5174，由宿主 Nginx 反代；容器内 nginx 再反代 backend:5001。
+# - Cookie 必须 Secure；后端信任 X-Forwarded-Proto。
+services:
+  suli-anime-mysql:
+    ports: !reset []
+    mem_limit: 512m
+
+  suli-anime-backend:
+    ports: !reset []
+    environment:
+      ATELIER_ENV: production
+      ATELIER_SECURE_COOKIES: "1"
+      ATELIER_TRUST_PROXY: "1"
+      ATELIER_PUBLIC_ORIGIN: "${ATELIER_PROD_ORIGIN:-https://117.72.162.27,https://117.72.162.27:8443,https://atelier.117-72-162-27.sslip.io}"
+      # 云端 SearXNG 跑 host 网络，不在 Atelier 的 compose 网络里。
+      SEARXNG_URL: http://host.docker.internal:8080
+    mem_limit: 1200m
+    # 云端没有本地那套共享 infra 网络；只保留默认网络，避免依赖 external network。
+    networks: !override
+      default:
+        aliases: [backend]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports: !override
+      - "127.0.0.1:5174:80"
+    mem_limit: 128m
