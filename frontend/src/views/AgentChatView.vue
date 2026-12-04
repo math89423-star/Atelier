@@ -1,6 +1,7 @@
 <template>
-  <div class="agent-home" :class="{ 'side-open': sideOpen }">
+  <div class="agent-home" :class="{ 'side-open': sideOpen, 'orders-open': ordersOpen }">
     <div v-if="sideOpen" class="side-scrim" @click="closeSide" />
+    <div v-if="ordersOpen" class="orders-scrim" @click="closeOrders" />
 
     <aside
       id="agent-side-panel"
@@ -110,6 +111,10 @@
           <b>{{ currentTitle || '新对话' }}</b>
         </div>
         <span class="head-spacer" />
+        <button ref="ordersToggleRef" class="head-action orders-toggle" type="button" aria-controls="agent-orders-panel" @click="ordersOpen = true">
+          <el-icon><Tickets /></el-icon>
+          任务单
+        </button>
         <button v-if="curKey" class="head-action rename-action" type="button" @click="renameCurrent">重命名</button>
         <button v-if="projectName && !OFFLINE" class="head-action" type="button" @click="openArtifacts" title="浏览最近项目的产物，不进入 Agent 上下文">
           产物 <span class="mono">{{ artifacts.length }}</span>
@@ -442,6 +447,10 @@
       </footer>
     </main>
 
+    <aside id="agent-orders-panel" class="agent-orders" aria-label="任务单">
+      <TaskOrderRail @close="closeOrders" />
+    </aside>
+
     <aside class="agent-desk" aria-label="莉露恩工作台">
       <div class="desk-head mono"><span>{{ agentProfile.latin_name }} / DESK</span><span>HOME · 001</span></div>
 
@@ -627,7 +636,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   CircleClose, Clock, Close, Connection, Delete, EditPen, FolderOpened, House, MagicStick, Memo, Menu,
-  Paperclip, Picture, Plus, Promotion, Search, VideoCamera,
+  Paperclip, Picture, Plus, Promotion, Search, Tickets, VideoCamera,
 } from '@element-plus/icons-vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import AgentExtensionsPanel from '../components/AgentExtensionsPanel.vue'
@@ -636,6 +645,7 @@ import ArtifactSheet from '../components/room/ArtifactSheet.vue'
 import BranchNotes from '../components/room/BranchNotes.vue'
 import ProductionConfirmCard from '../components/studio/ProductionConfirmCard.vue'
 import IntentEditor from '../components/studio/IntentEditor.vue'
+import TaskOrderRail from '../components/TaskOrderRail.vue'
 import { api } from '../api/client'
 import { agentApi, DEFAULT_AGENT_PROFILE, type AgentArtifact, type AgentProfile } from '../api/agent'
 import { artPlanApi } from '../api/art'
@@ -767,6 +777,7 @@ const uploading = ref(false)
 const starting = ref(false)
 const progress = ref('')
 const sideOpen = ref(false)
+const ordersOpen = ref(false)
 const sessionKw = ref('')
 const pendingApprovals = ref<AgentApproval[]>([])
 const productionCard = ref<any>(null)
@@ -832,6 +843,7 @@ const approvalBusyId = ref('')
 const isMobile = ref(false)
 const sideToggleRef = ref<HTMLButtonElement | null>(null)
 const sideCloseRef = ref<HTMLButtonElement | null>(null)
+const ordersToggleRef = ref<HTMLButtonElement | null>(null)
 let approvalTimer: number | undefined
 let productionTimer: number | undefined
 let approvalSeq = 0
@@ -2645,8 +2657,16 @@ function closeSide() {
   if (isMobile.value) nextTick(() => sideToggleRef.value?.focus())
 }
 
+function closeOrders() {
+  if (!ordersOpen.value) return
+  ordersOpen.value = false
+  nextTick(() => ordersToggleRef.value?.focus())
+}
+
 function onWindowKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && sideOpen.value) closeSide()
+  if (e.key !== 'Escape') return
+  if (sideOpen.value) closeSide()
+  else if (ordersOpen.value) closeOrders()
 }
 
 function syncMobile(e?: MediaQueryListEvent) {
@@ -2728,7 +2748,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .agent-home {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr) 288px;
   height: 100vh;
   height: 100dvh;
   max-height: 100vh;
@@ -2955,6 +2975,18 @@ onBeforeUnmount(() => {
 }
 
 .agent-desk { display: none; }
+
+.agent-orders {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--at-line);
+  background: var(--at-paper-3);
+}
+
+.orders-scrim { display: none; }
+.orders-toggle { display: none; align-items: center; gap: 4px; }
 
 .chat-head {
   display: flex;
@@ -3774,9 +3806,28 @@ onBeforeUnmount(() => {
 .desk-foot button { padding: 0; border: 0; background: transparent; color: var(--at-muted); font-size: 9px; cursor: pointer; }
 .desk-foot button:hover { color: var(--at-ink); }
 
-@media (min-width: 1440px) {
-  .agent-home { grid-template-columns: 264px minmax(0, 1fr) 304px; }
+@media (min-width: 1760px) {
+  .agent-home { grid-template-columns: 264px minmax(0, 1fr) 288px 304px; }
   .agent-desk { display: flex; }
+}
+
+@media (max-width: 1180px) {
+  .agent-home { grid-template-columns: 264px minmax(0, 1fr); }
+  .agent-orders {
+    position: fixed;
+    z-index: 48;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(330px, 92vw);
+    transform: translateX(102%);
+    transition: transform 180ms ease;
+    border-left: 1px solid var(--at-line);
+    box-shadow: -18px 0 40px rgba(27, 22, 32, 0.12);
+  }
+  .agent-home.orders-open .agent-orders { transform: translateX(0); }
+  .orders-scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(27, 22, 32, 0.22); }
+  .orders-toggle { display: inline-flex; }
 }
 
 @media (max-width: 980px) {

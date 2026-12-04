@@ -74,5 +74,6 @@ declare module 'vue' {
     ShotGrammar: typeof import('./src/components/tools/ShotGrammar.vue')['default']
     SlotZoomImage: typeof import('./src/components/SlotZoomImage.vue')['default']
     StoryPlayOverlay: typeof import('./src/components/StoryPlayOverlay.vue')['default']
+    TaskOrderRail: typeof import('./src/components/TaskOrderRail.vue')['default']
   }
 }

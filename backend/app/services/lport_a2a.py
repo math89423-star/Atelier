@@ -95,6 +95,39 @@ def status(job_id):
     return _request("GET", "/api/a2a/art-jobs/%s" % urllib.parse.quote(str(job_id), safe=""))
 
 
+def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0):
+    """拉 L-Port 统一任务单读模型；状态/排序/计数都在 L-Port 算好。"""
+    params = {
+        "origin": origin or "atelier",
+        "limit": str(max(1, min(int(limit or 100), 100))),
+        "offset": str(max(0, int(offset or 0))),
+    }
+    if status:
+        params["status"] = status
+    if project_id:
+        params["project_id"] = project_id
+    if q:
+        params["q"] = q
+    return _request("GET", "/api/a2a/orders?" + urllib.parse.urlencode(params), timeout=20)
+
+
+def order(job_id):
+    return _request("GET", "/api/a2a/orders/%s" % urllib.parse.quote(str(job_id), safe=""), timeout=20)
+
+
+def set_origins(items):
+    return _request("POST", "/api/a2a/art-jobs/origins", {"items": items}, timeout=20)
+
+
+def append_event(job_id, event_type, payload=None):
+    return _request(
+        "POST",
+        "/api/a2a/art-jobs/%s/events" % urllib.parse.quote(str(job_id), safe=""),
+        {"event_type": event_type, "payload": payload or {}},
+        timeout=15,
+    )
+
+
 def cancel(job_id):
     return _request("POST", "/api/a2a/art-jobs/%s/cancel" % urllib.parse.quote(str(job_id), safe=""))
 
@@ -121,11 +154,18 @@ def verify_callback(raw: bytes, signature: str) -> bool:
     return hmac.compare_digest(str(signature), expected)
 
 
+def absolute_media_url(media_url: str) -> str:
+    text = str(media_url or "").strip()
+    if not text or text.startswith("http://") or text.startswith("https://"):
+        return text
+    return PUBLIC_BASE + ("" if text.startswith("/") else "/") + text
+
+
 def download_artifact(media_url: str, max_bytes: int = 64 * 1024 * 1024):
     """把 L-Port 成图抓回 Atelier；返回 (bytes, content_type, ext)。"""
     if not media_url:
         raise LPortA2AError("成图 URL 为空", 502, 5021)
-    url = media_url if media_url.startswith("http") else PUBLIC_BASE + media_url
+    url = absolute_media_url(media_url)
     req = urllib.request.Request(url, headers={"Accept": "image/*"})
     try:
         with urllib.request.urlopen(req, timeout=max(10, TIMEOUT)) as resp:

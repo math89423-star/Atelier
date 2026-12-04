@@ -267,6 +267,7 @@ def quote(plan, body=None):
         "plan_id": plan.get("id"),
         "plan_revision": str(plan.get("updated_at") or ""),
         "brief": brief,
+        "origin": body.get("origin") if isinstance(body.get("origin"), dict) else {},
         "execution_policy": body.get("execution_policy") or {
             "deadline_sec": 1800,
             "allow_wait_sec": 600,
@@ -301,6 +302,21 @@ def _is_recoverable_capacity(capacity):
     return "COMFYUI_OFFLINE" in reasons and str(action.get("type") or "") == "prepare_model"
 
 
+def _note_rejected(job_id, reason, message):
+    """把 Atelier 本地拒绝写回 L-Port，保证两端任务单都显示 blocked。
+
+    这只是状态备注，不改变 L-Port 工单状态；失败时不影响本地拒绝路径。
+    """
+    try:
+        lport_a2a.append_event(job_id, "job.approval_rejected", {
+            "reason": str(reason or "approval_rejected")[:80],
+            "message": str(message or "")[:240],
+            "source": "atelier",
+        })
+    except Exception:
+        pass
+
+
 def approve(plan, quote_id):
     row = find_quote(plan.get("id"), quote_id)
     if not row:
@@ -313,11 +329,13 @@ def approve(plan, quote_id):
     if str(plan.get("updated_at") or "") != str(row.get("plan_revision") or ""):
         _update_job(row["job_id"], status=STATUS_CAPACITY_CHANGED,
                     error="方案在报价后被修改，请重新报价")
+        _note_rejected(row["job_id"], "plan_revision_changed", "方案在报价后被修改，请重新报价")
         raise ProductionError("方案在报价后被修改，请重新报价", 409, 4091)
 
     quote_data = row.get("quote") or {}
     capacity = row.get("capacity") or quote_data.get("capacity") or {}
     if capacity.get("state") == "unavailable" and not _is_recoverable_capacity(capacity):
+        _note_rejected(row["job_id"], "capacity_unavailable", "当前容量不可用，不能执行")
         raise ProductionError("当前容量不可用，不能执行", 409, 4093,
                               {"capacity": capacity, "quote_id": quote_id})
 

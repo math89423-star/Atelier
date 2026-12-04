@@ -2,7 +2,7 @@
 另含出图引擎画像（image-models）：四家生产引擎的提示词形态/质量标签/纪律，craft 归
 skills/image/illustration-prompt/references/models/production-models.md（本文件只给机器可读真源，不重写规范）。
 """
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 import json
 import time
 
@@ -144,6 +144,34 @@ def _plan_pid(p):
         return pid
     page = (p or {}).get("page") if isinstance((p or {}).get("page"), dict) else {}
     return _episode_pid(str(page.get("episode_id") or ""))
+
+
+def _order_origin(p):
+    """任务单来源快照：L-Port 侧也只有这份信息，不回头查 Atelier。"""
+    pid = _plan_pid(p)
+    project_name = ""
+    if pid:
+        try:
+            from . import projects
+            project_name = str((projects.get_project(pid) or {}).get("name") or "")
+        except Exception:
+            project_name = ""
+    return {
+        "app": "atelier",
+        "project_id": pid,
+        "project_name": project_name,
+        "plan_id": str((p or {}).get("id") or ""),
+        "plan_title": str((p or {}).get("title") or "")[:200],
+    }
+
+
+def _order_media(order):
+    """成图走 Atelier 同源代理，浏览器不直接持有 L-Port 地址或服务 token。"""
+    task = order.get("task")
+    job_id = str(order.get("job_id") or "").strip()
+    if isinstance(task, dict) and task.get("image_url") and job_id:
+        task["image_url"] = "/api/v1/art/production/orders/%s/image" % job_id
+    return order
 
 
 def _plan_visible(p):
@@ -1486,6 +1514,7 @@ def production_quote(plan_id):
     if p is None:
         return jsonify({"code": 4040, "msg": "方案不存在"}), 404
     body = request.get_json(force=True, silent=True) or {}
+    body["origin"] = _order_origin(p)
     try:
         job = production_service.quote(p, body)
     except production_service.ProductionError as exc:
@@ -1527,6 +1556,90 @@ def production_status(plan_id):
         return _production_error(exc)
     _mark_plan_production(p, job)
     return ok(job)
+
+
+@bp.get("/production/orders")
+def production_orders():
+    """A2A 任务单列表：L-Port 统一读模型 + Atelier 项目权限过滤。"""
+    from ..services import lport_a2a, production_orders
+    try:
+        raw = lport_a2a.orders(origin="atelier", limit=500)
+    except lport_a2a.LPortA2AError as exc:
+        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 502
+
+    items = []
+    for order in raw.get("items") or []:
+        plan = _plan(str(order.get("plan_id") or ""))
+        if plan is None or not _plan_visible(plan):
+            continue
+        origin = _order_origin(plan)
+        order.update({
+            "title": origin.get("plan_title") or origin.get("project_name")
+                     or order.get("plan_id") or order.get("job_id"),
+            "project_id": origin.get("project_id") or "",
+            "project_name": origin.get("project_name") or "",
+            "plan_title": origin.get("plan_title") or "",
+            "origin": origin,
+        })
+        _order_media(order)
+        items.append(order)
+
+    data = production_orders.view(
+        items,
+        status=request.args.get("status") or "",
+        project_id=request.args.get("project_id") or "",
+        q=request.args.get("q") or "",
+        limit=request.args.get("limit") or 50,
+        offset=request.args.get("offset") or 0,
+    )
+    return ok(data)
+
+
+@bp.get("/production/orders/<job_id>/image")
+def production_order_image(job_id):
+    """同源代理 L-Port 成图；仍按 Atelier 项目 ACL 校验。"""
+    from ..services import lport_a2a
+    try:
+        order = lport_a2a.order(job_id)
+    except lport_a2a.LPortA2AError as exc:
+        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 404
+    plan = _plan(str(order.get("plan_id") or ""))
+    if plan is None or not _plan_visible(plan):
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    media_url = str(((order.get("task") or {}).get("image_url")) or "").strip()
+    if not media_url:
+        return jsonify({"code": 4041, "msg": "该任务单还没有成图"}), 404
+    try:
+        data, content_type, _ = lport_a2a.download_artifact(media_url)
+    except lport_a2a.LPortA2AError as exc:
+        return jsonify({"code": exc.code, "msg": exc.message}), 502
+    response = Response(data, mimetype=content_type)
+    response.headers["Cache-Control"] = "private, max-age=300"
+    return response
+
+
+@bp.get("/production/orders/<job_id>")
+def production_order_detail(job_id):
+    from ..services import lport_a2a
+    try:
+        order = lport_a2a.order(job_id)
+    except lport_a2a.LPortA2AError as exc:
+        status = 404 if exc.http_status == 404 else 502
+        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), status
+    plan = _plan(str(order.get("plan_id") or ""))
+    if plan is None or not _plan_visible(plan):
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    origin = _order_origin(plan)
+    order.update({
+        "title": origin.get("plan_title") or origin.get("project_name")
+                 or order.get("plan_id") or order.get("job_id"),
+        "project_id": origin.get("project_id") or "",
+        "project_name": origin.get("project_name") or "",
+        "plan_title": origin.get("plan_title") or "",
+        "origin": origin,
+    })
+    _order_media(order)
+    return ok(order)
 
 
 @bp.get("/production/jobs")
