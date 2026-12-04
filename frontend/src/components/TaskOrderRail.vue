@@ -92,7 +92,7 @@ defineOptions({ name: 'TaskOrderRail' })
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 defineEmits<{ close: [] }>()
 
-type StatusGroup = 'running' | 'waiting' | 'done' | 'failed'
+type StatusGroup = 'running' | 'waiting' | 'done' | 'failed' | 'cancelled'
 
 const orders = ref<A2AOrder[]>([])
 const loading = ref(true)
@@ -113,12 +113,14 @@ const detail = computed(() => (expandedId.value ? details.value[expandedId.value
 function statusGroup(order: A2AOrder): StatusGroup {
   if (order.status === 'running') return 'running'
   if (order.status === 'completed') return 'done'
-  if (order.status === 'failed' || order.status === 'cancelled') return 'failed'
+  if (order.status === 'cancelled') return 'cancelled'
+  if (order.status === 'failed') return 'failed'
   return 'waiting'
 }
 
 function statusText(order: A2AOrder): string {
-  return { running: '进行中', waiting: '等待中', done: '已完成', failed: '失败' }[statusGroup(order)]
+  if (order.status_label) return order.status_label
+  return { running: '进行中', waiting: '等待中', done: '已完成', failed: '失败', cancelled: '已取消' }[statusGroup(order)]
 }
 
 function orderTitle(order: A2AOrder): string {
@@ -155,7 +157,7 @@ function costText(order: A2AOrder): string {
 }
 
 function statusNote(order: A2AOrder): string {
-  if (order.status === 'cancelled') return '已取消'
+  if (order.status === 'cancelled') return order.status_reason || '已取消'
   return order.status_reason || ''
 }
 
@@ -326,6 +328,7 @@ onUnmounted(() => {
 .order-status.is-waiting { border-color: rgba(169, 119, 22, 0.34); background: rgba(169, 119, 22, 0.08); color: #a97716; }
 .order-status.is-done { border-color: rgba(63, 125, 87, 0.34); background: rgba(63, 125, 87, 0.08); color: #3f7d57; }
 .order-status.is-failed { border-color: rgba(180, 71, 63, 0.34); background: rgba(180, 71, 63, 0.08); color: #b4473f; }
+.order-status.is-cancelled { border-color: rgba(122, 113, 101, 0.28); background: rgba(122, 113, 101, 0.07); color: #7a7165; }
 
 .order-detail { padding: 4px 4px 12px; }
 .detail-title { margin: 0 0 3px; font-family: var(--at-serif); font-size: 12.5px; font-weight: 600; line-height: 1.45; }
