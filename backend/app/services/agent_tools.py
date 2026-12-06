@@ -111,20 +111,17 @@ TOOLS = {
             "page_mode": _s("panel / page，可选", 16),
         }),
     },
-    "art.production.quote": {
-        "name": "art.production.quote", "method": "POST",
-        "path": "/api/v1/art/plans/{plan_id}/production/quote",
+    "art.production.submit": {
+        "name": "art.production.submit", "method": "POST",
+        "path": "/api/v1/art/plans/{plan_id}/production/submit",
         "path_params": ["plan_id"],
         "permission": "draft",
-        "description": "向 L-Port 询容量与报价；只生成待确认工单，不执行生成",
+        "description": "把方案做成任务单交给 L-Port；能不能执行由对方判断，本工具只交单",
         "schema": _schema({
             "plan_id": _s("方案号", 64, 1),
-            "template_id": _s("L-Port 模板 id，可选", 64),
-            "positive_prompt": _s("英文正向提示词，可选；不传用 intent_text", 4000),
-            "negative_prompt": _s("英文负向提示词，可选", 2000),
-            "aspect": _s("1:1 / 3:4 / 4:3 / 9:16", 8),
+            "task_description": _s("一句话任务描述，不传用方案标题", 80),
+            "task_doc": _s("markdown 详细说明，自由填写；不传按方案意图与约束生成底稿", 8000),
             "include_last_artifact": {"type": "boolean", "description": "把上一版成图一并作为资源带上，默认是"},
-            "execution_policy": _obj("deadline_sec / allow_wait_sec / max_cost / allow_cloud"),
         }, ("plan_id",)),
     },
     "art.production.status": {

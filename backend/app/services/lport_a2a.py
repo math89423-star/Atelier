@@ -82,6 +82,11 @@ def _request(method, path, body=None, timeout=None):
     return parsed.get("data")
 
 
+def submit_task(payload):
+    """投递任务单：接不接、怎么执行、要不要人确认，都由 L-Port 判断。"""
+    return _request("POST", "/api/a2a/tasks", payload, timeout=EXECUTE_TIMEOUT)
+
+
 def quote(payload):
     return _request("POST", "/api/a2a/art-jobs/quote", payload)
 

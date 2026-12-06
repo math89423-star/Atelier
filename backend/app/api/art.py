@@ -1528,8 +1528,9 @@ def _mark_plan_production(plan, job):
     _apersist()
 
 
-@bp.post("/plans/<plan_id>/production/quote")
-def production_quote(plan_id):
+@bp.post("/plans/<plan_id>/production/submit")
+def production_submit(plan_id):
+    """提交任务单。能不能执行、什么时候执行由 L-Port 判断，这里只交单。"""
     from ..services import production_service
     p = _plan(plan_id)
     if p is None:
@@ -1537,26 +1538,7 @@ def production_quote(plan_id):
     body = request.get_json(force=True, silent=True) or {}
     body["origin"] = _order_origin(p)
     try:
-        job = production_service.quote(p, body)
-    except production_service.ProductionError as exc:
-        return _production_error(exc)
-    _mark_plan_production(p, job)
-    return ok(job)
-
-
-@bp.post("/plans/<plan_id>/production/approve")
-def production_approve(plan_id):
-    """只有这个路由会签发用户批文；Agent 工具白名单不暴露它。"""
-    from ..services import production_service
-    p = _plan(plan_id)
-    if p is None:
-        return jsonify({"code": 4040, "msg": "方案不存在"}), 404
-    body = request.get_json(force=True, silent=True) or {}
-    quote_id = str(body.get("quote_id") or "").strip()
-    if not quote_id:
-        return jsonify({"code": 4001, "msg": "缺字段: quote_id"}), 400
-    try:
-        job = production_service.approve(p, quote_id)
+        job = production_service.submit(p, body)
     except production_service.ProductionError as exc:
         return _production_error(exc)
     _mark_plan_production(p, job)

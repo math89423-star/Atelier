@@ -1338,12 +1338,12 @@ function scheduleProductionPoll() {
 
 async function approveProductionCard() {
   const job = productionCard.value
-  if (!job?.plan_id || !job?.quote_id || productionBusy.value) return
+  if (!job?.plan_id || productionBusy.value) return
   productionBusy.value = 'approve'
   let failed = false
   try {
-    const r: any = await artPlanApi.approveProduction(String(job.plan_id), String(job.quote_id))
-    if (!r || r.code !== 0) throw new Error(r?.msg || '确认没有完成')
+    const r: any = await artPlanApi.submitProduction(String(job.plan_id), {})
+    if (!r || r.code !== 0) throw new Error(r?.msg || '任务单没有交出去')
     const accepted = r.data?.job || r.data || job
     productionCard.value = null
     productionNotice.value = accepted
@@ -1351,10 +1351,10 @@ async function approveProductionCard() {
     productionPlan.value = productionPlan.value || { id: job.plan_id, title: '' }
     rememberProductionTrack(accepted, productionPlan.value)
     productionSeq += 1
-    ElMessage.success('结果已送出，L-Port 已接单')
+    ElMessage.success(accepted?.status === 'waiting' ? '任务单已生成，等 L-Port 接单' : '任务单已交给 L-Port')
   } catch (e: any) {
     failed = true
-    ElMessage.error(String(e?.message || '确认失败').slice(0, 180))
+    ElMessage.error(String(e?.message || '提交失败').slice(0, 180))
   } finally {
     productionBusy.value = ''
   }
@@ -1392,9 +1392,9 @@ async function requoteProductionCard() {
   forgetProductionTrack()
   forgetProductionDismissed()
   try {
-    const r: any = await artPlanApi.quoteProduction(String(planId), {})
-    if (!r || r.code !== 0) throw new Error(r?.msg || '询价失败')
-    ElMessage.success('已重新询价，请确认新报价')
+    const r: any = await artPlanApi.submitProduction(String(planId), {})
+    if (!r || r.code !== 0) throw new Error(r?.msg || '提交失败')
+    ElMessage.success('任务单已重新交给 L-Port')
     productionCard.value = r.data?.job || r.data || null
     await loadProductionCard()
   } catch (e: any) {

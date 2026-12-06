@@ -19,10 +19,8 @@ export const artPlanApi = {
   importPrompts: (body: any) => http.post('/v1/art/prompts/import', body).then(r => r.data),
   /** A2A：最新待确认制作单（Agent 聊天页确认卡；只读账本，可按方案限定）。 */
   pendingProduction: (plan_id = '') => http.get('/v1/art/production/pending', { params: plan_id ? { plan_id } : {} }).then(r => r.data),
-  /** A2A：向 L-Port 询容量与报价；只生成待确认工单，不执行生成。 */
-  quoteProduction: (id: string, body: any = {}) => http.post(`/v1/art/plans/${id}/production/quote`, body).then(r => r.data),
-  /** A2A：用户点击确认；只有这里会签发批文并触发 L-Port 执行（可能先拉起 ComfyUI）。 */
-  approveProduction: (id: string, quote_id: string) => http.post(`/v1/art/plans/${id}/production/approve`, { quote_id }, { timeout: 240000 }).then(r => r.data),
+  /** 生成任务单并交给 L-Port；能不能执行由对方判断，这里只交单。 */
+  submitProduction: (id: string, body: any = {}) => http.post(`/v1/art/plans/${id}/production/submit`, body, { timeout: 60000 }).then(r => r.data),
   /** A2A：读该方案最新生产工单（含容量、任务、成图、回执）。 */
   productionStatus: (id: string) => http.get(`/v1/art/plans/${id}/production`).then(r => r.data),
   /** A2A：按工单号读生产状态。 */

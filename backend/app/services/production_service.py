@@ -27,6 +27,7 @@ DB_PATH = DATA_DIR / "production_jobs.db"
 UPLOAD_DIR = DATA_DIR / "uploads"
 _LOCK = threading.RLock()
 
+STATUS_WAITING = "waiting"
 STATUS_QUOTED = "quoted"
 STATUS_SUBMITTED = "submitted"
 STATUS_QUEUED = "queued"
@@ -96,6 +97,11 @@ def init_db():
                     ON production_jobs(plan_id, created_at DESC);
                 """
             )
+            # 老库没有 task_json：任务单是新形态，补列不重建表。
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(production_jobs)")}
+            if "task_json" not in cols:
+                conn.execute(
+                    "ALTER TABLE production_jobs ADD COLUMN task_json TEXT NOT NULL DEFAULT '{}'")
             conn.commit()
         finally:
             conn.close()
@@ -105,7 +111,8 @@ def _row_to_job(row):
     if row is None:
         return None
     out = dict(row)
-    for key in ("quote_json", "capacity_json", "brief_json", "result_json", "receipt_json"):
+    for key in ("quote_json", "capacity_json", "brief_json", "result_json",
+                "receipt_json", "task_json"):
         try:
             out[key.replace("_json", "")] = json.loads(out.get(key) or "{}")
         except Exception:
@@ -114,7 +121,7 @@ def _row_to_job(row):
 
 
 def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility,
-                quote, capacity, brief):
+                quote, capacity, brief, task=None):
     now = _now_iso()
     with _LOCK:
         conn = _connect()
@@ -122,12 +129,13 @@ def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility
             conn.execute(
                 """INSERT INTO production_jobs
                    (job_id,quote_id,plan_id,plan_revision,status,feasibility,
-                    quote_json,capacity_json,brief_json,created_at,updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    quote_json,capacity_json,brief_json,task_json,created_at,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (job_id, quote_id, plan_id, str(plan_revision), status, feasibility,
                  json.dumps(quote, ensure_ascii=False),
                  json.dumps(capacity, ensure_ascii=False),
-                 json.dumps(brief, ensure_ascii=False), now, now),
+                 json.dumps(brief, ensure_ascii=False),
+                 json.dumps(task or {}, ensure_ascii=False), now, now),
             )
             conn.commit()
             return get_job(job_id)
@@ -136,8 +144,8 @@ def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility
 
 
 def _update_job(job_id, **fields):
-    allowed = {"status", "feasibility", "quote_json", "capacity_json", "result_json",
-               "receipt_json", "error"}
+    allowed = {"status", "feasibility", "quote_id", "quote_json", "capacity_json",
+               "result_json", "receipt_json", "task_json", "error"}
     clean = {}
     for key, value in fields.items():
         if key not in allowed:
@@ -235,18 +243,6 @@ def list_for_plan(plan_id, limit=10):
             conn.close()
 
 
-def find_quote(plan_id, quote_id):
-    with _LOCK:
-        conn = _connect()
-        try:
-            return _row_to_job(conn.execute(
-                "SELECT * FROM production_jobs WHERE plan_id=? AND quote_id=?",
-                (plan_id, quote_id),
-            ).fetchone())
-        finally:
-            conn.close()
-
-
 def _brief_from_plan(plan, body):
     body = body or {}
     intent = str(plan.get("intent_text") or "").strip()
@@ -267,13 +263,17 @@ def _brief_from_plan(plan, body):
     }
 
 
-def quote(plan, body=None):
+def submit(plan, body=None):
+    """生成任务单并投递。
+
+    能不能执行、要不要人确认、什么时候跑，全由 L-Port 判断；Atelier 只做
+    「写单 → 交出去 → 等状态」，不再报价、不算容量、不签发批文。
+    """
     body = body or {}
     if not str(plan.get("intent_text") or "").strip():
-        raise ProductionError("方案缺少 intent_text，先把画面意图写清楚", 400, 4002)
+        raise ProductionError("方案缺少 intent_text，先把任务内容写清楚", 400, 4002)
     brief = _brief_from_plan(plan, body)
     job_id = "JOB-%s" % uuid.uuid4().hex[:16]
-    # 任务单本体只有四字段；plan_id / origin / execution_policy 是信封，不属于任务单。
     task = build_task(plan, body, job_id)
     payload = {
         "schema_version": "2.0",
@@ -281,125 +281,36 @@ def quote(plan, body=None):
         "plan_id": plan.get("id"),
         "plan_revision": str(plan.get("updated_at") or ""),
         "origin": body.get("origin") if isinstance(body.get("origin"), dict) else {},
-        "execution_policy": body.get("execution_policy") or {
-            "deadline_sec": 1800,
-            "allow_wait_sec": 600,
-            "max_cost": 0,
-            "allow_cloud": False,
-            "quality_floor": "draft",
-        },
     }
-    try:
-        lport_job = lport_a2a.quote(payload)
-    except lport_a2a.LPortA2AError as exc:
-        raise ProductionError("L-Port 报价失败：%s" % exc.message, 502 if exc.http_status >= 500 else exc.http_status,
-                              exc.code, exc.data)
-    row = _create_job(
-        # 任务单标识就是账本主键；L-Port 那边还没接 Task_ID，回落它自己的 job_id 会导致两本账对不上。
-        job_id=task["Task_ID"],
-        quote_id=lport_job.get("quote_id") or "",
+    # 先落库：对方接不上也要能看到单子，状态停在「等待接单」。
+    _create_job(
+        job_id=job_id,
+        quote_id="T-%s" % job_id[4:],
         plan_id=plan.get("id"),
         plan_revision=str(plan.get("updated_at") or ""),
-        status=STATUS_QUOTED,
-        feasibility=lport_job.get("feasibility") or "unknown",
-        quote=lport_job.get("quote") or {},
-        capacity=lport_job.get("capacity") or {},
+        status=STATUS_WAITING,
+        feasibility="",
+        quote={},
+        capacity={},
         brief=brief,
+        task=task,
     )
-    return project(row, lport_job)
-
-
-def _is_recoverable_capacity(capacity):
-    """L-Port 能自愈的离线：ComfyUI 离线且建议动作是 prepare_model。"""
-    reasons = {str(x) for x in (capacity.get("reasons") or [])}
-    action = capacity.get("recommended_action") or {}
-    return "COMFYUI_OFFLINE" in reasons and str(action.get("type") or "") == "prepare_model"
-
-
-def _note_rejected(job_id, reason, message):
-    """把 Atelier 本地拒绝写回 L-Port，保证两端任务单都显示 blocked。
-
-    这只是状态备注，不改变 L-Port 工单状态；失败时不影响本地拒绝路径。
-    """
     try:
-        lport_a2a.append_event(job_id, "job.approval_rejected", {
-            "reason": str(reason or "approval_rejected")[:80],
-            "message": str(message or "")[:240],
-            "source": "atelier",
-        })
-    except Exception:
-        pass
-
-
-def approve(plan, quote_id):
-    row = find_quote(plan.get("id"), quote_id)
-    if not row:
-        raise ProductionError("报价不存在或不属于该方案", 404, 4040)
-    if row["status"] in (STATUS_SUBMITTED, STATUS_QUEUED, STATUS_RUNNING, STATUS_COMPLETED):
-        return project(row)
-    if row["status"] in (STATUS_FAILED, STATUS_CANCELLED, STATUS_CAPACITY_CHANGED):
-        raise ProductionError("该报价已终止（%s），请重新报价" % row["status"], 409, 4092)
-
-    if str(plan.get("updated_at") or "") != str(row.get("plan_revision") or ""):
-        _update_job(row["job_id"], status=STATUS_CAPACITY_CHANGED,
-                    error="方案在报价后被修改，请重新报价")
-        _note_rejected(row["job_id"], "plan_revision_changed", "方案在报价后被修改，请重新报价")
-        raise ProductionError("方案在报价后被修改，请重新报价", 409, 4091)
-
-    quote_data = row.get("quote") or {}
-    capacity = row.get("capacity") or quote_data.get("capacity") or {}
-    if capacity.get("state") == "unavailable" and not _is_recoverable_capacity(capacity):
-        _note_rejected(row["job_id"], "capacity_unavailable", "当前容量不可用，不能执行")
-        raise ProductionError("当前容量不可用，不能执行", 409, 4093,
-                              {"capacity": capacity, "quote_id": quote_id})
-
-    now = int(time.time())
-    approval = {
-        "schema_version": "1.0",
-        "job_id": row["job_id"],
-        "quote_id": row["quote_id"],
-        "plan_id": row["plan_id"],
-        "plan_revision": row["plan_revision"],
-        "brief_hash": _hash(row.get("brief") or {}),
-        "prompt_hash": quote_data.get("prompt_hash"),
-        "engine": quote_data.get("engine"),
-        "route": quote_data.get("route") or "local",
-        "max_cost": float((quote_data.get("estimated_cost") or {}).get("amount") or 0),
-        "prepare_model": _is_recoverable_capacity(capacity),
-        "nonce": uuid.uuid4().hex,
-        "issued_by": "atelier-user",
-        "user_confirmed": True,
-        "issued_at": now,
-        "expires_at": now + 300,
-    }
-    token = lport_a2a.sign_approval(approval)
-    payload = {
-        "job_id": row["job_id"],
-        "quote_id": row["quote_id"],
-        "approval_token": token,
-        "idempotency_key": "atelier:%s:%s" % (row["job_id"], approval["nonce"]),
-        "approved_by": "local-user",
-    }
-    try:
-        lport_job = lport_a2a.execute(payload)
+        remote = lport_a2a.submit_task(payload)
     except lport_a2a.LPortA2AError as exc:
-        if exc.http_status == 409 and str(exc.code) == "4093":
-            _update_job(row["job_id"], status=STATUS_CAPACITY_CHANGED,
-                        capacity_json=(exc.data or {}).get("capacity") or capacity,
-                        error=exc.message)
-            raise ProductionError("L-Port 容量已变化：%s" % exc.message, 409, 4093, exc.data)
-        _update_job(row["job_id"], status=STATUS_FAILED,
-                    error="L-Port 执行失败：%s" % exc.message)
-        raise ProductionError("L-Port 执行失败：%s" % exc.message, 502 if exc.http_status >= 500 else exc.http_status,
-                              exc.code, exc.data)
-    updated = _update_job(
-        row["job_id"], status=STATUS_SUBMITTED,
-        quote_json=lport_job.get("quote") or quote_data,
-        capacity_json=lport_job.get("capacity") or capacity,
-        result_json={"task_id": lport_job.get("task_id") or ""},
+        _update_job(job_id, error="等待接单：%s" % exc.message)
+        return project(get_job(job_id))
+    except Exception as exc:  # 网络层异常也不能把任务单丢掉
+        _update_job(job_id, error="等待接单：%s" % str(exc)[:200])
+        return project(get_job(job_id))
+
+    _update_job(
+        job_id,
+        status=STATUS_SUBMITTED,
+        quote_id=str(remote.get("task_id") or remote.get("job_id") or job_id),
         error="",
     )
-    return project(updated, lport_job)
+    return project(get_job(job_id), remote)
 
 
 def _download_result(media_url):
@@ -529,6 +440,7 @@ def project(row, lport_job=None):
         "quote": quote,
         "capacity": row.get("capacity") or {},
         "brief": row.get("brief") or {},
+        "task_order": row.get("task") or {},
         "artifact": (row.get("result") or {}).get("artifact"),
         "receipt": row.get("receipt") or {},
         "error": row.get("error") or "",

@@ -29,8 +29,9 @@ const expiresMs = computed(() => {
 })
 const expired = computed(() => expiresMs.value > 0 && (props.now || Date.now()) >= expiresMs.value)
 const stateLabel = computed(() => {
-  if (expired.value && status.value === 'quoted') return '报价已过期'
+  if (false) return '报价已过期'
   const labels: Record<string, string> = {
+    waiting: '等待接单',
     quoted: '待确认',
     capacity_changed: '容量变化',
     submitted: '已送出',
@@ -43,7 +44,7 @@ const stateLabel = computed(() => {
   return labels[status.value] || status.value || '待确认'
 })
 const stateClass = computed(() => ({
-  expired: expired.value && status.value === 'quoted',
+  expired: false,
   [status.value]: true,
 }))
 const needsComfyStart = computed(() => {
@@ -55,21 +56,22 @@ const needsComfyStart = computed(() => {
     && action.type === 'prepare_model'
 })
 const canApprove = computed(() =>
-  status.value === 'quoted'
-  && !expired.value
-  && (capacity.value.state !== 'unavailable' || needsComfyStart.value)
-  && props.busy !== 'approve',
+  ['waiting', 'failed', 'cancelled'].includes(status.value) && props.busy !== 'approve',
 )
 const canRequote = computed(() =>
-  status.value === 'capacity_changed'
-  || status.value === 'failed'
-  || (status.value === 'quoted' && (expired.value || capacity.value.state === 'unavailable')),
+  status.value === 'capacity_changed' || status.value === 'waiting',
 )
 const approveLabel = computed(() => {
   if (props.busy === 'approve') return '提交中…'
-  return needsComfyStart.value ? '确认并启动' : '确认制作'
+  return '交给 L-Port'
 })
-const requoteLabel = computed(() => (props.busy === 'requote' ? '询价中…' : '重新询价'))
+const requoteLabel = computed(() => (props.busy === 'requote' ? '提交中…' : '重新交单'))
+/** 任务单四字段：这是交给 L-Port 的东西，确认前先让人看清。 */
+const taskOrder = computed(() => props.job?.task_order || {})
+const sourceNames = computed(() => {
+  const list = taskOrder.value.Task_Sources || []
+  return list.map((s: any) => s.name || String(s.url || '').split('/').pop() || '资源')
+})
 const routeLabel = computed(() => {
   const route = String(quote.value.route || '')
   if (route === 'local') return '本地'
@@ -131,14 +133,12 @@ const compactAlert = computed(() => {
     return `容量已变化${vramLabel.value ? `（空闲 ${vramLabel.value}）` : ''}，需重新询价`
   }
   if (status.value !== 'quoted') return ''
-  if (expired.value) return '报价已过期，请重新询价'
   if (capacity.value.state !== 'unavailable') return ''
   if (needsComfyStart.value) return '确认后自动启动 ComfyUI，约 30–120 秒'
   return `容量不足${vramLabel.value ? `（空闲 ${vramLabel.value}）` : ''}，暂不能执行${recommendation.value ? ` · ${recommendation.value}` : ''}`
 })
 const alertTone = computed(() => {
   if (status.value === 'capacity_changed') return 'danger'
-  if (status.value === 'quoted' && expired.value) return 'warn'
   if (status.value === 'quoted' && capacity.value.state === 'unavailable' && !needsComfyStart.value) return 'danger'
   return 'info'
 })
@@ -179,6 +179,15 @@ const receiptText = computed(() => {
       <span class="pc-state" :class="stateClass">{{ stateLabel }}</span>
     </header>
 
+    <div v-if="taskOrder.Task_ID" class="pc-task">
+      <div class="pc-task-title">{{ taskOrder.Task_Description || '任务单' }}</div>
+      <div v-if="sourceNames.length" class="pc-task-src">资源 {{ sourceNames.length }} 个：{{ sourceNames.join('、') }}</div>
+      <details v-if="taskOrder.Task_Doc" class="pc-task-doc">
+        <summary>详细说明</summary>
+        <pre>{{ taskOrder.Task_Doc }}</pre>
+      </details>
+    </div>
+
     <div v-if="compactAlert" class="pc-alert" :class="alertTone">
       <span class="pc-mark" aria-hidden="true" />
       <span>{{ compactAlert }}</span>
@@ -189,7 +198,7 @@ const receiptText = computed(() => {
       <span>{{ feedback }}</span>
     </div>
 
-    <ul v-if="warningList.length && status === 'quoted'" class="pc-warns">
+    <ul v-if="warningList.length && status === 'waiting'" class="pc-warns">
       <li v-for="w in warningList" :key="w">{{ w }}</li>
     </ul>
 
@@ -214,7 +223,7 @@ const receiptText = computed(() => {
         {{ requoteLabel }}
       </button>
       <button
-        v-if="status === 'quoted'"
+        v-if="status === 'waiting'"
         type="button"
         class="pc-primary"
         :disabled="!canApprove"
@@ -222,7 +231,7 @@ const receiptText = computed(() => {
       >
         {{ approveLabel }}
       </button>
-      <button v-if="status === 'quoted'" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">
+      <button v-if="status === 'waiting'" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">
         取消
       </button>
       <button v-if="status === 'capacity_changed' || isTerminal" type="button" @click="emit('dismiss')">关闭</button>
@@ -264,6 +273,27 @@ const receiptText = computed(() => {
   border: 1px solid #ffd1e8;
   background: #fff5f9;
   color: #b97a91;
+}
+.pc-task {
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pc-task-title { font-size: 12.5px; line-height: 1.5; color: #e6e6ea; }
+.pc-task-src { margin-top: 4px; font-size: 11.5px; color: #9aa0ad; word-break: break-word; }
+.pc-task-doc { margin-top: 6px; }
+.pc-task-doc summary { font-size: 11.5px; color: #8b93a3; cursor: pointer; }
+.pc-task-doc pre {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #b9bfcc;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 .pc-warns {
   margin: 0;
