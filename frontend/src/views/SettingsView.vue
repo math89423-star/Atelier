@@ -214,9 +214,6 @@
               {{ app.health ? '后端已接通' : '本地Mock / 未接通' }}
             </el-tag>
           </el-form-item>
-          <el-form-item>
-            <el-button size="small" type="primary" :loading="testing" @click="test">测试连接</el-button>
-          </el-form-item>
         </el-form>
       </div>
     </div>
@@ -255,7 +252,6 @@ interface ImageModelCfg { provider: string; endpoint: string; model: string; api
 
 const s = useSettingsStore()
 const app = useAppStore()
-const testing = ref(false)
 
 // ---- 模型配置（存后端） ----
 const mtab = ref('llm')
@@ -371,19 +367,6 @@ async function testSection(sec: 'llm' | 'vlm' | 'image') {
 function syncLayout() {
   app.leftCollapsed = s.settings.leftCollapsed
   app.rightCollapsed = s.settings.rightCollapsed
-}
-
-async function test() {
-  testing.value = true
-  try {
-    app.health = (await api.health()).data
-    ElMessage.success('后端已接通')
-  } catch {
-    app.health = null
-    ElMessage.error('后端未起：后端 python run.py ＋ 前端 npm run dev')
-  } finally {
-    testing.value = false
-  }
 }
 
 function onReset() {
