@@ -50,8 +50,8 @@
             <p v-if="detailSub(detail)" class="detail-sub">{{ detailSub(detail) }}</p>
 
             <div v-if="detail.status === 'running'" class="detail-progress">
-              <span>{{ detail.progress.label || detail.progress.node || '执行中' }}</span>
-              <span v-if="detail.progress.mode === 'determinate'">{{ detail.progress.percent ?? 0 }}%</span>
+              <span>{{ detail.progress?.label || detail.progress?.node || '执行中' }}</span>
+              <span v-if="detail.progress?.mode === 'determinate'">{{ detail.progress.percent ?? 0 }}%</span>
             </div>
 
             <dl class="detail-grid">
@@ -92,7 +92,7 @@ defineOptions({ name: 'TaskOrderRail' })
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 defineEmits<{ close: [] }>()
 
-type StatusGroup = 'running' | 'waiting' | 'done' | 'failed' | 'cancelled'
+type StatusGroup = 'running' | 'waiting' | 'paused' | 'done' | 'failed' | 'cancelled'
 
 const orders = ref<A2AOrder[]>([])
 const loading = ref(true)
@@ -112,6 +112,7 @@ const detail = computed(() => (expandedId.value ? details.value[expandedId.value
 
 function statusGroup(order: A2AOrder): StatusGroup {
   if (order.status === 'running') return 'running'
+  if (order.status === 'paused') return 'paused'
   if (order.status === 'completed') return 'done'
   if (order.status === 'cancelled') return 'cancelled'
   if (order.status === 'failed') return 'failed'
@@ -120,7 +121,10 @@ function statusGroup(order: A2AOrder): StatusGroup {
 
 function statusText(order: A2AOrder): string {
   if (order.status_label) return order.status_label
-  return { running: '进行中', waiting: '等待中', done: '已完成', failed: '失败', cancelled: '已取消' }[statusGroup(order)]
+  return {
+    running: '进行中', waiting: '等待中', paused: '已暂停',
+    done: '已完成', failed: '失败', cancelled: '已取消',
+  }[statusGroup(order)]
 }
 
 function orderTitle(order: A2AOrder): string {
@@ -217,7 +221,7 @@ function onVisibilityChange() {
 /** 有单在跑就 4 秒盯一次，全静止时降到 12 秒；避免侧栏一直全量拉任务单。 */
 function pollDelay(): number {
   const busy = orders.value.some(
-    (o) => o.status === 'running' || o.status === 'queued' || o.status === 'pending',
+    (o) => o.status === 'running' || o.status === 'queued' || o.status === 'submitted' || o.status === 'waiting',
   )
   return busy ? 4000 : 12000
 }
