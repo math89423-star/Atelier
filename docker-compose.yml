@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-suli2026}
-      - MYSQL_DATABASE=suli_anime
+      - MYSQL_DATABASE=atelier
       - MYSQL_USER=suli
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-suli2026}
     ports:
@@ -61,7 +61,7 @@ services:
       # 不填 SEARXNG_URL 则走容器内 127.0.0.1:8888（连不上自动降级 Wikipedia/DDG，不报错）
       - "host.docker.internal:host-gateway"
     environment:
-      - DATABASE_URL=mysql+pymysql://suli:${MYSQL_PASSWORD:-suli2026}@atelier-mysql:3306/suli_anime?charset=utf8mb4
+      - DATABASE_URL=mysql+pymysql://suli:${MYSQL_PASSWORD:-suli2026}@atelier-mysql:3306/atelier?charset=utf8mb4
       - FLASK_DEBUG=0
       # 登录/会话：生产必须 ATELIER_ENV=production + 强密码 + HTTPS；首次启动用 bootstrap 密码建管理员。
       - ATELIER_ENV=${ATELIER_ENV:-development}
