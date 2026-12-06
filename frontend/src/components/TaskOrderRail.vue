@@ -60,7 +60,7 @@
               <dt>尺寸</dt>
               <dd>{{ sizeText(detail) }}</dd>
               <dt>耗时</dt>
-              <dd>{{ durationText(detail.task.elapsed_sec) }}</dd>
+              <dd>{{ durationText(detail.task?.elapsed_sec) }}</dd>
               <dt>费用</dt>
               <dd>{{ costText(detail) }}</dd>
             </dl>
@@ -69,7 +69,7 @@
             <p v-if="detail.last_event?.message" class="detail-event">
               <span class="mono">最近</span>{{ detail.last_event.message }}
             </p>
-            <img v-if="detail.task.image_url" class="detail-image" :src="detail.task.image_url" :alt="orderTitle(detail)" loading="lazy" />
+            <img v-if="detail.task?.image_url" class="detail-image" :src="detail.task.image_url" :alt="orderTitle(detail)" loading="lazy" />
           </template>
         </div>
       </div>

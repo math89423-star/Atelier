@@ -629,6 +629,11 @@ def project(row, remote=None):
     out["brief"] = row.get("brief") or {}
     # 任务单的流转附记：对方流水在本地的镜像，任何状态都能看。
     out["log"] = row.get("log") or []
+    # 详情面板直接读 task / events / progress；没有 remote 时给空壳，
+    # 否则前端 detail.task.xxx 会抛 TypeError，整块详情渲染不出来。
+    out["task"] = {}
+    out["events"] = []
+    out["progress"] = {}
     if remote:
         out["task"] = remote.get("task") or {}
         out["events"] = remote.get("events") or []
