@@ -71,7 +71,7 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | character | `api/character.py` / 645 | `/api/v1/characters` | 角色 CRUD、四维设定、18 槽位图、槽位提示词、服装、文档、版本、看图、导出包 | `character_db.json` + `uploads/` |
 | scriptboard | `api/scriptboard.py` / 1406 | `/api/v1/scriptboard` | 集、剧本、大纲、草案、镜 CRUD、边界、图片、结构门、阶段机、版本、提示词导入 | `scriptboard_db.json` |
 | director | `api/director.py` / 619 | `/api/v1/director` | 8-block 组装、I2VA、导出包、方向草案（导演直投已下线） | `scriptboard_db.json` |
-| art | `api/art.py` / 1750 | `/api/v1/art` | 工具目录、单图方案、漫画页 / 格、提示词回传、直投 L-Port（历史兼容）、制作任务单代理（A2A） | `art_db.json`、`production_jobs.db` |
+| art | `api/art.py` / 1771 | `/api/v1/art` | 工具目录、单图方案、漫画页 / 格、提示词回传、直投 L-Port（历史兼容）、制作任务单代理（A2A）、素材直出（`/assets/<name>`） | `art_db.json`、`production_jobs.db` |
 | dsh | `api/dsh.py` / 1120 | `/api/v1/dsh` | 会话分桶、技能读写、run / stream、运行记录、模型补丁 | `dsh_sessions.json`、`dsh_runs.json` |
 | agent | `api/agent.py` / 78 | `/api/v1/agent` | 工具白名单、单次工具调用、审批列表 / token、审计 | `agent_audit.json`、`agent_approvals.json` |
 | tools | `api/tools.py` / 1013 | `/api/v1/tools` | 本地搜索 / 抓网页、视频抽帧、场景切段、镜头帧、H 站下载 | `uploads/`、`teardown/` |
@@ -108,7 +108,7 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | `services/container_migration.py` | 106 | 启动期一次性迁移：角色补 `project_id`、项目封面 / 题记补齐；只补缺字段 |
 | `services/lport.py` | 31 | L-Port 共享库路径解析（容器 `/lport-lib`、宿主回退）；单图方案历史兼容直投 |
 | `services/lport_a2a.py` | 190 | Atelier → L-Port A2A 客户端：报价 / 执行 / 状态 / 任务单 / 取消 / 回调验签 / 成图下载；只走 HTTP 控制面，不直连 ComfyUI |
-| `services/production_service.py` | 541 | 制作工单账本（SQLite）：报价、用户批文签发、状态回收、成图下载、回执登记；批文一次性、短时、绑定摘要与成本上限 |
+| `services/production_service.py` | 615 | 制作工单账本（SQLite）：报价、用户批文签发、状态回收、成图下载、回执登记；把方案素材转成 L-Port 可直连的任务单 `assets`；批文一次性、短时、绑定摘要与成本上限 |
 | `services/production_orders.py` | 118 | 任务单读模型裁剪（项目 / 状态 / 搜索 / 计数）+ L-Port 统一读模型 2 秒快照，合并多页面轮询 |
 
 组装规则：**路由层只调 `director_prompts`，不碰别家蓝图私有变量。** 8-block 实际段序：风格头 → 主体（`1girl, solo` + 身份）→ 外貌 →（锁面）→ 服装 → 姿势 → 场景 → 机位 → 光 → 质量尾；含 CJK 的英文段整段丢弃，缺啥空啥，不套默认。

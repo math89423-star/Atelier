@@ -27,6 +27,7 @@ L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 | 用户授权执行 | `approval_token`（body 内） | HMAC-SHA256，`base64url(payload).base64url(sig)`，5 分钟、一次性 nonce |
 | 终态回调 | `X-A2A-Token` + `X-A2A-Signature` | 对**原始 body** 做 HMAC-SHA256 hex；`sent_at` 与当前时间差 ≤ 600s |
 | 本机任务单页 | 无（私网放行） | `/api/a2a/orders*` 与 `/art-jobs/<id>/cancel` 允许 loopback/私网直连 |
+| 素材拉取（L-Port → Atelier） | `X-A2A-Token` | 只放行 `GET`/`HEAD`；写操作仍要 `X-Atelier-Internal` 或签名回调 |
 
 - `approval_token` 只证明"用户点了确认"，不证明服务身份；两者都要。
 - 密钥只走 `.env`，两端手工保持一致，**不入库、不写进文档与会话**。
@@ -69,6 +70,7 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 | POST | `/api/v1/art/plans/<plan_id>/production/approve` | **唯一签发用户批文的路由**，Agent 工具白名单不暴露 |
 | POST | `/api/v1/art/plans/<plan_id>/production/cancel` | 取消 |
 | POST | `/api/v1/art/production/events` | L-Port 回调入口 |
+| GET | `/api/v1/art/assets/<name>` | **素材直出**：L-Port 按任务单里的 `assets[].url` 取图；只认 `X-A2A-Token` 与 `uploads/` 下的纯文件名 |
 
 ## 4. 报文
 
@@ -196,12 +198,20 @@ Atelier 只交「资源 + 需求」，不指定任务类型、不指定模板；
 
 批文绑定并逐项校验：`job_id / quote_id / plan_id / plan_revision / brief_hash / engine / route`，外加 `prompt_hash`（若给）和 `max_cost ≥ 报价`。任一项不符 → `4091`。
 
-执行前必做两件事：
+执行前必做三件事：
 
-1. 重新读真实容量；不可用且**不是** `COMFYUI_OFFLINE + prepare_model` → `4093 capacity_changed`。
-2. `COMFYUI_OFFLINE` 时先拉起 ComfyUI，最多等 `A2A_RECOVERY_POLL_SEC`，期间写 `job.recovery_started` / `job.capacity_recovered`。
+1. **取素材**（1.1 起）：按 `execution_plan.inputs` 里 `role=base` 的地址下载，写进 `TaskLog.uploaded_image_path`；worker 会自动把文件名注入模板里所有 `type=image_upload` 的参数。下载失败 → `4001`（地址不合法 / 非图片 / 超 32MB）或 `5020`（连不上），此时工单仍是 `quoted`，可直接重试。
+2. 重新读真实容量；不可用且**不是** `COMFYUI_OFFLINE + prepare_model` → `4093 capacity_changed`。
+3. `COMFYUI_OFFLINE` 时先拉起 ComfyUI，最多等 `A2A_RECOVERY_POLL_SEC`，期间写 `job.recovery_started` / `job.capacity_recovered`。
 
-### 4.5 任务单读模型
+素材规则（L-Port 侧，`_download_asset`）：
+
+- 只认 `http(s)`，主机必须在 `A2A_ASSET_ALLOWED_HOSTS`（默认 `suli-anime-backend,localhost,127.0.0.1`），挡 SSRF。
+- 单文件上限 32MB、超时 20 秒；按**魔数**认图（PNG / JPEG / WebP / GIF），扩展名叫 `.png` 但内容不是图的一律拒。
+- 一次执行只应用一张图：`role=base` 走 img2img；`role=mask` 直接报错（底图 + 蒙版两张同时进工作流，执行面还不支持）；`role=ref` 目前只进提示词，对应告警 `assets.ref.prompt_only`。
+- Atelier 侧由 `use_last_artifact` 决定是否把上一轮成图当 `base`；默认关闭，避免误拿"手部修复"这类模板去跑整图。
+
+## 4.5 任务单读模型
 
 列表/详情共用同一结构：`job_id`、`quote_id`、`plan_id`、`plan_revision`、`raw_status`、`status`、`status_label`、`status_tone`、`status_reason`、`feasibility`、`title`、`project_id`、`project_name`、`plan_title`、`origin`、`template_id`、`workflow_name`、`engine`、`route`、`width`、`height`、`estimated_time_sec`、`estimated_cost`、`prompt_preview`、`quote`、`capacity`、`task{task_id,status,image_url,error,gpu_id,started_at,completed_at,elapsed_sec,progress}`、`progress{mode,percent,node,label}`、`last_event{type,at,message}`、`created_at`、`updated_at`。
 
@@ -270,8 +280,10 @@ Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机�
 | `4094` | 409 | 工单状态不可执行 / 被执行请求占用 |
 | `4220` | 422 | 没有可用模板 |
 | `5000` | 500 | 创建生成任务失败 |
-| `5020` | 502 | 无法连接 L-Port / 调用超时 |
+| `5020` | 502 | 无法连接 L-Port / 调用超时 / 素材下载失败 |
 | `5021`–`5024` | 502 | 成图下载失败（空 URL / 网络 / 超限 / 空文件） |
+
+`4001` / `5020` 在 execute 阶段会带 `data.reason`：`asset_invalid`（地址非法、主机不在白名单、非图片、超 32MB）与 `asset_unreachable`（连不上、超时）。
 
 ## 8. 幂等与授权
 
@@ -285,13 +297,14 @@ Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机�
 
 按影响排序，改动时优先处理前三条：
 
-1. **参考图仍不进执行**：1.1 会把 `assets` 映射成 `inputs` 计划、并把映射不上的情况变成告警，但 `execute` 组 `task_params` 时还没把图片写进模板槽。角色一致性、透明立绘、改图目前只能靠提示词近似。
-2. **批量未落地**：`constraints.batch` 会被夹到 1，并回 `batch.clamped`；多张仍要靠拆单。
-3. **模板语义标签缺失**：模板只有粗粒度的 `task_type`。目前 `img2img` 只有一个候选（"手部修复 · Anima LLLite"），给一张底图说"改成夜景"也会推它。需要补用途标签，或按 intent 做二次筛选。
-4. **视频任务单不存在**：候选模板仍写死 `media_type == "image"`。
-5. **无资产通道**：两仓 `uploads/` 互不可见，`assets[].url` 必须 L-Port 可达；共享卷或上传接口尚未提供。
-6. **双执行面并存**：`/api/execution/*`（旧契约：capabilities / quote / jobs / receipts）与 `/api/a2a/*` 同时存在，Atelier 只用后者。
-7. **Atelier 侧状态惰性**：`production_jobs.status` 只在查询/回调时刷新，取消后本地 `task` 字段不更新。
+1. **参考图只进提示词**：`role=base` 已经能进执行（img2img），但 `role=ref` 仍只拼提示词（`assets.ref.prompt_only`）。角色一致性要等模板补 IP-Adapter / reference-only 槽位。
+2. **局部重绘不支持**：mask 要底图 + 蒙版两张同时进工作流，而 `create_generation_task` 只收一个 `image_bytes`；执行面签名要改。
+3. **批量未落地**：`constraints.batch` 会被夹到 1，并回 `batch.clamped`；多张仍要靠拆单。
+4. **模板语义标签缺失**：模板只有粗粒度的 `task_type`。目前 `img2img` 只有一个候选（"手部修复 · Anima LLLite"），给一张底图说"改成夜景"也会推它。需要补用途标签，或按 intent 做二次筛选。
+5. **素材目录有坏文件**：`backend/data/uploads` 里 6 个文件扩展名是图片、魔数却不是（最大的 10MB 是随机数据）。L-Port 已按魔数拒绝，但源头该在上传时校验或清理。
+6. **视频任务单不存在**：候选模板仍写死 `media_type == "image"`。
+7. **双执行面并存**：`/api/execution/*`（旧契约：capabilities / quote / jobs / receipts）与 `/api/a2a/*` 同时存在，Atelier 只用后者。
+8. **Atelier 侧状态惰性**：`production_jobs.status` 只在查询/回调时刷新，取消后本地 `task` 字段不更新。
 
 ## 10. 变更流程
 

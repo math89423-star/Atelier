@@ -2,9 +2,11 @@
 另含出图引擎画像（image-models）：四家生产引擎的提示词形态/质量标签/纪律，craft 归
 skills/image/illustration-prompt/references/models/production-models.md（本文件只给机器可读真源，不重写规范）。
 """
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, jsonify, request, send_file as _send_file
 import json
 import time
+import hmac as _hmac
+import os as _os
 
 bp = Blueprint("art", __name__, url_prefix="/api/v1/art")
 
@@ -106,6 +108,25 @@ _ENGINES = ("novelai", "tsubaki3", "seedream", "mango3", "anima", "gpt_image", "
 _UPLOADS = _Path(__file__).resolve().parents[2] / "data" / "uploads"
 _SCRIPT_PANEL_CAP = 2000   # 单格剧本正文上限
 _SCRIPT_MAX_PANELS = 200   # 单本剧本格数上限
+
+
+@bp.get("/assets/<name>")
+def art_asset(name):
+    """方案素材直出：L-Port 按任务单里的地址来取图。
+
+    只认服务凭据 + uploads 下的纯文件名，挡目录穿越。
+    """
+    sent = str(request.headers.get("X-A2A-Token", ""))
+    expected = str(_os.getenv("A2A_SERVICE_TOKEN", "")).strip()
+    if not expected or not sent or not _hmac.compare_digest(sent, expected):
+        return jsonify({"code": 4010, "msg": "服务凭据无效"}), 401
+    safe = str(name or "")
+    if not safe or safe != _os.path.basename(safe) or safe.startswith("."):
+        return jsonify({"code": 4001, "msg": "素材名不合法"}), 400
+    target = _UPLOADS / safe
+    if not target.is_file():
+        return jsonify({"code": 4040, "msg": "素材不存在"}), 404
+    return _send_file(str(target), conditional=True, max_age=0)
 
 
 def _apersist():
