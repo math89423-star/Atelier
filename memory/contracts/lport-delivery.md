@@ -46,26 +46,29 @@ L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | POST | `/api/a2a/tasks` | 收任务单；建单、排队、执行都由 L-Port 自己决定 |
-| GET | `/api/a2a/art-jobs/<job_id>` | 单工单状态（会顺带把 TaskLog 状态同步回 a2a_jobs） |
-| POST | `/api/a2a/art-jobs/<job_id>/cancel` | 取消；running 时额外打断 ComfyUI |
-| POST | `/api/a2a/art-jobs/<job_id>/events` | Atelier 侧追加备注事件 |
-| POST | `/api/a2a/art-jobs/origins` | 回填来源快照（项目 / 方案标题），不动执行状态 |
-| GET | `/api/a2a/orders` | 任务单列表读模型，`status/origin/project_id/q/limit/offset` |
-| GET | `/api/a2a/orders/<job_id>` | 任务单详情（含 events） |
+| GET | `/api/a2a/tasks/<Task_ID>` | 按 Task_ID 查状态 |
+| POST | `/api/a2a/tasks/<Task_ID>/cancel` | 取消 |
+| POST | `/api/a2a/tasks/<Task_ID>/pause` | 暂停 |
+| POST | `/api/a2a/tasks/<Task_ID>/resume` | 继续 |
+| POST | `/api/a2a/tasks/<Task_ID>/retry` | 同一个 Task_ID 重跑 |
 | GET | `/api/a2a/health` | 健康检查，无需 token |
 
-Atelier 对外只暴露代理层，浏览器不直连 L-Port：
+Atelier 对外只暴露自己的账本与任务单，不再代理 L-Port 的读模型：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/v1/art/production/orders` | 代理列表 + 项目 ACL；上游走 2 秒快照 |
-| GET | `/api/v1/art/production/orders/<job_id>/image` | 同源代理成图 |
-| GET | `/api/v1/art/production/pending?plan_id=` | 聊天页任务单卡；默认只认 12 小时内的单 |
-| GET | `/api/v1/art/production/<job_id>` | 单工单状态（会回查 L-Port） |
+| GET | `/api/v1/art/production/orders` | 本地账本列表 + 项目 ACL；2 秒快照 |
+| GET | `/api/v1/art/production/orders/<task_id>` | 单张任务单详情 |
+| GET | `/api/v1/art/production/orders/<task_id>/image` | 本地成图同源直出 |
+| GET | `/api/v1/art/production/pending?plan_id=` | 聊天页任务单卡；默认只认 12 小时内的 `waiting` 单 |
+| GET | `/api/v1/art/production/<job_id>` | 单张状态；非终态才回查 L-Port |
 | POST | `/api/v1/art/plans/<plan_id>/production/submit` | 生成任务单并交给 L-Port；接不上就停在 `waiting` |
-| POST | `/api/v1/art/plans/<plan_id>/production/cancel` | 取消 |
+| POST | `/api/v1/art/production/tasks/<task_id>/cancel` | 取消（`waiting` 单本地作废） |
+| POST | `/api/v1/art/production/tasks/<task_id>/pause` | 暂停 |
+| POST | `/api/v1/art/production/tasks/<task_id>/resume` | 继续 |
+| POST | `/api/v1/art/production/tasks/<task_id>/retry` | 重试（同号重投） |
 | POST | `/api/v1/art/production/events` | L-Port 回调入口 |
-| GET | `/api/v1/art/assets/<name>` | **素材直出**：L-Port 按任务单里的 `assets[].url` 取图；只认 `X-A2A-Token` 与 `uploads/` 下的纯文件名 |
+| GET | `/api/v1/art/assets/<name>` | **素材直出**：L-Port 按 `Task_Sources[].url` 取图；只认 `X-A2A-Token` 与 `uploads/` 下的纯文件名 |
 
 ## 4. 报文
 
