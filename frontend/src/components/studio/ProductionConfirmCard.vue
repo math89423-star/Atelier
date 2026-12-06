@@ -85,6 +85,28 @@ const sizeLabel = computed(() => {
   return `${quote.value.width}×${quote.value.height}`
 })
 const etaLabel = computed(() => (quote.value.estimated_time_sec ? `${quote.value.estimated_time_sec} 秒` : ''))
+/** L-Port 返回的执行计划：它打算怎么画，确认前先让人看懂。 */
+const execPlan = computed(() => quote.value.execution_plan || {})
+const TASK_TEXT: Record<string, string> = {
+  txt2img: '文生图',
+  img2img: '图生图',
+  inpaint: '局部重绘',
+}
+const taskLabel = computed(() => TASK_TEXT[String(execPlan.value.task_type || '')] || '')
+const WARNING_TEXT: Record<string, string> = {
+  'assets.base.ignored': '有底图，但当前模板只能文生图，底图不会生效',
+  'assets.mask.ignored': '有蒙版，但当前模板不支持局部重绘',
+  'assets.ref.prompt_only': '参考图只进提示词，不参与图像条件',
+  'assets.base.slot_missing': '模板没有图片输入槽，底图无处可填',
+  'assets.mask.slot_missing': '模板没有蒙版槽',
+  'assets.not_applied': '素材已排进计划，但执行面尚未生效',
+  'batch.clamped': '请求多张，当前一次只能出 1 张',
+  'template.requires_image.missing': '模板需要输入图，但这次没给',
+  'template.only_candidate': '只有这一个可用模板，确认是否对题',
+}
+const warningList = computed(() =>
+  (execPlan.value.warnings || []).map((code: string) => WARNING_TEXT[code] || code),
+)
 const vramLabel = computed(() => {
   const mb = Number(capacity.value.vram_free_mb || 0)
   return mb > 0 ? `${(mb / 1024).toFixed(1)}GB` : ''
@@ -94,7 +116,7 @@ const recommendation = computed(() => {
   return String(rec.label || rec.message || '')
 })
 const metaLine = computed(() =>
-  [quote.value.workflow_name, sizeLabel.value, etaLabel.value, costLabel.value, routeLabel.value]
+  [taskLabel.value, quote.value.workflow_name, sizeLabel.value, etaLabel.value, costLabel.value, routeLabel.value]
     .filter(Boolean)
     .join(' · '),
 )
@@ -166,6 +188,10 @@ const receiptText = computed(() => {
       <span v-else class="pc-mark" aria-hidden="true" />
       <span>{{ feedback }}</span>
     </div>
+
+    <ul v-if="warningList.length && status === 'quoted'" class="pc-warns">
+      <li v-for="w in warningList" :key="w">{{ w }}</li>
+    </ul>
 
     <div v-if="artifact.url" class="pc-artifact">
       <a :href="artifact.url" target="_blank" rel="noopener">
@@ -239,6 +265,17 @@ const receiptText = computed(() => {
   background: #fff5f9;
   color: #b97a91;
 }
+.pc-warns {
+  margin: 0;
+  padding: 5px 8px 5px 20px;
+  border-radius: 8px;
+  border: 1px solid #ffe0ad;
+  background: #fff7e8;
+  color: #b87912;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pc-warns li { word-break: break-word; }
 .pc-state.completed { background: #eefbf3; border-color: #b7e8c9; color: #238a52; }
 .pc-state.failed, .pc-state.cancelled, .pc-state.expired, .pc-state.capacity_changed {
   background: #fff1f3; border-color: #ffc9d3; color: #c94a63;
