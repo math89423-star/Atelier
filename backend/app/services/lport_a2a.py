@@ -82,17 +82,49 @@ def _request(method, path, body=None, timeout=None):
     return parsed.get("data")
 
 
-def quote(payload):
-    return _request("POST", "/api/a2a/art-jobs/quote", payload)
+def submit_task(payload):
+    """投递任务单：接不接、怎么执行、要不要人确认，都由 L-Port 判断。"""
+    return _request("POST", "/api/a2a/tasks", payload, timeout=EXECUTE_TIMEOUT)
 
 
-def execute(payload):
-    # L-Port 可能先拉起离线的 ComfyUI 再建任务，执行接口给更长的等待窗口。
-    return _request("POST", "/api/a2a/art-jobs/execute", payload, timeout=EXECUTE_TIMEOUT)
+def _task_path(task_id, action=""):
+    base = "/api/a2a/tasks/%s" % urllib.parse.quote(str(task_id), safe="")
+    return "%s/%s" % (base, action) if action else base
 
 
-def status(job_id):
-    return _request("GET", "/api/a2a/art-jobs/%s" % urllib.parse.quote(str(job_id), safe=""))
+def task_status(task_id):
+    """按 Task_ID 取单张单子的状态。"""
+    return _request("GET", _task_path(task_id))
+
+
+def task_cancel(task_id):
+    return _request("POST", _task_path(task_id, "cancel"), {}, timeout=EXECUTE_TIMEOUT)
+
+
+def task_pause(task_id):
+    return _request("POST", _task_path(task_id, "pause"), {})
+
+
+def task_resume(task_id):
+    return _request("POST", _task_path(task_id, "resume"), {})
+
+
+def task_retry(task_id):
+    return _request("POST", _task_path(task_id, "retry"), {}, timeout=EXECUTE_TIMEOUT)
+
+
+def task_reply(task_id, text):
+    """回答对方的提问；回答内容由对方判断怎么用。"""
+    return _request("POST", _task_path(task_id, "reply"), {"text": text})
+
+
+def list_active(limit=100):
+    """一次拉回所有未完结的单，用来追平本地账本；不推送，自己来取。
+
+    列表要秒回，所以这条给短超时——连不上就当没有，不拖住整个列表。
+    """
+    safe_limit = max(1, min(int(limit or 100), 200))
+    return _request("GET", "/api/a2a/tasks?active=1&limit=%d" % safe_limit, timeout=2)
 
 
 def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0):
@@ -115,35 +147,8 @@ def order(job_id):
     return _request("GET", "/api/a2a/orders/%s" % urllib.parse.quote(str(job_id), safe=""), timeout=20)
 
 
-def set_origins(items):
-    return _request("POST", "/api/a2a/art-jobs/origins", {"items": items}, timeout=20)
-
-
-def append_event(job_id, event_type, payload=None):
-    return _request(
-        "POST",
-        "/api/a2a/art-jobs/%s/events" % urllib.parse.quote(str(job_id), safe=""),
-        {"event_type": event_type, "payload": payload or {}},
-        timeout=15,
-    )
-
-
-def cancel(job_id):
-    return _request("POST", "/api/a2a/art-jobs/%s/cancel" % urllib.parse.quote(str(job_id), safe=""))
-
-
 def health():
     return _request("GET", "/api/a2a/health", timeout=10)
-
-
-def sign_approval(payload: dict) -> str:
-    """Atelier 签发一次性批文；L-Port 用同一 secret 验证。"""
-    body = json.dumps(payload, ensure_ascii=False, sort_keys=True,
-                      separators=(",", ":")).encode("utf-8")
-    payload_b64 = _b64e(body)
-    sig = hmac.new(SHARED_SECRET.encode("utf-8"), payload_b64.encode("ascii"),
-                   hashlib.sha256).digest()
-    return "%s.%s" % (payload_b64, _b64e(sig))
 
 
 def verify_callback(raw: bytes, signature: str) -> bool:

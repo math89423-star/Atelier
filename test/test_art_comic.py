@@ -73,7 +73,7 @@ def _upload_image(plan_id, src):
 def _rm_push_dir(pkg):
     """收件箱是后端容器（root）写的，宿主直接删会权限不足：优先走容器内删。"""
     try:
-        r = subprocess.run(["docker", "exec", "sulianimecreator-backend-1",
+        r = subprocess.run(["docker", "exec", "atelier-backend-1",
                             "rm", "-rf", f"/lport-lib/suli_packages/{pkg}"],
                            capture_output=True, timeout=30)
         if r.returncode == 0:

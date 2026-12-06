@@ -1,24 +1,29 @@
 import { http } from './http'
 
 export type OrderStatus =
-  | 'pending'
-  | 'blocked'
+  | 'waiting'
+  | 'submitted'
   | 'queued'
   | 'running'
+  | 'paused'
   | 'completed'
   | 'failed'
   | 'cancelled'
 
 export interface A2AOrderTask {
-  task_id: string
-  status: string
-  image_url: string
-  error: string
+  Task_ID?: string
+  Task_Description?: string
+  Task_Doc?: string
+  Task_Sources?: Array<{ url?: string; name?: string; mime?: string; note?: string }>
+  task_id?: string
+  status?: string
+  image_url?: string
+  error?: string
   gpu_id?: number | string | null
-  started_at: string
-  completed_at: string
-  elapsed_sec: number
-  progress: A2AOrderProgress
+  started_at?: string
+  completed_at?: string
+  elapsed_sec?: number
+  progress?: A2AOrderProgress
 }
 
 export interface A2AOrderProgress {
@@ -39,14 +44,16 @@ export interface A2AOrderEvent {
 
 export interface A2AOrder {
   job_id: string
-  quote_id: string
+  task_id?: string
+  task_ref?: string
+  quote_id?: string
   plan_id: string
   plan_revision?: string
   raw_status?: string
   status: OrderStatus
-  status_label: string
-  status_tone: 'warn' | 'danger' | 'info' | 'active' | 'ok' | 'muted'
-  status_reason: string
+  status_label?: string
+  status_tone?: 'warn' | 'danger' | 'info' | 'active' | 'ok' | 'muted'
+  status_reason?: string
   feasibility?: string
   title: string
   project_id: string
@@ -65,7 +72,11 @@ export interface A2AOrder {
   quote?: Record<string, any>
   capacity?: Record<string, any>
   task: A2AOrderTask
-  progress: A2AOrderProgress
+  task_order?: A2AOrderTask
+  artifact?: { url?: string }
+  image_url?: string
+  error?: string
+  progress?: A2AOrderProgress
   last_event?: { type: string; at: string; message: string } | null
   created_at: string
   updated_at: string
@@ -73,10 +84,11 @@ export interface A2AOrder {
 }
 
 export interface OrderCounts {
-  pending: number
-  blocked: number
+  waiting: number
+  submitted: number
   queued: number
   running: number
+  paused: number
   completed: number
   failed: number
   cancelled: number

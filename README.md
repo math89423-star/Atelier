@@ -232,7 +232,7 @@ cd docs && python3 -m http.server 8899
 | 后端 | Flask 3.1 / Python 3.11；14 个业务蓝图 + auth，217 条 `/api/v1/*` 路由，统一信封 `{code, data}` / `{code, msg}` |
 | 前端 | Vue 3.4 / TypeScript 5.6 / Element Plus 2.9 / Pinia 2.2 / Vite 5.4；14 个视图（13 个内容页 + 剧本台壳） |
 | 数据 | `backend/data/*.json` 原子写 + `uploads/`；MySQL 8.4 只承载 LEGACY 表 |
-| 部署 | Docker Compose：`frontend`（nginx）/ `suli-anime-backend` / `suli-anime-mysql`；公网入口必须经 TLS 反代 |
+| 部署 | Docker Compose：`frontend`（nginx）/ `atelier-backend` / `atelier-mysql`；公网入口必须经 TLS 反代 |
 | 账号 | SQLite `backend/data/auth.sqlite3`；`admin` / `member` 两角色，项目按 owner/member 隔离 |
 | Agent | dsh CLI 装在宿主 `dsh-runtime/<版本>/`，容器按 `.env` 的 `DSH_VERSION` 挂载 |
 
@@ -248,7 +248,7 @@ cd docs && python3 -m http.server 8899
 ## ❀ 快速开始
 
 > [!TIP]
-> 三个容器各管一段：`frontend` 把 `dist` 打进 nginx 镜像（5174 → 80；云端用 `dist-path` 子路径产物）；`suli-anime-backend` 跑 Flask（5001）；`suli-anime-mysql` 只做 LEGACY 表（3307 → 3306）。**首次启动前必须先建管理员**，否则 production 会拒绝启动。
+> 三个容器各管一段：`frontend` 把 `dist` 打进 nginx 镜像（5174 → 80；云端用 `dist-path` 子路径产物）；`atelier-backend` 跑 Flask（5001）；`atelier-mysql` 只做 LEGACY 表（3307 → 3306）。**首次启动前必须先建管理员**，否则 production 会拒绝启动。
 
 ```bash
 # Docker（推荐；本地开发）

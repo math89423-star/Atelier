@@ -2,9 +2,11 @@
 另含出图引擎画像（image-models）：四家生产引擎的提示词形态/质量标签/纪律，craft 归
 skills/image/illustration-prompt/references/models/production-models.md（本文件只给机器可读真源，不重写规范）。
 """
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, jsonify, request, send_file as _send_file
 import json
 import time
+import hmac as _hmac
+import os as _os
 
 bp = Blueprint("art", __name__, url_prefix="/api/v1/art")
 
@@ -108,6 +110,25 @@ _SCRIPT_PANEL_CAP = 2000   # 单格剧本正文上限
 _SCRIPT_MAX_PANELS = 200   # 单本剧本格数上限
 
 
+@bp.get("/assets/<name>")
+def art_asset(name):
+    """方案素材直出：L-Port 按任务单里的地址来取图。
+
+    只认服务凭据 + uploads 下的纯文件名，挡目录穿越。
+    """
+    sent = str(request.headers.get("X-A2A-Token", ""))
+    expected = str(_os.getenv("A2A_SERVICE_TOKEN", "")).strip()
+    if not expected or not sent or not _hmac.compare_digest(sent, expected):
+        return jsonify({"code": 4010, "msg": "服务凭据无效"}), 401
+    safe = str(name or "")
+    if not safe or safe != _os.path.basename(safe) or safe.startswith("."):
+        return jsonify({"code": 4001, "msg": "素材名不合法"}), 400
+    target = _UPLOADS / safe
+    if not target.is_file():
+        return jsonify({"code": 4040, "msg": "素材不存在"}), 404
+    return _send_file(str(target), conditional=True, max_age=0)
+
+
 def _apersist():
     _save_store("art_db.json", _ART_DB)
 
@@ -166,11 +187,14 @@ def _order_origin(p):
 
 
 def _order_media(order):
-    """成图走 Atelier 同源代理，浏览器不直接持有 L-Port 地址或服务 token。"""
-    task = order.get("task")
-    job_id = str(order.get("job_id") or "").strip()
-    if isinstance(task, dict) and task.get("image_url") and job_id:
-        task["image_url"] = "/api/v1/art/production/orders/%s/image" % job_id
+    """成图走 Atelier 同源：artifact.url 已经是 /api/images/xxx，不再代理 L-Port。"""
+    artifact = order.get("artifact") or {}
+    url = str(artifact.get("url") or "").strip()
+    if url:
+        order["image_url"] = url
+        task = order.get("task")
+        if isinstance(task, dict) and not task.get("image_url"):
+            task["image_url"] = url
     return order
 
 
@@ -1495,8 +1519,8 @@ def _mark_plan_production(plan, job):
     if not isinstance(job, dict):
         return
     plan["production"] = {
+        "task_id": job.get("task_id") or job.get("job_id"),
         "job_id": job.get("job_id"),
-        "quote_id": job.get("quote_id"),
         "status": job.get("status"),
         "feasibility": job.get("feasibility"),
         "capacity": job.get("capacity") or {},
@@ -1507,8 +1531,9 @@ def _mark_plan_production(plan, job):
     _apersist()
 
 
-@bp.post("/plans/<plan_id>/production/quote")
-def production_quote(plan_id):
+@bp.post("/plans/<plan_id>/production/submit")
+def production_submit(plan_id):
+    """提交任务单。能不能执行、什么时候执行由 L-Port 判断，这里只交单。"""
     from ..services import production_service
     p = _plan(plan_id)
     if p is None:
@@ -1516,26 +1541,7 @@ def production_quote(plan_id):
     body = request.get_json(force=True, silent=True) or {}
     body["origin"] = _order_origin(p)
     try:
-        job = production_service.quote(p, body)
-    except production_service.ProductionError as exc:
-        return _production_error(exc)
-    _mark_plan_production(p, job)
-    return ok(job)
-
-
-@bp.post("/plans/<plan_id>/production/approve")
-def production_approve(plan_id):
-    """只有这个路由会签发用户批文；Agent 工具白名单不暴露它。"""
-    from ..services import production_service
-    p = _plan(plan_id)
-    if p is None:
-        return jsonify({"code": 4040, "msg": "方案不存在"}), 404
-    body = request.get_json(force=True, silent=True) or {}
-    quote_id = str(body.get("quote_id") or "").strip()
-    if not quote_id:
-        return jsonify({"code": 4001, "msg": "缺字段: quote_id"}), 400
-    try:
-        job = production_service.approve(p, quote_id)
+        job = production_service.submit(p, body)
     except production_service.ProductionError as exc:
         return _production_error(exc)
     _mark_plan_production(p, job)
@@ -1549,7 +1555,7 @@ def production_status(plan_id):
     if p is None:
         return jsonify({"code": 4040, "msg": "方案不存在"}), 404
     try:
-        job = production_service.status(plan_id)
+        job = production_service.status(plan_id=plan_id)
     except production_service.ProductionError as exc:
         if exc.http_status == 404:
             return ok({"plan_id": plan_id, "status": "none", "job_id": ""})
@@ -1560,15 +1566,13 @@ def production_status(plan_id):
 
 @bp.get("/production/orders")
 def production_orders():
-    """A2A 任务单列表：L-Port 统一读模型 + Atelier 项目权限过滤。"""
-    from ..services import lport_a2a, production_orders
-    try:
-        raw = lport_a2a.orders(origin="atelier", limit=500)
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 502
+    """任务单列表：只读 Atelier 自己的账本，全按 Task_ID 一套算。"""
+    from ..services import production_orders
 
+    raw = production_orders.local_snapshot()
     items = []
-    for order in raw.get("items") or []:
+    for source in raw.get("items") or []:
+        order = dict(source)
         plan = _plan(str(order.get("plan_id") or ""))
         if plan is None or not _plan_visible(plan):
             continue
@@ -1597,38 +1601,34 @@ def production_orders():
 
 @bp.get("/production/orders/<job_id>/image")
 def production_order_image(job_id):
-    """同源代理 L-Port 成图；仍按 Atelier 项目 ACL 校验。"""
-    from ..services import lport_a2a
-    try:
-        order = lport_a2a.order(job_id)
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 404
-    plan = _plan(str(order.get("plan_id") or ""))
+    """成图：本地账本里有直接同源出，没有就 404。"""
+    from flask import redirect
+    from ..services import production_service
+
+    job = production_service.get_job(job_id)
+    if not job:
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    plan = _plan(str(job.get("plan_id") or ""))
     if plan is None or not _plan_visible(plan):
         return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
-    media_url = str(((order.get("task") or {}).get("image_url")) or "").strip()
-    if not media_url:
+    artifact = (job.get("result") or {}).get("artifact") or {}
+    url = str(artifact.get("url") or "").strip()
+    if not url:
         return jsonify({"code": 4041, "msg": "该任务单还没有成图"}), 404
-    try:
-        data, content_type, _ = lport_a2a.download_artifact(media_url)
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": exc.message}), 502
-    response = Response(data, mimetype=content_type)
-    response.headers["Cache-Control"] = "private, max-age=300"
-    return response
+    return redirect(url)
 
 
 @bp.get("/production/orders/<job_id>")
 def production_order_detail(job_id):
-    from ..services import lport_a2a
-    try:
-        order = lport_a2a.order(job_id)
-    except lport_a2a.LPortA2AError as exc:
-        status = 404 if exc.http_status == 404 else 502
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), status
-    plan = _plan(str(order.get("plan_id") or ""))
+    from ..services import production_service
+
+    job = production_service.get_job(job_id)
+    if not job:
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    plan = _plan(str(job.get("plan_id") or ""))
     if plan is None or not _plan_visible(plan):
         return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    order = production_service.project(job)
     origin = _order_origin(plan)
     order.update({
         "title": origin.get("plan_title") or origin.get("project_name")
@@ -1695,20 +1695,23 @@ def production_events():
 def production_pending():
     """Agent 聊天页的待确认制作卡：只读账本，不轮询 L-Port。
 
+    `?plan_id=` 只看该方案，避免并行讨论时弹别的方案的卡；
+    不带时按全局最近一张，且只认 max_age_hours 内的报价。
     只返回确认卡需要的字段，不把 brief / prompt 等创作内容暴露给列表接口。
     """
     from ..services import production_service
-    job = production_service.latest_pending()
+    job = production_service.latest_pending(request.args.get("plan_id") or "")
     if not job:
         return ok({"job": None, "plan": None})
     plan = _plan(str(job.get("plan_id") or "")) or {}
     card = {
         key: job.get(key)
         for key in (
-            "job_id", "quote_id", "plan_id", "status", "feasibility",
-            "quote", "capacity", "error", "created_at", "updated_at",
+            "task_id", "task_ref", "job_id", "plan_id", "status", "task_order",
+            "error", "created_at", "updated_at",
         )
     }
+    card["task_id"] = job.get("task_id") or job.get("job_id")
     return ok({
         "job": card,
         "plan": {
@@ -1722,21 +1725,49 @@ def production_pending():
 def production_job_status(job_id):
     from ..services import production_service
     try:
-        return ok(production_service.status(None, job_id))
+        return ok(production_service.status(task_id=job_id))
     except production_service.ProductionError as exc:
         return _production_error(exc)
 
 
-@bp.post("/plans/<plan_id>/production/cancel")
-def production_cancel(plan_id):
+def _task_operation(task_id, action):
+    """任务单操作只认 Task_ID：取消 / 暂停 / 继续 / 重试是同一套东西。"""
     from ..services import production_service
-    p = _plan(plan_id)
-    if p is None:
-        return jsonify({"code": 4040, "msg": "方案不存在"}), 404
     try:
-        job = production_service.cancel(plan_id)
+        job = getattr(production_service, action)(task_id)
     except production_service.ProductionError as exc:
         return _production_error(exc)
-    _mark_plan_production(p, job)
+    return ok(job)
+
+
+@bp.post("/production/tasks/<task_id>/cancel")
+def production_task_cancel(task_id):
+    return _task_operation(task_id, "cancel")
+
+
+@bp.post("/production/tasks/<task_id>/pause")
+def production_task_pause(task_id):
+    return _task_operation(task_id, "pause")
+
+
+@bp.post("/production/tasks/<task_id>/resume")
+def production_task_resume(task_id):
+    return _task_operation(task_id, "resume")
+
+
+@bp.post("/production/tasks/<task_id>/retry")
+def production_task_retry(task_id):
+    return _task_operation(task_id, "retry")
+
+
+@bp.post("/production/tasks/<task_id>/reply")
+def production_task_reply(task_id):
+    """回答 L-Port 的提问；单子在 blocked 时才有话可回。"""
+    from ..services import production_service
+    body = request.get_json(silent=True) or {}
+    try:
+        job = production_service.reply(task_id, body.get("text"))
+    except production_service.ProductionError as exc:
+        return _production_error(exc)
     return ok(job)
 

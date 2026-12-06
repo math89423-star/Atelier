@@ -280,6 +280,9 @@
             :now="productionNow"
             @approve="approveProductionCard"
             @cancel="cancelProductionCard"
+            @pause="pauseProductionCard"
+            @resume="resumeProductionCard"
+            @retry="retryProductionCard"
             @requote="requoteProductionCard"
             @refresh="refreshProductionCard"
             @dismiss="dismissProductionCard"
@@ -1307,6 +1310,7 @@ async function loadProductionCard() {
       if (r?.code === 0 && r.data) productionNotice.value = r.data
       return
     }
+    // 全局最近一张待确认单：新报价一定弹得出来；超过时效的旧单由后端挡掉。
     const r: any = await artPlanApi.pendingProduction()
     if (seq !== productionSeq) return
     productionNow.value = Date.now()
@@ -1319,14 +1323,30 @@ async function loadProductionCard() {
   } catch {}
 }
 
+/** 有单在执行就盯紧一点，空闲时降频，别把聊天页当轮询器。 */
+function productionPollDelay(): number {
+  const status = String(productionNotice.value?.status || productionCard.value?.status || '')
+  if (status === 'running' || status === 'queued' || status === 'submitted') return 3000
+  if (status === 'quoted' || status === 'capacity_changed') return 5000
+  return 10000
+}
+
+function scheduleProductionPoll() {
+  productionTimer = window.setTimeout(() => {
+    productionNow.value = Date.now()
+    void loadProductionCard()
+    if (productionTimer !== undefined) scheduleProductionPoll()
+  }, productionPollDelay())
+}
+
 async function approveProductionCard() {
   const job = productionCard.value
-  if (!job?.plan_id || !job?.quote_id || productionBusy.value) return
+  if (!job?.plan_id || productionBusy.value) return
   productionBusy.value = 'approve'
   let failed = false
   try {
-    const r: any = await artPlanApi.approveProduction(String(job.plan_id), String(job.quote_id))
-    if (!r || r.code !== 0) throw new Error(r?.msg || '确认没有完成')
+    const r: any = await artPlanApi.submitProduction(String(job.plan_id), {})
+    if (!r || r.code !== 0) throw new Error(r?.msg || '任务单没有交出去')
     const accepted = r.data?.job || r.data || job
     productionCard.value = null
     productionNotice.value = accepted
@@ -1334,10 +1354,10 @@ async function approveProductionCard() {
     productionPlan.value = productionPlan.value || { id: job.plan_id, title: '' }
     rememberProductionTrack(accepted, productionPlan.value)
     productionSeq += 1
-    ElMessage.success('结果已送出，L-Port 已接单')
+    ElMessage.success(accepted?.status === 'waiting' ? '任务单已生成，等 L-Port 接单' : '任务单已交给 L-Port')
   } catch (e: any) {
     failed = true
-    ElMessage.error(String(e?.message || '确认失败').slice(0, 180))
+    ElMessage.error(String(e?.message || '提交失败').slice(0, 180))
   } finally {
     productionBusy.value = ''
   }
@@ -1345,14 +1365,19 @@ async function approveProductionCard() {
   else if (productionTrackJobId.value) await loadProductionCard()
 }
 
-async function cancelProductionCard() {
+/** 卡片上的操作统一按 Task_ID 打。 */
+function cardTaskId() {
   const job = productionCard.value
-  if (!job?.plan_id || productionBusy.value) return
+  return String(job?.task_id || job?.job_id || '')
+}
+async function cancelProductionCard() {
+  const tid = cardTaskId()
+  if (!tid || productionBusy.value) return
   productionBusy.value = 'cancel'
   try {
-    const r: any = await artPlanApi.cancelProduction(String(job.plan_id))
+    const r: any = await artPlanApi.cancelProduction(tid)
     if (!r || r.code !== 0) throw new Error(r?.msg || '取消失败')
-    ElMessage.info('制作单已取消')
+    ElMessage.info('任务单已取消')
     productionCard.value = null
     productionNotice.value = null
     productionPlan.value = null
@@ -1365,6 +1390,32 @@ async function cancelProductionCard() {
     await loadProductionCard()
   }
 }
+async function taskActionCard(action: 'pause' | 'resume' | 'retry') {
+  const tid = cardTaskId()
+  if (!tid || productionBusy.value) return
+  productionBusy.value = action
+  const label = { pause: '暂停', resume: '继续', retry: '重试' }[action]
+  try {
+    const fn = {
+      pause: artPlanApi.pauseProduction,
+      resume: artPlanApi.resumeProduction,
+      retry: artPlanApi.retryProduction,
+    }[action]
+    const r: any = await fn(tid)
+    if (!r || r.code !== 0) throw new Error(r?.msg || `${label}失败`)
+    productionCard.value = r.data?.job || r.data || productionCard.value
+    if (action === 'retry') productionTrackJobId.value = tid
+    ElMessage.success(`已${label}`)
+  } catch (e: any) {
+    ElMessage.error(String(e?.message || `${label}失败`).slice(0, 180))
+  } finally {
+    productionBusy.value = ''
+    await loadProductionCard()
+  }
+}
+const pauseProductionCard = () => taskActionCard('pause')
+const resumeProductionCard = () => taskActionCard('resume')
+const retryProductionCard = () => taskActionCard('retry')
 
 async function requoteProductionCard() {
   const planId = productionPlan.value?.id || productionCard.value?.plan_id
@@ -1375,9 +1426,9 @@ async function requoteProductionCard() {
   forgetProductionTrack()
   forgetProductionDismissed()
   try {
-    const r: any = await artPlanApi.quoteProduction(String(planId), {})
-    if (!r || r.code !== 0) throw new Error(r?.msg || '询价失败')
-    ElMessage.success('已重新询价，请确认新报价')
+    const r: any = await artPlanApi.submitProduction(String(planId), {})
+    if (!r || r.code !== 0) throw new Error(r?.msg || '提交失败')
+    ElMessage.success('任务单已重新交给 L-Port')
     productionCard.value = r.data?.job || r.data || null
     await loadProductionCard()
   } catch (e: any) {
@@ -2111,7 +2162,7 @@ function removePending(i: number) {
 
 async function uploadAttachments(files: File[], kind: AttKind) {
   if (!files.length || loading.value) return
-  const limit = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
+  const limit = kind === 'image' || kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
   uploading.value = true
   try {
     for (const f of files) {
@@ -2401,6 +2452,8 @@ async function send() {
     saveLocal()
     scrollBottom()
     if (!OFFLINE) void loadPendingApprovals()
+    // Agent 刚报出的工单立刻贴到回复下方，不必等下一轮轮询。
+    if (!OFFLINE) void loadProductionCard()
     if (seq === sendSeq) drainOutbox(epoch)
   }
 }
@@ -2768,10 +2821,7 @@ onMounted(async () => {
     void loadProductionCard()
     void loadArtifacts()
     approvalTimer = window.setInterval(() => void loadPendingApprovals(), 3000)
-    productionTimer = window.setInterval(() => {
-      productionNow.value = Date.now()
-      void loadProductionCard()
-    }, 4000)
+    scheduleProductionPoll()
   }
   void loadAgentProfile()
   void loadCapabilityCounts()
@@ -2785,7 +2835,7 @@ onBeforeUnmount(() => {
   leavingView = true
   if (approvalTimer) window.clearInterval(approvalTimer)
   approvalTimer = undefined
-  if (productionTimer) window.clearInterval(productionTimer)
+  if (productionTimer) window.clearTimeout(productionTimer)
   productionTimer = undefined
   saveChatScroll()
   saveLocal()

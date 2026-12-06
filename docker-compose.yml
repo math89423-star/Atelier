@@ -1,9 +1,9 @@
-name: sulianimecreator
+name: atelier
 
 services:
-  suli-anime-mysql:
+  atelier-mysql:
     image: mysql:8.4
-    container_name: sulianimecreator-mysql-1
+    container_name: atelier-mysql-1
     restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-suli2026}
@@ -21,14 +21,14 @@ services:
       retries: 20
     networks:
       default:
-        aliases: [suli-anime-mysql]
+        aliases: [atelier-mysql]
   # service 名不叫 backend：compose 会把 service 名注册成该服务所在**每个**网络的别名，
   # 叫 backend 就会在共享网络 infra 上跟 L-Port 的 lport_backend 抢同一个名字
   # （DNS 随机返回两个 IP → 解析到对方再连 :5001 必被拒，「有时通有时不通」）。
-  # 改名后 infra 上只有 suli-anime-backend；私有网络上额外挂 backend 别名给自家 frontend。
-  suli-anime-backend:
+  # 改名后 infra 上只有 atelier-backend；私有网络上额外挂 backend 别名给自家 frontend。
+  atelier-backend:
     build: ./backend
-    container_name: sulianimecreator-backend-1
+    container_name: atelier-backend-1
     ports:
       - "5001:5001"
     volumes:
@@ -61,7 +61,7 @@ services:
       # 不填 SEARXNG_URL 则走容器内 127.0.0.1:8888（连不上自动降级 Wikipedia/DDG，不报错）
       - "host.docker.internal:host-gateway"
     environment:
-      - DATABASE_URL=mysql+pymysql://suli:${MYSQL_PASSWORD:-suli2026}@suli-anime-mysql:3306/suli_anime?charset=utf8mb4
+      - DATABASE_URL=mysql+pymysql://suli:${MYSQL_PASSWORD:-suli2026}@atelier-mysql:3306/suli_anime?charset=utf8mb4
       - FLASK_DEBUG=0
       # 登录/会话：生产必须 ATELIER_ENV=production + 强密码 + HTTPS；首次启动用 bootstrap 密码建管理员。
       - ATELIER_ENV=${ATELIER_ENV:-development}
@@ -90,7 +90,7 @@ services:
       - path: ./.env
         required: false
     depends_on:
-      suli-anime-mysql:
+      atelier-mysql:
         condition: service_healthy
     networks:
       default:
@@ -100,8 +100,8 @@ services:
         # 共享网络 infra 上**不叫 backend** —— 那个名字已归 L-Port 的 lport_backend
         # （同一个 infra 上两个容器都注册 backend 时，DNS 会随机返回两个 IP：
         #  解析到 L-Port 那台再连 :5001 必然被拒，表现为「有时通有时不通」）。
-        # 这里用项目唯一别名，谁要调我们走 suli-anime-backend:5001。
-        aliases: [suli-anime-backend]
+        # 这里用项目唯一别名，谁要调我们走 atelier-backend:5001。
+        aliases: [atelier-backend]
     restart: unless-stopped
   frontend:
     build: ./frontend
@@ -109,11 +109,13 @@ services:
     ports:
       - "5174:80"
     depends_on:
-      - suli-anime-backend
-      - suli-anime-mysql
+      - atelier-backend
+      - atelier-mysql
     restart: unless-stopped
 networks:
   infra:
     external: true
 volumes:
   mysql-data:
+    # 卷名钉死旧值：项目改名 atelier 后继续复用原卷，MySQL 数据不丢。
+    name: sulianimecreator_mysql-data

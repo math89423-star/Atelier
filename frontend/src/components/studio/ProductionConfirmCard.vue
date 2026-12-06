@@ -11,6 +11,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   approve: []
   cancel: []
+  pause: []
+  resume: []
+  retry: []
   requote: []
   refresh: []
   dismiss: []
@@ -29,8 +32,9 @@ const expiresMs = computed(() => {
 })
 const expired = computed(() => expiresMs.value > 0 && (props.now || Date.now()) >= expiresMs.value)
 const stateLabel = computed(() => {
-  if (expired.value && status.value === 'quoted') return '报价已过期'
+  if (false) return '报价已过期'
   const labels: Record<string, string> = {
+    waiting: '等待接单',
     quoted: '待确认',
     capacity_changed: '容量变化',
     submitted: '已送出',
@@ -43,7 +47,7 @@ const stateLabel = computed(() => {
   return labels[status.value] || status.value || '待确认'
 })
 const stateClass = computed(() => ({
-  expired: expired.value && status.value === 'quoted',
+  expired: false,
   [status.value]: true,
 }))
 const needsComfyStart = computed(() => {
@@ -54,22 +58,31 @@ const needsComfyStart = computed(() => {
     && reasons.includes('COMFYUI_OFFLINE')
     && action.type === 'prepare_model'
 })
-const canApprove = computed(() =>
-  status.value === 'quoted'
-  && !expired.value
-  && (capacity.value.state !== 'unavailable' || needsComfyStart.value)
-  && props.busy !== 'approve',
-)
+const canApprove = computed(() => status.value === 'waiting' && props.busy !== 'approve')
 const canRequote = computed(() =>
-  status.value === 'capacity_changed'
-  || status.value === 'failed'
-  || (status.value === 'quoted' && (expired.value || capacity.value.state === 'unavailable')),
+  status.value === 'failed' || status.value === 'cancelled'
+)
+const canPause = computed(() =>
+  ['submitted', 'queued', 'running'].includes(status.value) && props.busy !== 'pause'
+)
+const canResume = computed(() => status.value === 'paused' && props.busy !== 'resume')
+const canCancel = computed(() =>
+  ['waiting', 'submitted', 'queued', 'running', 'paused'].includes(status.value) && props.busy !== 'cancel'
+)
+const canRetry = computed(() =>
+  ['failed', 'cancelled'].includes(status.value) && props.busy !== 'retry'
 )
 const approveLabel = computed(() => {
   if (props.busy === 'approve') return '提交中…'
-  return needsComfyStart.value ? '确认并启动' : '确认制作'
+  return '交给 L-Port'
 })
-const requoteLabel = computed(() => (props.busy === 'requote' ? '询价中…' : '重新询价'))
+const requoteLabel = computed(() => (props.busy === 'requote' ? '提交中…' : '重新生成任务单'))
+/** 任务单四字段：这是交给 L-Port 的东西，确认前先让人看清。 */
+const taskOrder = computed(() => props.job?.task_order || {})
+const sourceNames = computed(() => {
+  const list = taskOrder.value.Task_Sources || []
+  return list.map((s: any) => s.name || String(s.url || '').split('/').pop() || '资源')
+})
 const routeLabel = computed(() => {
   const route = String(quote.value.route || '')
   if (route === 'local') return '本地'
@@ -85,6 +98,28 @@ const sizeLabel = computed(() => {
   return `${quote.value.width}×${quote.value.height}`
 })
 const etaLabel = computed(() => (quote.value.estimated_time_sec ? `${quote.value.estimated_time_sec} 秒` : ''))
+/** L-Port 返回的执行计划：它打算怎么画，确认前先让人看懂。 */
+const execPlan = computed(() => quote.value.execution_plan || {})
+const TASK_TEXT: Record<string, string> = {
+  txt2img: '文生图',
+  img2img: '图生图',
+  inpaint: '局部重绘',
+}
+const taskLabel = computed(() => TASK_TEXT[String(execPlan.value.task_type || '')] || '')
+const WARNING_TEXT: Record<string, string> = {
+  'assets.base.ignored': '有底图，但当前模板只能文生图，底图不会生效',
+  'assets.mask.ignored': '有蒙版，但当前模板不支持局部重绘',
+  'assets.ref.prompt_only': '参考图只进提示词，不参与图像条件',
+  'assets.base.slot_missing': '模板没有图片输入槽，底图无处可填',
+  'assets.mask.slot_missing': '模板没有蒙版槽',
+  'assets.not_applied': '素材已排进计划，但执行面尚未生效',
+  'batch.clamped': '请求多张，当前一次只能出 1 张',
+  'template.requires_image.missing': '模板需要输入图，但这次没给',
+  'template.only_candidate': '只有这一个可用模板，确认是否对题',
+}
+const warningList = computed(() =>
+  (execPlan.value.warnings || []).map((code: string) => WARNING_TEXT[code] || code),
+)
 const vramLabel = computed(() => {
   const mb = Number(capacity.value.vram_free_mb || 0)
   return mb > 0 ? `${(mb / 1024).toFixed(1)}GB` : ''
@@ -94,7 +129,7 @@ const recommendation = computed(() => {
   return String(rec.label || rec.message || '')
 })
 const metaLine = computed(() =>
-  [quote.value.workflow_name, sizeLabel.value, etaLabel.value, costLabel.value, routeLabel.value]
+  [taskLabel.value, quote.value.workflow_name, sizeLabel.value, etaLabel.value, costLabel.value, routeLabel.value]
     .filter(Boolean)
     .join(' · '),
 )
@@ -109,14 +144,12 @@ const compactAlert = computed(() => {
     return `容量已变化${vramLabel.value ? `（空闲 ${vramLabel.value}）` : ''}，需重新询价`
   }
   if (status.value !== 'quoted') return ''
-  if (expired.value) return '报价已过期，请重新询价'
   if (capacity.value.state !== 'unavailable') return ''
   if (needsComfyStart.value) return '确认后自动启动 ComfyUI，约 30–120 秒'
   return `容量不足${vramLabel.value ? `（空闲 ${vramLabel.value}）` : ''}，暂不能执行${recommendation.value ? ` · ${recommendation.value}` : ''}`
 })
 const alertTone = computed(() => {
   if (status.value === 'capacity_changed') return 'danger'
-  if (status.value === 'quoted' && expired.value) return 'warn'
   if (status.value === 'quoted' && capacity.value.state === 'unavailable' && !needsComfyStart.value) return 'danger'
   return 'info'
 })
@@ -157,6 +190,15 @@ const receiptText = computed(() => {
       <span class="pc-state" :class="stateClass">{{ stateLabel }}</span>
     </header>
 
+    <div v-if="taskOrder.Task_ID" class="pc-task">
+      <div class="pc-task-title">{{ taskOrder.Task_Description || '任务单' }}</div>
+      <div v-if="sourceNames.length" class="pc-task-src">资源 {{ sourceNames.length }} 个：{{ sourceNames.join('、') }}</div>
+      <details v-if="taskOrder.Task_Doc" class="pc-task-doc">
+        <summary>详细说明</summary>
+        <pre>{{ taskOrder.Task_Doc }}</pre>
+      </details>
+    </div>
+
     <div v-if="compactAlert" class="pc-alert" :class="alertTone">
       <span class="pc-mark" aria-hidden="true" />
       <span>{{ compactAlert }}</span>
@@ -166,6 +208,10 @@ const receiptText = computed(() => {
       <span v-else class="pc-mark" aria-hidden="true" />
       <span>{{ feedback }}</span>
     </div>
+
+    <ul v-if="warningList.length && status === 'waiting'" class="pc-warns">
+      <li v-for="w in warningList" :key="w">{{ w }}</li>
+    </ul>
 
     <div v-if="artifact.url" class="pc-artifact">
       <a :href="artifact.url" target="_blank" rel="noopener">
@@ -181,14 +227,13 @@ const receiptText = computed(() => {
       <button
         v-if="canRequote"
         type="button"
-        :class="{ 'pc-primary': status !== 'quoted' }"
         :disabled="busy === 'requote'"
         @click="emit('requote')"
       >
         {{ requoteLabel }}
       </button>
       <button
-        v-if="status === 'quoted'"
+        v-if="status === 'waiting'"
         type="button"
         class="pc-primary"
         :disabled="!canApprove"
@@ -196,10 +241,11 @@ const receiptText = computed(() => {
       >
         {{ approveLabel }}
       </button>
-      <button v-if="status === 'quoted'" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">
-        取消
-      </button>
-      <button v-if="status === 'capacity_changed' || isTerminal" type="button" @click="emit('dismiss')">关闭</button>
+      <button v-if="canPause" type="button" :disabled="busy === 'pause'" @click="emit('pause')">暂停</button>
+      <button v-if="canResume" type="button" :disabled="busy === 'resume'" @click="emit('resume')">继续</button>
+      <button v-if="canCancel" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">取消</button>
+      <button v-if="canRetry" type="button" :disabled="busy === 'retry'" @click="emit('retry')">重试</button>
+      <button v-if="isTerminal" type="button" @click="emit('dismiss')">关闭</button>
       <button v-if="isTracking" type="button" @click="emit('refresh')">刷新</button>
       <button type="button" class="pc-link" @click="emit('open')">在创作页查看 ↗</button>
     </div>
@@ -239,6 +285,38 @@ const receiptText = computed(() => {
   background: #fff5f9;
   color: #b97a91;
 }
+.pc-task {
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pc-task-title { font-size: 12.5px; line-height: 1.5; color: #e6e6ea; }
+.pc-task-src { margin-top: 4px; font-size: 11.5px; color: #9aa0ad; word-break: break-word; }
+.pc-task-doc { margin-top: 6px; }
+.pc-task-doc summary { font-size: 11.5px; color: #8b93a3; cursor: pointer; }
+.pc-task-doc pre {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #b9bfcc;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pc-warns {
+  margin: 0;
+  padding: 5px 8px 5px 20px;
+  border-radius: 8px;
+  border: 1px solid #ffe0ad;
+  background: #fff7e8;
+  color: #b87912;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pc-warns li { word-break: break-word; }
 .pc-state.completed { background: #eefbf3; border-color: #b7e8c9; color: #238a52; }
 .pc-state.failed, .pc-state.cancelled, .pc-state.expired, .pc-state.capacity_changed {
   background: #fff1f3; border-color: #ffc9d3; color: #c94a63;

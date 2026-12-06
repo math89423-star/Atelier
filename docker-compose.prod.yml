@@ -6,11 +6,11 @@
 # - 前端只绑 127.0.0.1:5174，由宿主 Nginx 反代；容器内 nginx 再反代 backend:5001。
 # - Cookie 必须 Secure；后端信任 X-Forwarded-Proto。
 services:
-  suli-anime-mysql:
+  atelier-mysql:
     ports: !reset []
     mem_limit: 512m
 
-  suli-anime-backend:
+  atelier-backend:
     ports: !reset []
     environment:
       ATELIER_ENV: production

@@ -25,7 +25,7 @@ dsh CLI（规划型 agent，装在宿主，不在镜像里）
 Browser
   │  http://127.0.0.1:5174
   ▼
-frontend (nginx:80)  ── /api/ proxy ──▶  suli-anime-backend:5001 (Flask)
+frontend (nginx:80)  ── /api/ proxy ──▶  atelier-backend:5001 (Flask)
   │                                          │
   │ static Vue SPA                           ├─▶ backend/data/*.json + uploads/   （业务真源）
   │                                          ├─▶ MySQL 8.4 (LEGACY 表，不承载业务)
@@ -38,9 +38,9 @@ frontend (nginx:80)  ── /api/ proxy ──▶  suli-anime-backend:5001 (Flas
 
 | compose 服务 | 容器名 | 端口 | 网络 | 关键挂载 |
 | --- | --- | --- | --- | --- |
-| `suli-anime-mysql` | `sulianimecreator-mysql-1` | `3307:3306` | default | `mysql-data` volume |
-| `suli-anime-backend` | `sulianimecreator-backend-1` | `5001:5001` | default（别名 `backend`）+ `infra`（别名 `suli-anime-backend`） | `./backend/data`、`./backend/app`（热挂）、`./skills`（读写）、`./dsh-home:/root/.dsh`、`./dsh-runtime:/opt/dsh`、L-Port 共享库、`AGENTS.md`、`backend/AGENTS.md`、`api/dsh.py` |
-| `frontend` | `sulianimecreator-frontend-1` | `5174:80` | default | 构建期把 `dist` 打进 nginx 镜像 |
+| `atelier-mysql` | `atelier-mysql-1` | `3307:3306` | default | `mysql-data` volume |
+| `atelier-backend` | `atelier-backend-1` | `5001:5001` | default（别名 `backend`）+ `infra`（别名 `atelier-backend`） | `./backend/data`、`./backend/app`（热挂）、`./skills`（读写）、`./dsh-home:/root/.dsh`、`./dsh-runtime:/opt/dsh`、L-Port 共享库、`AGENTS.md`、`backend/AGENTS.md`、`api/dsh.py` |
+| `frontend` | `atelier-frontend-1` | `5174:80` | default | 构建期把 `dist` 打进 nginx 镜像 |
 
 关键环境变量（值见 `.env` / compose，不在文档写密钥）：
 
@@ -54,7 +54,7 @@ frontend (nginx:80)  ── /api/ proxy ──▶  suli-anime-backend:5001 (Flas
 | `MEDIA_DL_PROXY` | 外站素材下载走宿主代理 |
 | `CORS_EXTRA_ORIGINS` | 额外跨域来源（逗号分隔） |
 
-网络纪律：**service 名不能叫 `backend`。** compose 会把 service 名注册到该服务所在的每个网络；与 L-Port 的 `lport_backend` 同名会在 `infra` 上抢 DNS，表现为「有时通有时不通」。私有网络给自家 frontend 留 `backend` 别名；跨项目调用走 `suli-anime-backend:5001`。
+网络纪律：**service 名不能叫 `backend`。** compose 会把 service 名注册到该服务所在的每个网络；与 L-Port 的 `lport_backend` 同名会在 `infra` 上抢 DNS，表现为「有时通有时不通」。私有网络给自家 frontend 留 `backend` 别名；跨项目调用走 `atelier-backend:5001`。
 
 前端两种跑法：容器 `frontend` 走 `5174 → nginx 80`；本地开发用 Vite dev `5174`（代理 `/api` → `127.0.0.1:5001`）。两者都占 5174，二选一。
 
@@ -223,7 +223,7 @@ API 层：`src/api/http.ts`（axios 实例 + 信封解包 + 错误）→ `client
 | L-Port-Comfy | 生产调度侧 | 宿主 `~/projects/comfy/L-Port-Comfy`；共享卷 `/lport-lib` |
 | SearXNG | 本地搜索 | `http://searxng:8080`（宿主 `127.0.0.1:8888`） |
 | ffmpeg | 抽帧 / 场景切段 / 视频探测 | backend 镜像内 |
-| MySQL 8.4 | LEGACY 表（本地直跑未设 `DATABASE_URL` 时退回 `backend/instance/suli.db`） | `suli-anime-mysql:3306`（宿主 3307） |
+| MySQL 8.4 | LEGACY 表（本地直跑未设 `DATABASE_URL` 时退回 `backend/instance/suli.db`） | `atelier-mysql:3306`（宿主 3307） |
 
 ## 9. 改动定位表
 

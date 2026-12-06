@@ -76,9 +76,9 @@ bash /opt/atelier/deploy/install-atelier.sh
 CLI（容器内）：
 
 ```bash
-docker exec -it sulianimecreator-backend-1 python -m app.auth.cli list-users
-docker exec -it sulianimecreator-backend-1 python -m app.auth.cli passwd --username admin
-docker exec -it sulianimecreator-backend-1 python -m app.auth.cli invite --role member --hours 72
+docker exec -it atelier-backend-1 python -m app.auth.cli list-users
+docker exec -it atelier-backend-1 python -m app.auth.cli passwd --username admin
+docker exec -it atelier-backend-1 python -m app.auth.cli invite --role member --hours 72
 ```
 
 ## 必须保持的生产环境变量
@@ -113,7 +113,7 @@ cd /opt/atelier
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-只改后端代码可 `docker restart sulianimecreator-backend-1`（`backend/app` 是热挂载）。
+只改后端代码可 `docker restart atelier-backend-1`（`backend/app` 是热挂载）。
 
 ## 备份
 

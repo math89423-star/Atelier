@@ -365,8 +365,8 @@ def _dsh_env(key=""):
             env.setdefault(name, proxy)
         no_proxy = os.getenv(
             "AGENT_BASH_NO_PROXY",
-            "localhost,127.0.0.1,::1,backend,suli-anime-backend,frontend,"
-            "suli-anime-frontend,mysql,suli-anime-mysql,clash,host.docker.internal",
+            "localhost,127.0.0.1,::1,backend,atelier-backend,frontend,"
+            "atelier-frontend,mysql,atelier-mysql,clash,host.docker.internal",
         ).strip()
         for name in ("NO_PROXY", "no_proxy"):
             env.setdefault(name, no_proxy)

@@ -17,12 +17,10 @@ export const artPlanApi = {
   pushToLport: (plan_id: string) => http.post('/v1/art/push-lport', { plan_id }).then(r => r.data),
   /** 回程收口（L-Port 调；本仓页面用不到，留作审计/自测）。 */
   importPrompts: (body: any) => http.post('/v1/art/prompts/import', body).then(r => r.data),
-  /** A2A：最新待确认制作单（Agent 聊天页确认卡；只读账本）。 */
-  pendingProduction: () => http.get('/v1/art/production/pending').then(r => r.data),
-  /** A2A：向 L-Port 询容量与报价；只生成待确认工单，不执行生成。 */
-  quoteProduction: (id: string, body: any = {}) => http.post(`/v1/art/plans/${id}/production/quote`, body).then(r => r.data),
-  /** A2A：用户点击确认；只有这里会签发批文并触发 L-Port 执行（可能先拉起 ComfyUI）。 */
-  approveProduction: (id: string, quote_id: string) => http.post(`/v1/art/plans/${id}/production/approve`, { quote_id }, { timeout: 240000 }).then(r => r.data),
+  /** A2A：最新待确认制作单（Agent 聊天页确认卡；只读账本，可按方案限定）。 */
+  pendingProduction: (plan_id = '') => http.get('/v1/art/production/pending', { params: plan_id ? { plan_id } : {} }).then(r => r.data),
+  /** 生成任务单并交给 L-Port；能不能执行由对方判断，这里只交单。 */
+  submitProduction: (id: string, body: any = {}) => http.post(`/v1/art/plans/${id}/production/submit`, body, { timeout: 60000 }).then(r => r.data),
   /** A2A：读该方案最新生产工单（含容量、任务、成图、回执）。 */
   productionStatus: (id: string) => http.get(`/v1/art/plans/${id}/production`).then(r => r.data),
   /** A2A：按工单号读生产状态。 */
@@ -30,7 +28,10 @@ export const artPlanApi = {
   /** A2A：制作单历史（只读账本）。 */
   productionJobs: (planId: string, limit = 10) => http.get('/v1/art/production/jobs', { params: { plan_id: planId, limit } }).then(r => r.data),
   /** A2A：取消最新生产工单。 */
-  cancelProduction: (id: string) => http.post(`/v1/art/plans/${id}/production/cancel`).then(r => r.data),
+  cancelProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/cancel`).then(r => r.data),
+  pauseProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/pause`).then(r => r.data),
+  resumeProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/resume`).then(r => r.data),
+  retryProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/retry`, {}, { timeout: 60000 }).then(r => r.data),
   /** 漫画页序列（页条）：带 page 上下文的方案，按页序升序。 */
   listComics: (episode_id = '') => http.get('/v1/art/comics', { params: { episode_id } }).then(r => r.data),
   studioBox: (project_id: string, kind: 'single' | 'comic') => http.get('/v1/art/studio/box', { params: { project_id, kind } }).then(r => r.data),

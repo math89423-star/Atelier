@@ -25,6 +25,26 @@ Atelier 是短剧 / 漫剧 / 插画的**方案工作台**：把故事、角色�
 
 一句话：**Atelier 管方案，L-Port 管生产调度。** 跨项目契约见 `memory/contracts/lport-delivery.md`。
 
+### 2.1 任务单机制（与 L-Port 的唯一往来）
+
+只通过一份**四字段任务单**往来，不走 RPC：
+
+| 字段 | 内容 |
+| --- | --- |
+| `Task_ID` | 本端生成，形如 `JOB-<16hex>`，同时就是 L-Port 那边的 `job_id` |
+| `Task_Description` | 一句话说清要画什么 |
+| `Task_Doc` | markdown 详细说明，自由写；点名角色时用 `## 角色` 段 |
+| `Task_Sources` | 文件类资源，元素只有 `url / name / mime / note`，**不写用途** |
+
+四条硬规矩：
+
+1. **不指定执行手段**：不传模板、不传 LoRA、不传执行参数。能不能做、用什么资源，由 L-Port 判断。
+2. **不维护资源表**：模板清单、LoRA 清单、某个角色能不能画，全是 L-Port 的事，本仓库不存、不读、不感知。
+3. **状态与操作全绑 `Task_ID`**：取消 / 暂停 / 继续 / 重试 / 回答都打同一张单，没有第二套号。
+4. **过程日志在对方那边**：拉单时一起带回，镜像进 `production_jobs.log_json`，前端直接展示。
+
+L-Port 缺资源会把单子置 `blocked` 并在流水里提问。Atelier 的职责是把问题转给用户，拿到答复后用 `art.production.reply` 回过去——**不要自己替用户答应**，也不要去猜对方为什么缺。
+
 ## 3. 目录速览
 
 ```
@@ -139,7 +159,7 @@ Atelier/                  # ~/projects/Atelier
 ```bash
 bash cmd.bash status                 # 三容器状态 + 后端健康
 bash cmd.bash start | rebuild | restart | stop
-bash cmd.bash logs backend|frontend  # 看日志（映射到 suli-anime-backend）
+bash cmd.bash logs backend|frontend  # 看日志（映射到 atelier-backend）
 bash cmd.bash dsh list|install <版本>|use <版本>|status
 ```
 
@@ -148,7 +168,7 @@ bash cmd.bash dsh list|install <版本>|use <版本>|status
 - 健康检查：`curl -s http://127.0.0.1:5001/api/health`。
 - 测试：`bash cmd.bash test`（快版，容器内以仓库根跑，约 1-2 分钟）；全量含 agent 约 3-5 分钟，前置后端就绪。
 - 前端构建：`cd frontend && npm run build`；构建通过才算前端改完。
-- 后端源码热挂 `./backend/app:/app/app`：改 Python 后 `docker compose restart suli-anime-backend` 生效，不必重建镜像。
+- 后端源码热挂 `./backend/app:/app/app`：改 Python 后 `docker compose restart atelier-backend` 生效，不必重建镜像。
 - 前端 dist 是构建期打进镜像的：改前端后必须 `docker compose build frontend && docker compose up -d frontend`。
 - dsh 不在镜像里：装宿主 `dsh-runtime/<版本>/`，容器按 `.env` 的 `DSH_VERSION` 挂载；升版不重建后端镜像。
 

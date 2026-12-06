@@ -15,7 +15,7 @@
 
 ## 方法
 
-- 后端：本机 Docker Compose，`suli-anime-backend`，Flask 3.1 / Python 3.11，`127.0.0.1:5001`。
+- 后端：本机 Docker Compose，`atelier-backend`，Flask 3.1 / Python 3.11，`127.0.0.1:5001`。
 - 集：`EP-RAIN-01`，演示集《雨夜旧信》，4 镜 20s。
 - 请求：`GET /api/v1/director/export-bundle?episode_id=EP-RAIN-01`；每次记录 HTTP 总耗时。
 - 校验：解压 ZIP，逐项核对 `manifest.json.files` 的 `sha256` 与 `bytes`；`manifest.json` 自身不在 `files` 列表内，所以是 11 条。

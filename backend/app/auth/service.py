@@ -104,6 +104,19 @@ def _internal_request(path: str) -> bool:
     return bool(secret and sent and hmac.compare_digest(sent, secret))
 
 
+def _a2a_service_request() -> bool:
+    """跨项目服务凭据：L-Port 只读拉取方案素材。
+
+    限定安全方法，避免服务 token 变成全站写权限；写回仍走
+    `X-Atelier-Internal` 或各自带签名的回调路由。
+    """
+    if request.method not in SAFE_METHODS:
+        return False
+    sent = str(request.headers.get("X-A2A-Token", ""))
+    expected = str(os.getenv("A2A_SERVICE_TOKEN", "")).strip()
+    return bool(expected and sent and hmac.compare_digest(sent, expected))
+
+
 def current_user() -> dict[str, Any] | None:
     user = getattr(g, "current_user", None)
     if isinstance(user, dict):
@@ -212,7 +225,7 @@ def install_guard(app) -> None:
                               "disabled": False, "must_change_password": False}
             return None
 
-        if _internal_request(path):
+        if _internal_request(path) or _a2a_service_request():
             g.current_user = {"id": "agent-gateway", "username": "local-agent", "role": "admin",
                               "disabled": False, "must_change_password": False}
             return None

@@ -149,7 +149,7 @@
                       <el-option label="4:3 横图" value="4:3" />
                       <el-option label="9:16 手机" value="9:16" />
                     </el-select>
-                    <el-button type="primary" size="small" :loading="productionBusy === 'quote'" @click="quoteProduction">向 L-Port 询价</el-button>
+                    <el-button type="primary" size="small" :loading="productionBusy === 'quote'" @click="quoteProduction">生成任务单</el-button>
                   </div>
                 </div>
                 <template v-else>
@@ -162,10 +162,10 @@
                       <span :class="['prod-state', productionStatusClass]">{{ productionStateLabel }}</span>
                     </div>
                     <div class="prod-grid">
-                      <div><span>路线</span><b>{{ productionJob.quote?.route === 'local' ? '本地 ComfyUI' : (productionJob.quote?.route || '—') }}</b></div>
-                      <div><span>尺寸</span><b>{{ productionJob.quote?.width || '—' }} × {{ productionJob.quote?.height || '—' }}</b></div>
-                      <div><span>预计</span><b>{{ productionJob.quote?.estimated_time_sec || '—' }} 秒</b></div>
-                      <div><span>费用</span><b>{{ productionJob.quote?.estimated_cost?.amount ?? 0 }} {{ productionJob.quote?.estimated_cost?.currency || 'CNY' }}</b></div>
+                      <div><span>任务单</span><b>{{ productionJob.task_order?.Task_ID || productionJob.job_id }}</b></div>
+                      <div><span>描述</span><b>{{ productionJob.task_order?.Task_Description || '—' }}</b></div>
+                      <div><span>资源</span><b>{{ (productionJob.task_order?.Task_Sources || []).length }} 个</b></div>
+                      <div><span>说明</span><b>{{ productionJob.task_order?.Task_Doc ? '已写' : '—' }}</b></div>
                     </div>
                     <div v-if="productionJob.capacity" class="prod-cap">
                       <div class="prod-cap-line">
@@ -185,9 +185,12 @@
                     </div>
                     <div v-if="productionJob.error" class="prod-error">{{ productionJob.error }}</div>
                     <div class="prod-actions">
-                      <el-button v-if="canRequote" size="small" :loading="productionBusy === 'quote'" @click="quoteProduction">重新询价</el-button>
-                      <el-button v-if="productionJob.status === 'quoted'" type="primary" size="small" :disabled="!canApprove" :loading="productionBusy === 'approve'" @click="approveProduction">确认制作</el-button>
-                      <el-button v-if="isProductionRunning" size="small" :loading="productionBusy === 'cancel'" @click="cancelProduction">取消</el-button>
+                      <el-button v-if="canRequote" size="small" :loading="productionBusy === 'quote'" @click="quoteProduction">重新生成任务单</el-button>
+                      <el-button v-if="canApprove" type="primary" size="small" :loading="productionBusy === 'approve'" @click="approveProduction">交给 L-Port</el-button>
+                      <el-button v-if="canPause" size="small" :loading="productionBusy === 'pause'" @click="pauseProduction">暂停</el-button>
+                      <el-button v-if="canResume" size="small" :loading="productionBusy === 'resume'" @click="resumeProduction">继续</el-button>
+                      <el-button v-if="canCancel" size="small" :loading="productionBusy === 'cancel'" @click="cancelProduction">取消</el-button>
+                      <el-button v-if="canRetry" size="small" :loading="productionBusy === 'retry'" @click="retryProduction">重试</el-button>
                       <el-button size="small" text @click="loadProduction(currentSingleId, false)">刷新状态</el-button>
                     </div>
                   </div>
@@ -711,45 +714,48 @@ const planPush = ref<any>(null)
 const productionAspect = ref('3:4')
 const productionJob = ref<any>(null)
 const productionHistory = ref<any[]>([])
-const productionBusy = ref<'' | 'quote' | 'approve' | 'cancel'>('')
+const productionBusy = ref<'' | 'quote' | 'approve' | 'cancel' | 'pause' | 'resume' | 'retry'>('')
 const productionError = ref('')
 const productionPoll = ref<any>(null)
 const productionReqSeq = ref(0)
 const productionClock = ref(Date.now())
 let productionClockTimer: any = null
 const productionStateMap: Record<string, string> = {
-  quoted: '待确认',
-  submitted: '已提交',
+  waiting: '等待接单',
+  submitted: '已交单',
   queued: '排队中',
   running: '生成中',
+  paused: '已暂停',
   completed: '已完成',
   failed: '失败',
   cancelled: '已取消',
-  capacity_changed: '需重新询价',
 }
 function productionStatusText(s: string) {
   return productionStateMap[s] || s || '—'
 }
-const quoteExpired = computed(() => {
-  const exp = productionJob.value?.quote?.expires_at
-  return !!exp && Date.parse(exp) < productionClock.value
-})
 const productionStateLabel = computed(() => {
   const s = productionJob.value?.status || ''
-  if (s === 'quoted' && quoteExpired.value) return '报价已过期'
   return productionStatusText(s)
 })
-const productionStatusClass = computed(() => quoteExpired.value && productionJob.value?.status === 'quoted' ? 'expired' : (productionJob.value?.status || 'quoted'))
-const productionTag = computed(() => productionJob.value ? productionStateLabel.value : '待询价')
-const isProductionRunning = computed(() => ['submitted', 'queued', 'running'].includes(productionJob.value?.status || ''))
+const productionStatusClass = computed(() => productionJob.value?.status || 'waiting')
+const productionTag = computed(() => productionJob.value ? productionStateLabel.value : '未生成')
+const productionStatus = computed(() => String(productionJob.value?.status || ''))
+const isProductionRunning = computed(() =>
+  ['submitted', 'queued', 'running'].includes(productionStatus.value))
 const canApprove = computed(() =>
-  productionJob.value?.status === 'quoted'
-  && !quoteExpired.value
-  && productionJob.value?.capacity?.state !== 'unavailable'
+  ['waiting', 'submitted', 'failed', 'cancelled'].includes(productionStatus.value)
   && !productionBusy.value
 )
 const canRequote = computed(() =>
-  !productionJob.value || quoteExpired.value || ['failed', 'cancelled', 'capacity_changed'].includes(productionJob.value?.status || '')
+  !productionJob.value || ['failed', 'cancelled'].includes(productionStatus.value)
+)
+const canPause = computed(() => isProductionRunning.value && !productionBusy.value)
+const canResume = computed(() => productionStatus.value === 'paused' && !productionBusy.value)
+const canCancel = computed(() =>
+  ['waiting', 'submitted', 'queued', 'running', 'paused'].includes(productionStatus.value) && !productionBusy.value
+)
+const canRetry = computed(() =>
+  ['failed', 'cancelled'].includes(productionStatus.value) && !productionBusy.value
 )
 function stopProductionPoll() {
   if (productionPoll.value) { clearInterval(productionPoll.value); productionPoll.value = null }
@@ -828,20 +834,19 @@ async function quoteProduction() {
     const first = prompts.find((p: any) => p && typeof p === 'object' && p.positive)
     const positive = (first?.positive || brief.positive_prompt || effectiveIntent).trim()
     const negative = (first?.negative || brief.negative_prompt || '').trim()
-    const r: any = await artPlanApi.quoteProduction(pid, {
+    const r: any = await artPlanApi.submitProduction(pid, {
       aspect: productionAspect.value,
       positive_prompt: positive,
       negative_prompt: negative,
-      execution_policy: { deadline_sec: 1800, allow_wait_sec: 900, max_cost: 0, allow_cloud: false },
     })
     const d = r?.data || r
     productionJob.value = d
     rightTab.value = 'production'
     void loadProductionHistory(pid)
-    ElMessage.success('已拿到 L-Port 报价')
+    ElMessage.success(d?.status === 'waiting' ? '任务单已生成，等 L-Port 接单' : '任务单已交给 L-Port')
     startProductionPoll(pid)
   } catch (e: any) {
-    productionError.value = (e?.response?.data?.msg || e?.message || '询价失败').slice(0, 300)
+    productionError.value = (e?.response?.data?.msg || e?.message || '提交失败').slice(0, 300)
     ElMessage.error(productionError.value)
   } finally {
     productionBusy.value = ''
@@ -849,45 +854,60 @@ async function quoteProduction() {
 }
 async function approveProduction() {
   const pid = currentSingleId.value
-  const quoteId = productionJob.value?.quote_id
-  if (!pid || !quoteId || !canApprove.value) {
-    if (quoteExpired.value) ElMessage.warning('报价已过期，请先重新询价')
-    return
-  }
+  if (!pid) return
   productionBusy.value = 'approve'
   productionError.value = ''
   try {
-    const r: any = await artPlanApi.approveProduction(pid, quoteId)
+    const r: any = await artPlanApi.submitProduction(pid, {})
     productionJob.value = r?.data || r
     rightTab.value = 'production'
     void loadProductionHistory(pid)
     startProductionPoll(pid)
-    ElMessage.success('已确认，L-Port 开始制作')
+    ElMessage.success('任务单已重新交给 L-Port')
   } catch (e: any) {
-    productionError.value = (e?.response?.data?.msg || e?.message || '确认失败').slice(0, 300)
+    productionError.value = (e?.response?.data?.msg || e?.message || '提交失败').slice(0, 300)
     ElMessage.error(productionError.value)
   } finally {
     productionBusy.value = ''
   }
 }
-async function cancelProduction() {
-  const pid = currentSingleId.value
-  if (!pid || productionBusy.value) return
-  productionBusy.value = 'cancel'
+/** 所有操作只认 Task_ID：它就是提交时拿到的那个号。 */
+function currentTaskId() {
+  return String(productionJob.value?.task_id || productionJob.value?.job_id || '')
+}
+const TASK_ACTION_LABEL: Record<string, string> = {
+  cancel: '取消', pause: '暂停', resume: '继续', retry: '重试',
+}
+async function taskAction(action: 'cancel' | 'pause' | 'resume' | 'retry') {
+  const tid = currentTaskId()
+  if (!tid || productionBusy.value) return
+  productionBusy.value = action
   productionError.value = ''
+  const label = TASK_ACTION_LABEL[action]
   try {
-    const r: any = await artPlanApi.cancelProduction(pid)
+    const fn = {
+      cancel: artPlanApi.cancelProduction,
+      pause: artPlanApi.pauseProduction,
+      resume: artPlanApi.resumeProduction,
+      retry: artPlanApi.retryProduction,
+    }[action]
+    const r: any = await fn(tid)
     productionJob.value = r?.data || r
-    stopProductionPoll()
-    void loadProductionHistory(pid)
-    ElMessage.success('已取消')
+    if (action === 'cancel') stopProductionPoll()
+    if (action === 'retry' || action === 'resume') startProductionPoll(currentSingleId.value)
+    void loadProductionHistory(currentSingleId.value)
+    ElMessage.success(`已${label}`)
   } catch (e: any) {
-    productionError.value = (e?.response?.data?.msg || e?.message || '取消失败').slice(0, 300)
+    productionError.value = (e?.response?.data?.msg || e?.message || `${label}失败`).slice(0, 300)
     ElMessage.error(productionError.value)
   } finally {
     productionBusy.value = ''
   }
 }
+const cancelProduction = () => taskAction('cancel')
+const pauseProduction = () => taskAction('pause')
+const resumeProduction = () => taskAction('resume')
+const retryProduction = () => taskAction('retry')
 function openArtifact(url: string) {
   if (url) window.open(url, '_blank', 'noopener')
 }
