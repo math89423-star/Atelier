@@ -40,6 +40,13 @@
         >
           <span class="order-id mono" :title="order.job_id">{{ order.job_id }}</span>
           <span class="order-status" :class="`is-${statusGroup(order)}`">{{ statusText(order) }}</span>
+          <span
+            v-if="canCancel(order)"
+            class="order-cancel"
+            :class="{ busy: cancellingId === order.job_id }"
+            :title="cancellingId === order.job_id ? '取消中…' : '取消任务单'"
+            @click.stop="cancelOrder(order)"
+          >{{ cancellingId === order.job_id ? '…' : '×' }}</span>
         </button>
 
         <div v-if="expandedId === order.job_id" :id="`task-detail-${order.job_id}`" class="order-detail">
@@ -98,6 +105,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Close, Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { fetchOrder, fetchOrders, type A2AOrder } from '../api/orders'
 import { artPlanApi } from '../api/art'
 
@@ -196,11 +204,13 @@ async function cancelOrder(order: A2AOrder) {
     if (res && typeof res.code === 'number' && res.code !== 0) {
       throw new Error(res.msg || '取消失败')
     }
+    ElMessage.success('任务单已取消')
     details.value = {}
     await load(true)
     if (expandedId.value === jobId) await loadDetail(jobId)
   } catch (reason) {
     cancelError.value = reason instanceof Error ? reason.message : '取消失败'
+    ElMessage.error(cancelError.value.slice(0, 120))
   } finally {
     cancellingId.value = ''
   }
@@ -388,6 +398,23 @@ onUnmounted(() => {
 .order-status.is-done { border-color: rgba(63, 125, 87, 0.34); background: rgba(63, 125, 87, 0.08); color: #3f7d57; }
 .order-status.is-failed { border-color: rgba(180, 71, 63, 0.34); background: rgba(180, 71, 63, 0.08); color: #b4473f; }
 .order-status.is-cancelled { border-color: rgba(122, 113, 101, 0.28); background: rgba(122, 113, 101, 0.07); color: #7a7165; }
+
+.order-cancel {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--at-muted);
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s, color 0.15s;
+}
+.order-row:hover .order-cancel { opacity: 1; }
+.order-cancel:hover { color: #b4473f; }
+.order-cancel.busy { opacity: 1; cursor: wait; }
 
 .order-detail { padding: 4px 4px 12px; }
 .detail-title { margin: 0 0 3px; font-family: var(--at-serif); font-size: 12.5px; font-weight: 600; line-height: 1.45; }
