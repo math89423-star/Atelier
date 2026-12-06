@@ -367,15 +367,10 @@ def submit(plan, body=None):
     remote_ref = str(remote.get("task_ref") or remote.get("task_id") or "")
     if remote_ref == job_id:
         remote_ref = ""
-    # 状态以对方为准：它可能已经直接进队列，不能一律写 submitted。
-    remote_status = str((remote or {}).get("status") or "").strip().lower()
-    _update_job(
-        job_id,
-        status=REMOTE_STATUS.get(remote_status) or STATUS_SUBMITTED,
-        task_ref=remote_ref,
-        error="",
-    )
-    return project(get_job(job_id), remote)
+    if remote_ref:
+        _update_job(job_id, task_ref=remote_ref)
+    # 状态与流水都以对方为准：可能直接进队列，也可能一上来就挂起提问。
+    return _apply_remote(get_job(job_id), remote)
 
 
 def _download_result(media_url):
