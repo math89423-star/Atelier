@@ -38,17 +38,6 @@
               <el-form-item label="API Key">
                 <el-input v-model="keys.llm" type="password" show-password :placeholder="models.llm.api_key_set ? '已设置' : 'API Key'" />
               </el-form-item>
-              <el-form-item label="Effort">
-                <el-select v-model="models.llm.effort" filterable allow-create clearable placeholder="默认" style="max-width:220px">
-                  <el-option label="关 none" value="none" />
-                  <el-option label="极简 minimal" value="minimal" />
-                  <el-option label="低 low" value="low" />
-                  <el-option label="中 medium" value="medium" />
-                  <el-option label="高 high" value="high" />
-                  <el-option label="超高 xhigh" value="xhigh" />
-                </el-select>
-                
-              </el-form-item>
               <el-form-item label="Agent 思考等级">
                 <el-select v-model="models.llm.agent_effort" style="max-width:220px">
                   <el-option label="极简 minimal" value="minimal" />
@@ -58,7 +47,7 @@
                   <el-option label="超高 xhigh" value="xhigh" />
                   <el-option label="最深 max" value="max" />
                 </el-select>
-                <span class="suli-muted" style="margin-left:8px;font-size:11px">仅 Agent runtime 生效；下一轮生效，max 最深、low 最省时</span>
+                <span class="suli-muted" style="margin-left:8px;font-size:11px">仅 Agent runtime 生效；下一轮生效，max 最深、low 最省时。脚本板 / 小说这类直连调用走模型默认</span>
               </el-form-item>
             </template>
             <el-form-item label="Agent bash 代理">
@@ -114,16 +103,6 @@
               </el-form-item>
               <el-form-item label="API Key">
                 <el-input v-model="keys.vlm" type="password" show-password :placeholder="models.vlm.api_key_set ? '已设置' : 'API Key'" />
-              </el-form-item>
-              <el-form-item label="Effort">
-                <el-select v-model="models.vlm.effort" filterable allow-create clearable placeholder="默认" style="max-width:220px">
-                  <el-option label="关 none" value="none" />
-                  <el-option label="极简 minimal" value="minimal" />
-                  <el-option label="低 low" value="low" />
-                  <el-option label="中 medium" value="medium" />
-                  <el-option label="高 high" value="high" />
-                  <el-option label="超高 xhigh" value="xhigh" />
-                </el-select>
               </el-form-item>
             </template>
             <template v-else>
