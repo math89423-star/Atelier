@@ -65,6 +65,18 @@
               <dd>{{ costText(detail) }}</dd>
             </dl>
 
+            <div v-if="canCancel(detail)" class="detail-actions">
+              <button
+                class="detail-action danger"
+                type="button"
+                :disabled="cancellingId === detail.job_id"
+                @click="cancelOrder(detail)"
+              >
+                {{ cancellingId === detail.job_id ? '取消中…' : '取消任务单' }}
+              </button>
+            </div>
+            <p v-if="cancelError" class="detail-note error">{{ cancelError }}</p>
+
             <p v-if="statusNote(detail)" class="detail-state">{{ statusNote(detail) }}</p>
             <p v-if="detail.last_event?.message" class="detail-event">
               <span class="mono">最近</span>{{ detail.last_event.message }}
@@ -87,6 +99,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Close, Refresh } from '@element-plus/icons-vue'
 import { fetchOrder, fetchOrders, type A2AOrder } from '../api/orders'
+import { artPlanApi } from '../api/art'
 
 defineOptions({ name: 'TaskOrderRail' })
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
@@ -102,6 +115,8 @@ const expandedId = ref('')
 const detailLoading = ref(false)
 const detailError = ref('')
 const details = ref<Record<string, A2AOrder>>({})
+const cancellingId = ref('')
+const cancelError = ref('')
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let mounted = false
@@ -165,6 +180,32 @@ function statusNote(order: A2AOrder): string {
   return order.status_reason || ''
 }
 
+/** 非终态都能取消；waiting 单后端只作废本地账本，不打远端。 */
+function canCancel(order: A2AOrder | null): boolean {
+  if (!order) return false
+  return ['waiting', 'submitted', 'queued', 'running', 'blocked', 'paused'].includes(String(order.status || ''))
+}
+
+async function cancelOrder(order: A2AOrder) {
+  const jobId = order.job_id
+  if (!jobId || cancellingId.value) return
+  cancellingId.value = jobId
+  cancelError.value = ''
+  try {
+    const res: any = await artPlanApi.cancelProduction(jobId)
+    if (res && typeof res.code === 'number' && res.code !== 0) {
+      throw new Error(res.msg || '取消失败')
+    }
+    details.value = {}
+    await load(true)
+    if (expandedId.value === jobId) await loadDetail(jobId)
+  } catch (reason) {
+    cancelError.value = reason instanceof Error ? reason.message : '取消失败'
+  } finally {
+    cancellingId.value = ''
+  }
+}
+
 async function load(manual = false) {
   if (!mounted) return
   const sequence = ++listSequence
@@ -211,6 +252,7 @@ function toggle(order: A2AOrder) {
   }
   expandedId.value = order.job_id
   detailError.value = ''
+  cancelError.value = ''
   if (!details.value[order.job_id]) void loadDetail(order.job_id)
 }
 
@@ -354,6 +396,20 @@ onUnmounted(() => {
 .detail-grid { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; margin: 0 0 8px; font-size: 9.5px; line-height: 1.45; }
 .detail-grid dt { color: var(--at-muted); }
 .detail-grid dd { margin: 0; color: var(--at-ink-2); overflow-wrap: anywhere; }
+.detail-actions { display: flex; gap: 6px; margin: 0 0 8px; }
+.detail-action {
+  padding: 4px 10px;
+  border: 1px solid var(--at-line);
+  background: transparent;
+  color: var(--at-ink-2);
+  font-size: 9.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.detail-action:hover:not(:disabled) { border-color: var(--at-gold); color: var(--at-ink); }
+.detail-action.danger { border-color: rgba(180, 71, 63, 0.34); color: #b4473f; }
+.detail-action.danger:hover:not(:disabled) { background: rgba(180, 71, 63, 0.06); }
+.detail-action:disabled { opacity: 0.55; cursor: wait; }
 .detail-state { margin: 0 0 7px; color: var(--at-ink-2); font-size: 9.5px; line-height: 1.55; }
 .detail-event { margin: 0; padding-top: 7px; border-top: 1px solid var(--at-line); color: var(--at-ink-2); font-size: 9.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .detail-event .mono { margin-right: 5px; color: var(--at-muted); font-size: 8px; }
