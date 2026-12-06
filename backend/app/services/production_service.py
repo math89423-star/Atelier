@@ -17,9 +17,9 @@ import time
 import urllib.request
 import uuid
 from pathlib import Path
-from urllib.parse import quote as _urlquote
 
 from . import lport_a2a
+from .job_request import build_job_request
 from ..auth.service import internal_token
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -247,63 +247,6 @@ def find_quote(plan_id, quote_id):
             conn.close()
 
 
-ASSET_BASE = os.getenv("ATELIER_ASSET_BASE", "http://suli-anime-backend:5001").rstrip("/")
-MAX_JOB_ASSETS = 8
-_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
-
-
-def _asset_url(raw):
-    """方案里的图片引用 → L-Port 可直连的素材地址。
-
-    uploads 路径按文件名转服务地址；只放行图片扩展名，uploads 里混着
-    .txt 和垃圾 blob，别让它们上任务单。已是 http(s) 的原样透传，
-    由 L-Port 侧的白名单和魔数再挡一次。
-    """
-    value = str(raw or "").strip()
-    if not value:
-        return ""
-    if value.startswith(("http://", "https://")):
-        return value
-    name = os.path.basename(value)
-    if not name or name.startswith("."):
-        return ""
-    if os.path.splitext(name)[1].lower() not in _IMAGE_EXTS:
-        return ""
-    return "%s/api/v1/art/assets/%s" % (ASSET_BASE, _urlquote(name))
-
-
-def _job_assets(plan, body):
-    """任务单素材：上一轮成图当底图（可选）+ 方案参考图。
-
-    底图会让 L-Port 走 img2img；参考图当前只能进提示词，agent 侧看到
-    `assets.ref.prompt_only` 就知道没真生效。
-    """
-    body = body or {}
-    assets = []
-    artifact = (plan.get("production") or {}).get("artifact") or {}
-    if body.get("use_last_artifact") and artifact.get("url"):
-        url = _asset_url(artifact.get("url"))
-        if url:
-            assets.append({"role": "base", "url": url,
-                           "name": os.path.basename(str(artifact.get("url")))})
-    for item in plan.get("ref_images") or []:
-        if isinstance(item, dict):
-            url = _asset_url(item.get("url") or item.get("path"))
-            name = str(item.get("name") or "")
-            borrow = item.get("borrow") if isinstance(item.get("borrow"), list) else []
-        else:
-            url, name, borrow = _asset_url(item), "", []
-        if not url:
-            continue
-        asset = {"role": "ref", "url": url}
-        if name:
-            asset["name"] = name
-        if borrow:
-            asset["borrow"] = borrow
-        assets.append(asset)
-    return assets[:MAX_JOB_ASSETS]
-
-
 def _brief_from_plan(plan, body):
     body = body or {}
     intent = str(plan.get("intent_text") or "").strip()
@@ -329,29 +272,14 @@ def quote(plan, body=None):
     if not str(plan.get("intent_text") or "").strip():
         raise ProductionError("方案缺少 intent_text，先把画面意图写清楚", 400, 4002)
     brief = _brief_from_plan(plan, body)
-    job_request = {
-        "intent": {
-            "text": brief["intent_text"],
-            "positive": brief["positive_prompt"],
-            "negative": brief["negative_prompt"],
-            "aspect": brief["aspect"],
-        },
-        "assets": _job_assets(plan, body),
-        "constraints": {},
-    }
-    if brief["template_id"]:
-        job_request["template_id"] = brief["template_id"]
-    if isinstance(body.get("constraints"), dict):
-        job_request["constraints"] = body["constraints"]
+    job_request = build_job_request(plan, body)
     job_id = "JOB-%s" % uuid.uuid4().hex[:16]
     payload = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "job_id": job_id,
         "plan_id": plan.get("id"),
         "plan_revision": str(plan.get("updated_at") or ""),
         "job_request": job_request,
-        # 1.0 brief 双发：老版本 L-Port 仍能报价，升级顺序不用卡死。
-        "brief": brief,
         "origin": body.get("origin") if isinstance(body.get("origin"), dict) else {},
         "execution_policy": body.get("execution_policy") or {
             "deadline_sec": 1800,

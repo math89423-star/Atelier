@@ -108,7 +108,8 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | `services/container_migration.py` | 106 | 启动期一次性迁移：角色补 `project_id`、项目封面 / 题记补齐；只补缺字段 |
 | `services/lport.py` | 31 | L-Port 共享库路径解析（容器 `/lport-lib`、宿主回退）；单图方案历史兼容直投 |
 | `services/lport_a2a.py` | 190 | Atelier → L-Port A2A 客户端：报价 / 执行 / 状态 / 任务单 / 取消 / 回调验签 / 成图下载；只走 HTTP 控制面，不直连 ComfyUI |
-| `services/production_service.py` | 615 | 制作工单账本（SQLite）：报价、用户批文签发、状态回收、成图下载、回执登记；把方案素材转成 L-Port 可直连的任务单 `assets`；批文一次性、短时、绑定摘要与成本上限 |
+| `services/job_request.py` | 114 | 任务单本体：方案 → `intent + resources + constraints`。纯函数，不依赖 Flask/DB/网络；资源只描述本体（url/name/mime/note），不写用途枚举 |
+| `services/production_service.py` | 543 | 制作工单账本（SQLite）：报价、用户批文签发、状态回收、成图下载、回执登记；批文一次性、短时、绑定摘要与成本上限 |
 | `services/production_orders.py` | 118 | 任务单读模型裁剪（项目 / 状态 / 搜索 / 计数）+ L-Port 统一读模型 2 秒快照，合并多页面轮询 |
 
 组装规则：**路由层只调 `director_prompts`，不碰别家蓝图私有变量。** 8-block 实际段序：风格头 → 主体（`1girl, solo` + 身份）→ 外貌 →（锁面）→ 服装 → 姿势 → 场景 → 机位 → 光 → 质量尾；含 CJK 的英文段整段丢弃，缺啥空啥，不套默认。

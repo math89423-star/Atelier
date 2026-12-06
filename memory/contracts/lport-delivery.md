@@ -78,28 +78,33 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 
 两种 body 都接受，服务端归一成同一份需求：
 
-#### 4.1.1 JobRequest（1.1，推荐）
+#### 4.1.1 JobRequest（1.2，Atelier 侧目标形态）
 
-Atelier 只交「资源 + 需求」，不指定任务类型、不指定模板；由 L-Port 推导。
+Atelier 只交「资源 + 需求」，**不规定资源用途**：一张设定图、一份文风说明、一条参考短片都是资源。哪张当底图、哪份当设定、能不能当风格参考，由接收方读完 `intent` 后自己判断。
+
+> 状态：Atelier 侧已按此形态产出，`backend/scripts/print_job_request.py` 可直接核对字段。
+> L-Port 当前仍只读 1.1 的 `assets`，两边**有意不接通**——任务单形态没定死之前不改 L-Port。
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "job_id": "JOB-<16hex>",
   "plan_id": "AP-...",
   "plan_revision": "<plan.updated_at>",
   "job_request": {
     "intent": {
-      "text": "雨夜便利店门口回头，透明伞",
+      "text": "把这张改成夜景，人物别动",
       "positive": "1girl, ...",
       "negative": "...",
       "aspect": "3:4",
       "must_keep": ["透明伞", "灯箱"],
       "must_avoid": ["第二个人"]
     },
-    "assets": [
-      {"role": "base", "url": "http://.../b.png", "digest": "sha256:..."},
-      {"role": "ref", "url": "http://.../r.png", "borrow": ["identity"], "avoid": ["outfit"]}
+    "resources": [
+      {"url": "http://.../v3.png", "name": "上一版成图", "mime": "image/*"},
+      {"url": "http://.../char.png", "name": "角色设定", "mime": "image/*", "note": "发型不能改"},
+      {"url": "http://.../style.md", "name": "文风说明", "mime": "text/*"},
+      {"url": "http://.../ref.mp4", "name": "参考运镜", "mime": "video/*"}
     ],
     "constraints": {
       "batch": 1, "max_cost": 0, "deadline_sec": 1800,
@@ -111,20 +116,26 @@ Atelier 只交「资源 + 需求」，不指定任务类型、不指定模板；
 }
 ```
 
-素材角色：
+资源字段（最多 8 条，按地址去重，顺序即优先级）：
 
-| role | 含义 | L-Port 行为 |
+| 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `base` | 底图，要在这张图上改 | 推导 `img2img` |
-| `mask` | 蒙版 | 推导 `inpaint`，优先级最高 |
-| `ref` | 参考图（借脸 / 借衣服 / 借风格） | 推导仍是 `txt2img`，本轮只做提示词侧约束 |
-| `style` | 风格参考 | 同上 |
+| `url` | 是 | 可被接收方取到的地址；`path` 等同 |
+| `name` | 否 | 人话文件名，确认卡上展示 |
+| `mime` | 否 | 声明类型；缺了靠接收方探测 |
+| `note` | 否 | 说明，如「发型不能改」 |
 
-`assets` 最多 8 条，`url` 必须 L-Port 可达；缺 `role` 时按 `ref` 处理。
+**不写 `role` / `as` / `mask` 这类用途枚举**：那是把接收方的判断提前冻结在发送方。真要引导，写进 `intent.text` 或 `note`，让人话起作用。
 
-#### 4.1.2 Brief（1.0，兼容）
+资源来源（Atelier 侧拼装顺序）：
 
-旧的 `brief` 仍然接受，服务端会升级成 JobRequest：`intent_text / positive_prompt / negative_prompt / aspect` 进 `intent`，`ref_images` 进 `assets`（role 默认 `ref`）。
+1. 上一版成图（`plan.production.artifact`），`include_last_artifact` 默认开
+2. `plan.resources`（新字段：设定图 / 文风文档 / 参考视频都放这里）
+3. `plan.ref_images`（历史字段，按同结构兼容）
+
+#### 4.1.2 Assets（1.1，旧的紧耦合形态）
+
+旧 `assets[{role, url, borrow, avoid}]` 仍保留在文档里备查，但 Atelier **已不再发送**。它的问题是发送方先分好 `base / mask / ref` 再让接收方照着执行，等于把判断锁死在一端，扩展成本 O(能力数)。1.2 就是来替掉它的。
 
 `job_id` 由 Atelier 生成；L-Port 遇到重复 `job_id` 返回 `4090`。
 
@@ -198,18 +209,12 @@ Atelier 只交「资源 + 需求」，不指定任务类型、不指定模板；
 
 批文绑定并逐项校验：`job_id / quote_id / plan_id / plan_revision / brief_hash / engine / route`，外加 `prompt_hash`（若给）和 `max_cost ≥ 报价`。任一项不符 → `4091`。
 
-执行前必做三件事：
+执行前必做两件事：
 
-1. **取素材**（1.1 起）：按 `execution_plan.inputs` 里 `role=base` 的地址下载，写进 `TaskLog.uploaded_image_path`；worker 会自动把文件名注入模板里所有 `type=image_upload` 的参数。下载失败 → `4001`（地址不合法 / 非图片 / 超 32MB）或 `5020`（连不上），此时工单仍是 `quoted`，可直接重试。
-2. 重新读真实容量；不可用且**不是** `COMFYUI_OFFLINE + prepare_model` → `4093 capacity_changed`。
-3. `COMFYUI_OFFLINE` 时先拉起 ComfyUI，最多等 `A2A_RECOVERY_POLL_SEC`，期间写 `job.recovery_started` / `job.capacity_recovered`。
+1. 重新读真实容量；不可用且**不是** `COMFYUI_OFFLINE + prepare_model` → `4093 capacity_changed`。
+2. `COMFYUI_OFFLINE` 时先拉起 ComfyUI，最多等 `A2A_RECOVERY_POLL_SEC`，期间写 `job.recovery_started` / `job.capacity_recovered`。
 
-素材规则（L-Port 侧，`_download_asset`）：
-
-- 只认 `http(s)`，主机必须在 `A2A_ASSET_ALLOWED_HOSTS`（默认 `suli-anime-backend,localhost,127.0.0.1`），挡 SSRF。
-- 单文件上限 32MB、超时 20 秒；按**魔数**认图（PNG / JPEG / WebP / GIF），扩展名叫 `.png` 但内容不是图的一律拒。
-- 一次执行只应用一张图：`role=base` 走 img2img；`role=mask` 直接报错（底图 + 蒙版两张同时进工作流，执行面还不支持）；`role=ref` 目前只进提示词，对应告警 `assets.ref.prompt_only`。
-- Atelier 侧由 `use_last_artifact` 决定是否把上一轮成图当 `base`；默认关闭，避免误拿"手部修复"这类模板去跑整图。
+**资源落地未接**：1.2 的 `resources` 目前只到报价这一步，L-Port 读不到也不下载（见 §9）。取图、注入模板槽、多资源如何共存，等任务单形态定死后在 L-Port 侧实现，落地规则届时补进本节。
 
 ## 4.5 任务单读模型
 
@@ -297,8 +302,8 @@ Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机�
 
 按影响排序，改动时优先处理前三条：
 
-1. **参考图只进提示词**：`role=base` 已经能进执行（img2img），但 `role=ref` 仍只拼提示词（`assets.ref.prompt_only`）。角色一致性要等模板补 IP-Adapter / reference-only 槽位。
-2. **局部重绘不支持**：mask 要底图 + 蒙版两张同时进工作流，而 `create_generation_task` 只收一个 `image_bytes`；执行面签名要改。
+1. **任务单新形态未接通**：Atelier 已按 1.2（资源 + 需求）产出，L-Port 还在读 1.1 的 `assets`。资源会被它忽略，报价退化成纯文生图。这是**有意停住**的状态：形态没定死之前不动 L-Port。
+2. **资源落地没设计**：图、文档、视频进来之后各走哪条路径（哪张进模板槽、文档要不要读正文、视频要不要抽首帧、多资源怎么共存）还没定；`create_generation_task` 目前也只收一个 `image_bytes`。
 3. **批量未落地**：`constraints.batch` 会被夹到 1，并回 `batch.clamped`；多张仍要靠拆单。
 4. **模板语义标签缺失**：模板只有粗粒度的 `task_type`。目前 `img2img` 只有一个候选（"手部修复 · Anima LLLite"），给一张底图说"改成夜景"也会推它。需要补用途标签，或按 intent 做二次筛选。
 5. **素材目录有坏文件**：`backend/data/uploads` 里 6 个文件扩展名是图片、魔数却不是（最大的 10MB 是随机数据）。L-Port 已按魔数拒绝，但源头该在上传时校验或清理。

@@ -123,7 +123,7 @@ TOOLS = {
             "positive_prompt": _s("英文正向提示词，可选；不传用 intent_text", 4000),
             "negative_prompt": _s("英文负向提示词，可选", 2000),
             "aspect": _s("1:1 / 3:4 / 4:3 / 9:16", 8),
-            "use_last_artifact": {"type": "boolean", "description": "以上一张成图为底图走图生图，默认否"},
+            "include_last_artifact": {"type": "boolean", "description": "把上一版成图一并作为资源带上，默认是"},
             "execution_policy": _obj("deadline_sec / allow_wait_sec / max_cost / allow_cloud"),
         }, ("plan_id",)),
     },
