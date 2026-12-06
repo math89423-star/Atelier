@@ -180,26 +180,37 @@ def latest_for_plan(plan_id):
             conn.close()
 
 
-def latest_pending():
-    """最新一张待用户确认的工单（quoted / capacity_changed）。
+def latest_pending(plan_id="", max_age_hours=12):
+    """最近一张待用户确认的工单（quoted / capacity_changed）。
 
-    Agent 聊天页用它把“确认卡”贴在回复下方；不按 plan 限定，保证
-    Agent 刚报出的单能被当前页面看到。已进入执行/完成的工单不再返回。
-    只取每个方案最新的一张单，避免把该方案早期的测试报价重新翻出来；
-    报价本身不做时间过期，确认时再由 L-Port 复核容量。
+    Agent 聊天页用它把“确认卡”贴在回复下方。两个收敛：
+    - 传 plan_id 时只看这个方案，避免并行讨论别的方案时卡片串台；
+    - 超过 max_age_hours 的旧报价不再自动弹卡，避免历史测试单反复出现。
+    只取每个方案最新的一张单，防止把该方案早期的测试报价重新翻出来；
+    报价本身不做时间过期，确认时仍由 L-Port 复核容量。
     """
+    plan_id = str(plan_id or "").strip()
+    try:
+        max_age_hours = max(1, min(int(max_age_hours), 24 * 30))
+    except (TypeError, ValueError):
+        max_age_hours = 12
+    cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                           time.gmtime(time.time() - max_age_hours * 3600))
+    where = ["j.status IN (?, ?)", "j.created_at >= ?"]
+    params = [STATUS_QUOTED, STATUS_CAPACITY_CHANGED, cutoff]
+    if plan_id:
+        where.append("j.plan_id = ?")
+        params.append(plan_id)
+    sql = (
+        "SELECT j.* FROM production_jobs j WHERE " + " AND ".join(where) +
+        " AND j.created_at = ("
+        "  SELECT MAX(p.created_at) FROM production_jobs p WHERE p.plan_id = j.plan_id"
+        ") ORDER BY j.created_at DESC LIMIT 1"
+    )
     with _LOCK:
         conn = _connect()
         try:
-            row = conn.execute(
-                "SELECT j.* FROM production_jobs j "
-                "WHERE j.status IN (?, ?) "
-                "AND j.created_at = ("
-                "  SELECT MAX(p.created_at) FROM production_jobs p WHERE p.plan_id = j.plan_id"
-                ") "
-                "ORDER BY j.created_at DESC LIMIT 1",
-                (STATUS_QUOTED, STATUS_CAPACITY_CHANGED),
-            ).fetchone()
+            row = conn.execute(sql, params).fetchone()
             return project(_row_to_job(row)) if row else None
         finally:
             conn.close()

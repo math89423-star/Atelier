@@ -1,9 +1,39 @@
-"""Atelier 侧任务单视图：ACL 已在外层完成，这里只做项目/状态/搜索过滤与计数。"""
+"""Atelier 侧任务单视图：ACL 已在外层完成，这里只做项目/状态/搜索过滤与计数。
+
+另外提供 L-Port 统一读模型的短 TTL 快照：任务单栏与聊天卡共用一次上游拉取，
+避免每个页面各自 4 秒全量打一遍 L-Port。
+"""
 from __future__ import annotations
 
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 ACTIVE = {"pending", "blocked", "queued", "running"}
+SNAPSHOT_TTL_S = 2.0
+
+_SNAPSHOT_LOCK = threading.Lock()
+_SNAPSHOT = {"at": 0.0, "data": None}
+
+
+def lport_snapshot(ttl=SNAPSHOT_TTL_S):
+    """取 L-Port 统一读模型，ttl 秒内复用成功结果。
+
+    只缓存成功结果；上游失败原样抛出，不把一次抖动放大成整个 TTL 的空白任务单。
+    """
+    from . import lport_a2a
+
+    now = time.monotonic()
+    with _SNAPSHOT_LOCK:
+        cached = _SNAPSHOT["data"]
+        if cached is not None and now - _SNAPSHOT["at"] < ttl:
+            return cached
+    raw = lport_a2a.orders(origin="atelier", limit=500)
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT["data"] = raw
+        _SNAPSHOT["at"] = time.monotonic()
+    return raw
+
 
 
 def _parse(value):

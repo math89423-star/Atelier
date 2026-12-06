@@ -16,6 +16,7 @@ Atelier（管方案：方向 / 提示词 / 台账）
 └── 导演包导出 JSON / ZIP；L-Port 直投已下线
 
 L-Port-Comfy（管生产调度：排队 / 重试 / key / 媒体库 / 生成执行）
+  └── 制作任务单的字段 / 状态 / 事件 / 错误码以 `memory/contracts/lport-delivery.md` 为准
 dsh CLI（规划型 agent，装在宿主，不在镜像里）
 ```
 
@@ -70,7 +71,7 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | character | `api/character.py` / 645 | `/api/v1/characters` | 角色 CRUD、四维设定、18 槽位图、槽位提示词、服装、文档、版本、看图、导出包 | `character_db.json` + `uploads/` |
 | scriptboard | `api/scriptboard.py` / 1406 | `/api/v1/scriptboard` | 集、剧本、大纲、草案、镜 CRUD、边界、图片、结构门、阶段机、版本、提示词导入 | `scriptboard_db.json` |
 | director | `api/director.py` / 619 | `/api/v1/director` | 8-block 组装、I2VA、导出包、方向草案（导演直投已下线） | `scriptboard_db.json` |
-| art | `api/art.py` / 1412 | `/api/v1/art` | 工具目录、单图方案、漫画页 / 格、提示词回传、直投 L-Port（历史兼容） | `art_db.json` |
+| art | `api/art.py` / 1750 | `/api/v1/art` | 工具目录、单图方案、漫画页 / 格、提示词回传、直投 L-Port（历史兼容）、制作任务单代理（A2A） | `art_db.json`、`production_jobs.db` |
 | dsh | `api/dsh.py` / 1120 | `/api/v1/dsh` | 会话分桶、技能读写、run / stream、运行记录、模型补丁 | `dsh_sessions.json`、`dsh_runs.json` |
 | agent | `api/agent.py` / 78 | `/api/v1/agent` | 工具白名单、单次工具调用、审批列表 / token、审计 | `agent_audit.json`、`agent_approvals.json` |
 | tools | `api/tools.py` / 1013 | `/api/v1/tools` | 本地搜索 / 抓网页、视频抽帧、场景切段、镜头帧、H 站下载 | `uploads/`、`teardown/` |
@@ -101,11 +102,14 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | `services/llm.py` / `llm_opencode.py` / `llm_heuristic.py` | 17 / 238 / 29 | provider 选择（opencode / local / heuristic）、HTTP 调用、无模型兜底 |
 | `services/settings_store.py` | 64 | `model_settings.json` 读写与默认合并 |
 | `services/dsh_profile.py` | 73 | 按设置页模型生成 `cordis.patch.yml`（三组 provider 路由），调 dsh CLI |
-| `services/agent_tools.py` | 855 | 21 个工具的静态白名单、参数校验、审批 token / 幂等账本、回环执行与审计；含企划 / 制作模式门、项目删除与产物读取；只调领域路由 |
+| `services/agent_tools.py` | 942 | 22 个工具的静态白名单、参数校验、审批 token / 幂等账本、回环执行与审计；含方案落库、企划 / 制作模式门、项目删除与产物读取；只调领域路由 |
 | `services/artifacts.py` | 447 | 从故事 / 集 / 剧本 / 分镜 / 角色 / 美术方案 / 漫画 / 回执派生只读产物索引；无新真源，可重建 |
 | `services/agent_profile.py` | 99 | 默认莉露恩人格 + 运行期覆盖合并；生成 dsh 人格块，只影响表达，不碰权限 |
 | `services/container_migration.py` | 106 | 启动期一次性迁移：角色补 `project_id`、项目封面 / 题记补齐；只补缺字段 |
 | `services/lport.py` | 31 | L-Port 共享库路径解析（容器 `/lport-lib`、宿主回退）；单图方案历史兼容直投 |
+| `services/lport_a2a.py` | 190 | Atelier → L-Port A2A 客户端：报价 / 执行 / 状态 / 任务单 / 取消 / 回调验签 / 成图下载；只走 HTTP 控制面，不直连 ComfyUI |
+| `services/production_service.py` | 541 | 制作工单账本（SQLite）：报价、用户批文签发、状态回收、成图下载、回执登记；批文一次性、短时、绑定摘要与成本上限 |
+| `services/production_orders.py` | 118 | 任务单读模型裁剪（项目 / 状态 / 搜索 / 计数）+ L-Port 统一读模型 2 秒快照，合并多页面轮询 |
 
 组装规则：**路由层只调 `director_prompts`，不碰别家蓝图私有变量。** 8-block 实际段序：风格头 → 主体（`1girl, solo` + 身份）→ 外貌 →（锁面）→ 服装 → 姿势 → 场景 → 机位 → 光 → 质量尾；含 CJK 的英文段整段丢弃，缺啥空啥，不套默认。
 
@@ -120,6 +124,7 @@ Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist`
 | `data/scriptboard_db.json` | 集 → 大纲 / 剧本 / 镜 / 边界 / 阶段 / 版本 | `scriptboard.py`、`director.py` |
 | `data/art_db.json` | 单图方案、漫画剧本 / 页 / 格、引擎提示词 | `art.py` |
 | `data/receipts_db.json` | 历史执行回执、归属、覆盖率（只读存量） | `receipts.py` |
+| `data/production_jobs.db` | A2A 制作工单账本（SQLite / WAL）：报价、批文、任务、成图、回执；运行期，gitignored | `production_service.py` |
 | `data/projects_db.json` | 项目、封面 / 题记、集号归属、当前项目 | `projects.py` |
 | `data/dsh_sessions.json` / `dsh_runs.json` | 会话桶、运行记录（token / 耗时 / 拒答重试） | `dsh.py` |
 | `data/agent_audit.json` / `agent_approvals.json` | Agent 工具审计、待确认 / 已确认 / 已消费审批记录（运行期，gitignored） | `agent_tools.py` |

@@ -1307,6 +1307,7 @@ async function loadProductionCard() {
       if (r?.code === 0 && r.data) productionNotice.value = r.data
       return
     }
+    // 全局最近一张待确认单：新报价一定弹得出来；超过时效的旧单由后端挡掉。
     const r: any = await artPlanApi.pendingProduction()
     if (seq !== productionSeq) return
     productionNow.value = Date.now()
@@ -1317,6 +1318,22 @@ async function loadProductionCard() {
       productionPlan.value = r.data?.plan || null
     }
   } catch {}
+}
+
+/** 有单在执行就盯紧一点，空闲时降频，别把聊天页当轮询器。 */
+function productionPollDelay(): number {
+  const status = String(productionNotice.value?.status || productionCard.value?.status || '')
+  if (status === 'running' || status === 'queued' || status === 'submitted') return 3000
+  if (status === 'quoted' || status === 'capacity_changed') return 5000
+  return 10000
+}
+
+function scheduleProductionPoll() {
+  productionTimer = window.setTimeout(() => {
+    productionNow.value = Date.now()
+    void loadProductionCard()
+    if (productionTimer !== undefined) scheduleProductionPoll()
+  }, productionPollDelay())
 }
 
 async function approveProductionCard() {
@@ -2401,6 +2418,8 @@ async function send() {
     saveLocal()
     scrollBottom()
     if (!OFFLINE) void loadPendingApprovals()
+    // Agent 刚报出的工单立刻贴到回复下方，不必等下一轮轮询。
+    if (!OFFLINE) void loadProductionCard()
     if (seq === sendSeq) drainOutbox(epoch)
   }
 }
@@ -2768,10 +2787,7 @@ onMounted(async () => {
     void loadProductionCard()
     void loadArtifacts()
     approvalTimer = window.setInterval(() => void loadPendingApprovals(), 3000)
-    productionTimer = window.setInterval(() => {
-      productionNow.value = Date.now()
-      void loadProductionCard()
-    }, 4000)
+    scheduleProductionPoll()
   }
   void loadAgentProfile()
   void loadCapabilityCounts()
@@ -2785,7 +2801,7 @@ onBeforeUnmount(() => {
   leavingView = true
   if (approvalTimer) window.clearInterval(approvalTimer)
   approvalTimer = undefined
-  if (productionTimer) window.clearInterval(productionTimer)
+  if (productionTimer) window.clearTimeout(productionTimer)
   productionTimer = undefined
   saveChatScroll()
   saveLocal()

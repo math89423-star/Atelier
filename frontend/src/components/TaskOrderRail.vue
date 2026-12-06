@@ -103,7 +103,7 @@ const detailLoading = ref(false)
 const detailError = ref('')
 const details = ref<Record<string, A2AOrder>>({})
 
-let timer: ReturnType<typeof setInterval> | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
 let mounted = false
 let listSequence = 0
 let detailSequence = 0
@@ -214,18 +214,31 @@ function onVisibilityChange() {
   if (!document.hidden) void load()
 }
 
+/** 有单在跑就 4 秒盯一次，全静止时降到 12 秒；避免侧栏一直全量拉任务单。 */
+function pollDelay(): number {
+  const busy = orders.value.some(
+    (o) => o.status === 'running' || o.status === 'queued' || o.status === 'pending',
+  )
+  return busy ? 4000 : 12000
+}
+
+function scheduleNext() {
+  timer = window.setTimeout(async () => {
+    if (!document.hidden) await load()
+    if (mounted) scheduleNext()
+  }, pollDelay())
+}
+
 onMounted(() => {
   mounted = true
   void load()
-  timer = setInterval(() => {
-    if (!document.hidden) void load()
-  }, 4000)
+  scheduleNext()
   document.addEventListener('visibilitychange', onVisibilityChange)
 })
 
 onUnmounted(() => {
   mounted = false
-  if (timer) clearInterval(timer)
+  if (timer) window.clearTimeout(timer)
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>

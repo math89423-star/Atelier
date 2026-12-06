@@ -1560,15 +1560,21 @@ def production_status(plan_id):
 
 @bp.get("/production/orders")
 def production_orders():
-    """A2A 任务单列表：L-Port 统一读模型 + Atelier 项目权限过滤。"""
+    """A2A 任务单列表：L-Port 统一读模型 + Atelier 项目权限过滤。
+
+    上游走 2 秒快照：任务单栏与聊天卡各刷一次时，L-Port 只被打一次。
+    """
     from ..services import lport_a2a, production_orders
     try:
-        raw = lport_a2a.orders(origin="atelier", limit=500)
+        raw = production_orders.lport_snapshot()
     except lport_a2a.LPortA2AError as exc:
         return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 502
 
     items = []
-    for order in raw.get("items") or []:
+    for source in raw.get("items") or []:
+        order = dict(source)
+        if isinstance(order.get("task"), dict):
+            order["task"] = dict(order["task"])
         plan = _plan(str(order.get("plan_id") or ""))
         if plan is None or not _plan_visible(plan):
             continue
@@ -1695,10 +1701,12 @@ def production_events():
 def production_pending():
     """Agent 聊天页的待确认制作卡：只读账本，不轮询 L-Port。
 
+    `?plan_id=` 只看该方案，避免并行讨论时弹别的方案的卡；
+    不带时按全局最近一张，且只认 max_age_hours 内的报价。
     只返回确认卡需要的字段，不把 brief / prompt 等创作内容暴露给列表接口。
     """
     from ..services import production_service
-    job = production_service.latest_pending()
+    job = production_service.latest_pending(request.args.get("plan_id") or "")
     if not job:
         return ok({"job": None, "plan": None})
     plan = _plan(str(job.get("plan_id") or "")) or {}

@@ -17,8 +17,8 @@ export const artPlanApi = {
   pushToLport: (plan_id: string) => http.post('/v1/art/push-lport', { plan_id }).then(r => r.data),
   /** 回程收口（L-Port 调；本仓页面用不到，留作审计/自测）。 */
   importPrompts: (body: any) => http.post('/v1/art/prompts/import', body).then(r => r.data),
-  /** A2A：最新待确认制作单（Agent 聊天页确认卡；只读账本）。 */
-  pendingProduction: () => http.get('/v1/art/production/pending').then(r => r.data),
+  /** A2A：最新待确认制作单（Agent 聊天页确认卡；只读账本，可按方案限定）。 */
+  pendingProduction: (plan_id = '') => http.get('/v1/art/production/pending', { params: plan_id ? { plan_id } : {} }).then(r => r.data),
   /** A2A：向 L-Port 询容量与报价；只生成待确认工单，不执行生成。 */
   quoteProduction: (id: string, body: any = {}) => http.post(`/v1/art/plans/${id}/production/quote`, body).then(r => r.data),
   /** A2A：用户点击确认；只有这里会签发批文并触发 L-Port 执行（可能先拉起 ComfyUI）。 */

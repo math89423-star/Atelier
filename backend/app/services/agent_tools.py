@@ -94,6 +94,23 @@ TOOLS = {
         "permission": "read", "description": "读取一个美术方案全文（意图、引擎、备注、回传状态）",
         "schema": _schema({"plan_id": _s("方案号", 64, 1)}, ("plan_id",)),
     },
+    "art.plan.save": {
+        "name": "art.plan.save", "method": "POST", "path": "/api/v1/art/plans",
+        "permission": "draft",
+        "description": "把讨论定稿的美术方案写进方案库（新建或更新）；只落方案，不触发生产。"
+                       "新建必须给 project_id（或 shot_id）；改已有方案传 id。",
+        "schema": _schema({
+            "id": _s("已有方案号；新建留空", 64),
+            "project_id": _s("归属项目号；新建必填", 64),
+            "shot_id": _s("绑定镜号，可选", 64),
+            "title": _s("方案标题", 200),
+            "intent_text": _s("画面意图全文（中文一段话）", 4000),
+            "engines": _arr("目标引擎键名数组：novelai / tsubaki3 / seedream / flux / sdxl / cloud 等"),
+            "ref_images": _arr("参考图数组，元素 {name, path?, url?}，最多 6 张"),
+            "note": _s("备注", 2000),
+            "page_mode": _s("panel / page，可选", 16),
+        }),
+    },
     "art.production.quote": {
         "name": "art.production.quote", "method": "POST",
         "path": "/api/v1/art/plans/{plan_id}/production/quote",
