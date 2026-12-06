@@ -280,6 +280,9 @@
             :now="productionNow"
             @approve="approveProductionCard"
             @cancel="cancelProductionCard"
+            @pause="pauseProductionCard"
+            @resume="resumeProductionCard"
+            @retry="retryProductionCard"
             @requote="requoteProductionCard"
             @refresh="refreshProductionCard"
             @dismiss="dismissProductionCard"
@@ -1362,14 +1365,19 @@ async function approveProductionCard() {
   else if (productionTrackJobId.value) await loadProductionCard()
 }
 
-async function cancelProductionCard() {
+/** 卡片上的操作统一按 Task_ID 打。 */
+function cardTaskId() {
   const job = productionCard.value
-  if (!job?.plan_id || productionBusy.value) return
+  return String(job?.task_id || job?.job_id || '')
+}
+async function cancelProductionCard() {
+  const tid = cardTaskId()
+  if (!tid || productionBusy.value) return
   productionBusy.value = 'cancel'
   try {
-    const r: any = await artPlanApi.cancelProduction(String(job.plan_id))
+    const r: any = await artPlanApi.cancelProduction(tid)
     if (!r || r.code !== 0) throw new Error(r?.msg || '取消失败')
-    ElMessage.info('制作单已取消')
+    ElMessage.info('任务单已取消')
     productionCard.value = null
     productionNotice.value = null
     productionPlan.value = null
@@ -1382,6 +1390,32 @@ async function cancelProductionCard() {
     await loadProductionCard()
   }
 }
+async function taskActionCard(action: 'pause' | 'resume' | 'retry') {
+  const tid = cardTaskId()
+  if (!tid || productionBusy.value) return
+  productionBusy.value = action
+  const label = { pause: '暂停', resume: '继续', retry: '重试' }[action]
+  try {
+    const fn = {
+      pause: artPlanApi.pauseProduction,
+      resume: artPlanApi.resumeProduction,
+      retry: artPlanApi.retryProduction,
+    }[action]
+    const r: any = await fn(tid)
+    if (!r || r.code !== 0) throw new Error(r?.msg || `${label}失败`)
+    productionCard.value = r.data?.job || r.data || productionCard.value
+    if (action === 'retry') productionTrackJobId.value = tid
+    ElMessage.success(`已${label}`)
+  } catch (e: any) {
+    ElMessage.error(String(e?.message || `${label}失败`).slice(0, 180))
+  } finally {
+    productionBusy.value = ''
+    await loadProductionCard()
+  }
+}
+const pauseProductionCard = () => taskActionCard('pause')
+const resumeProductionCard = () => taskActionCard('resume')
+const retryProductionCard = () => taskActionCard('retry')
 
 async function requoteProductionCard() {
   const planId = productionPlan.value?.id || productionCard.value?.plan_id
@@ -2128,7 +2162,7 @@ function removePending(i: number) {
 
 async function uploadAttachments(files: File[], kind: AttKind) {
   if (!files.length || loading.value) return
-  const limit = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
+  const limit = kind === 'image' || kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
   uploading.value = true
   try {
     for (const f of files) {

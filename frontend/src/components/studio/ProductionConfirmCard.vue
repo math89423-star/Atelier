@@ -11,6 +11,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   approve: []
   cancel: []
+  pause: []
+  resume: []
+  retry: []
   requote: []
   refresh: []
   dismiss: []
@@ -55,17 +58,25 @@ const needsComfyStart = computed(() => {
     && reasons.includes('COMFYUI_OFFLINE')
     && action.type === 'prepare_model'
 })
-const canApprove = computed(() =>
-  ['waiting', 'failed', 'cancelled'].includes(status.value) && props.busy !== 'approve',
-)
+const canApprove = computed(() => status.value === 'waiting' && props.busy !== 'approve')
 const canRequote = computed(() =>
-  status.value === 'capacity_changed' || status.value === 'waiting',
+  status.value === 'failed' || status.value === 'cancelled'
+)
+const canPause = computed(() =>
+  ['submitted', 'queued', 'running'].includes(status.value) && props.busy !== 'pause'
+)
+const canResume = computed(() => status.value === 'paused' && props.busy !== 'resume')
+const canCancel = computed(() =>
+  ['waiting', 'submitted', 'queued', 'running', 'paused'].includes(status.value) && props.busy !== 'cancel'
+)
+const canRetry = computed(() =>
+  ['failed', 'cancelled'].includes(status.value) && props.busy !== 'retry'
 )
 const approveLabel = computed(() => {
   if (props.busy === 'approve') return '提交中…'
   return '交给 L-Port'
 })
-const requoteLabel = computed(() => (props.busy === 'requote' ? '提交中…' : '重新交单'))
+const requoteLabel = computed(() => (props.busy === 'requote' ? '提交中…' : '重新生成任务单'))
 /** 任务单四字段：这是交给 L-Port 的东西，确认前先让人看清。 */
 const taskOrder = computed(() => props.job?.task_order || {})
 const sourceNames = computed(() => {
@@ -216,7 +227,6 @@ const receiptText = computed(() => {
       <button
         v-if="canRequote"
         type="button"
-        :class="{ 'pc-primary': status !== 'quoted' }"
         :disabled="busy === 'requote'"
         @click="emit('requote')"
       >
@@ -231,10 +241,11 @@ const receiptText = computed(() => {
       >
         {{ approveLabel }}
       </button>
-      <button v-if="status === 'waiting'" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">
-        取消
-      </button>
-      <button v-if="status === 'capacity_changed' || isTerminal" type="button" @click="emit('dismiss')">关闭</button>
+      <button v-if="canPause" type="button" :disabled="busy === 'pause'" @click="emit('pause')">暂停</button>
+      <button v-if="canResume" type="button" :disabled="busy === 'resume'" @click="emit('resume')">继续</button>
+      <button v-if="canCancel" type="button" :disabled="busy === 'cancel'" @click="emit('cancel')">取消</button>
+      <button v-if="canRetry" type="button" :disabled="busy === 'retry'" @click="emit('retry')">重试</button>
+      <button v-if="isTerminal" type="button" @click="emit('dismiss')">关闭</button>
       <button v-if="isTracking" type="button" @click="emit('refresh')">刷新</button>
       <button type="button" class="pc-link" @click="emit('open')">在创作页查看 ↗</button>
     </div>

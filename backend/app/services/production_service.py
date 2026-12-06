@@ -1,9 +1,10 @@
 # backend/app/services/production_service.py
-"""Atelier 侧生产工单：报价、用户确认、批文签发、状态回收与回执。
+"""Atelier 侧任务单：写单、交出去、按 Task_ID 收状态。
 
 关键边界：
-- Agent / 聊天只能走到 quote；approve 只由用户在 UI 点击后调用；
-- approval_token 是一次性、短时、绑定 job/quote/plan/摘要/成本上限的 HMAC；
+- 任务单只有四字段（Task_ID / Task_Description / Task_Doc / Task_Sources），不含执行参数；
+- 能不能执行、什么时候执行、要不要人确认，由 L-Port 判断；
+- 状态与操作只认一个 Task_ID，两边共用，不维护第二套 id；
 - 任务账本放 SQLite，不用进程内 dict，避免 Flask 多线程/多进程丢状态。
 """
 from __future__ import annotations
@@ -28,14 +29,32 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 _LOCK = threading.RLock()
 
 STATUS_WAITING = "waiting"
-STATUS_QUOTED = "quoted"
 STATUS_SUBMITTED = "submitted"
 STATUS_QUEUED = "queued"
 STATUS_RUNNING = "running"
+STATUS_PAUSED = "paused"
 STATUS_COMPLETED = "completed"
 STATUS_FAILED = "failed"
 STATUS_CANCELLED = "cancelled"
-STATUS_CAPACITY_CHANGED = "capacity_changed"
+
+# 远端状态 -> 本地状态。对方用什么词都往这七个里收。
+REMOTE_STATUS = {
+    "waiting": STATUS_WAITING,
+    "pending": STATUS_SUBMITTED,
+    "submitted": STATUS_SUBMITTED,
+    "accepted": STATUS_SUBMITTED,
+    "queued": STATUS_QUEUED,
+    "running": STATUS_RUNNING,
+    "executing": STATUS_RUNNING,
+    "paused": STATUS_PAUSED,
+    "completed": STATUS_COMPLETED,
+    "succeeded": STATUS_COMPLETED,
+    "failed": STATUS_FAILED,
+    "error": STATUS_FAILED,
+    "cancelled": STATUS_CANCELLED,
+    "canceled": STATUS_CANCELLED,
+}
+TERMINAL = {STATUS_COMPLETED, STATUS_FAILED, STATUS_CANCELLED}
 
 
 class ProductionError(Exception):
@@ -77,10 +96,10 @@ def init_db():
                 """
                 CREATE TABLE IF NOT EXISTS production_jobs (
                     job_id TEXT PRIMARY KEY,
-                    quote_id TEXT NOT NULL,
+                    quote_id TEXT NOT NULL DEFAULT '',
                     plan_id TEXT NOT NULL,
                     plan_revision TEXT NOT NULL DEFAULT '',
-                    status TEXT NOT NULL DEFAULT 'quoted',
+                    status TEXT NOT NULL DEFAULT 'waiting',
                     feasibility TEXT NOT NULL DEFAULT 'ready',
                     quote_json TEXT NOT NULL DEFAULT '{}',
                     capacity_json TEXT NOT NULL DEFAULT '{}',
@@ -91,17 +110,23 @@ def init_db():
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_atelier_quote
-                    ON production_jobs(quote_id);
                 CREATE INDEX IF NOT EXISTS idx_atelier_plan
                     ON production_jobs(plan_id, created_at DESC);
                 """
             )
+            # quote_id 是报价体系遗留列：唯一索引会挡住第二张单，先拆掉。
+            conn.execute("DROP INDEX IF EXISTS idx_atelier_quote")
             # 老库没有 task_json：任务单是新形态，补列不重建表。
             cols = {row[1] for row in conn.execute("PRAGMA table_info(production_jobs)")}
             if "task_json" not in cols:
                 conn.execute(
                     "ALTER TABLE production_jobs ADD COLUMN task_json TEXT NOT NULL DEFAULT '{}'")
+            # task_ref 是远端回执号，可以为空；Task_ID 就是 job_id，不另建映射。
+            if "task_ref" not in cols:
+                conn.execute(
+                    "ALTER TABLE production_jobs ADD COLUMN task_ref TEXT NOT NULL DEFAULT ''")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_atelier_task_ref ON production_jobs(task_ref)")
             conn.commit()
         finally:
             conn.close()
@@ -120,8 +145,8 @@ def _row_to_job(row):
     return out
 
 
-def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility,
-                quote, capacity, brief, task=None):
+def _create_job(*, job_id, plan_id, plan_revision, status, feasibility,
+                quote, capacity, brief, task=None, task_ref=""):
     now = _now_iso()
     with _LOCK:
         conn = _connect()
@@ -129,13 +154,14 @@ def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility
             conn.execute(
                 """INSERT INTO production_jobs
                    (job_id,quote_id,plan_id,plan_revision,status,feasibility,
-                    quote_json,capacity_json,brief_json,task_json,created_at,updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (job_id, quote_id, plan_id, str(plan_revision), status, feasibility,
+                    quote_json,capacity_json,brief_json,task_json,task_ref,created_at,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (job_id, "", plan_id, str(plan_revision), status, feasibility,
                  json.dumps(quote, ensure_ascii=False),
                  json.dumps(capacity, ensure_ascii=False),
                  json.dumps(brief, ensure_ascii=False),
-                 json.dumps(task or {}, ensure_ascii=False), now, now),
+                 json.dumps(task or {}, ensure_ascii=False),
+                 str(task_ref or ""), now, now),
             )
             conn.commit()
             return get_job(job_id)
@@ -144,7 +170,7 @@ def _create_job(*, job_id, quote_id, plan_id, plan_revision, status, feasibility
 
 
 def _update_job(job_id, **fields):
-    allowed = {"status", "feasibility", "quote_id", "quote_json", "capacity_json",
+    allowed = {"status", "feasibility", "task_ref", "quote_json", "capacity_json",
                "result_json", "receipt_json", "task_json", "error"}
     clean = {}
     for key, value in fields.items():
@@ -205,8 +231,8 @@ def latest_pending(plan_id="", max_age_hours=12):
         max_age_hours = 12
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ",
                            time.gmtime(time.time() - max_age_hours * 3600))
-    where = ["j.status IN (?, ?)", "j.created_at >= ?"]
-    params = [STATUS_WAITING, STATUS_CAPACITY_CHANGED, cutoff]
+    where = ["j.status = ?", "j.created_at >= ?"]
+    params = [STATUS_WAITING, cutoff]
     if plan_id:
         where.append("j.plan_id = ?")
         params.append(plan_id)
@@ -285,7 +311,6 @@ def submit(plan, body=None):
     # 先落库：对方接不上也要能看到单子，状态停在「等待接单」。
     _create_job(
         job_id=job_id,
-        quote_id="T-%s" % job_id[4:],
         plan_id=plan.get("id"),
         plan_revision=str(plan.get("updated_at") or ""),
         status=STATUS_WAITING,
@@ -304,10 +329,14 @@ def submit(plan, body=None):
         _update_job(job_id, error="等待接单：%s" % str(exc)[:200])
         return project(get_job(job_id))
 
+    # 对方如果回了别的号，只当回执存着；Task_ID 永远是 job_id。
+    remote_ref = str(remote.get("task_ref") or remote.get("task_id") or "")
+    if remote_ref == job_id:
+        remote_ref = ""
     _update_job(
         job_id,
         status=STATUS_SUBMITTED,
-        quote_id=str(remote.get("task_id") or remote.get("job_id") or job_id),
+        task_ref=remote_ref,
         error="",
     )
     return project(get_job(job_id), remote)
@@ -371,21 +400,27 @@ def _write_receipt(row, artifact, status="done"):
     return body.get("data") or {}
 
 
-def status(plan_or_job, job_id=None):
-    row = get_job(job_id) if job_id else latest_for_plan(plan_or_job)
+def status(task_id=None, plan_id=None):
+    """按 Task_ID 拉状态；没给 Task_ID 就取该方案最新一张单。"""
+    row = get_job(task_id) if task_id else latest_for_plan(plan_id)
     if not row:
-        raise ProductionError("该方案还没有生产工单", 404, 4040)
-    if row["status"] in (STATUS_COMPLETED, STATUS_FAILED, STATUS_CANCELLED):
+        raise ProductionError("找不到这张任务单", 404, 4040)
+    if row["status"] in TERMINAL:
         return project(row)
     try:
-        lport_job = lport_a2a.status(row["job_id"])
+        remote = lport_a2a.task_status(row["job_id"])
     except lport_a2a.LPortA2AError as exc:
         raise ProductionError("读取 L-Port 状态失败：%s" % exc.message, 502, exc.code, exc.data)
+    return _apply_remote(row, remote)
 
-    next_status = lport_job.get("status") or row["status"]
-    if next_status == "completed":
-        task = lport_job.get("task") or {}
-        image_url = task.get("image_url") or ""
+
+def _apply_remote(row, remote):
+    """把远端状态收进本地七个状态里，顺手把成图与回执落地。"""
+    remote_status = str(remote.get("status") or "").strip().lower()
+    next_status = REMOTE_STATUS.get(remote_status) or row["status"]
+    if next_status == STATUS_COMPLETED:
+        task = remote.get("task") or {}
+        image_url = (task.get("image_url") or (remote.get("artifact") or {}).get("url") or "")
         artifact = (row.get("result") or {}).get("artifact")
         if not artifact and image_url:
             try:
@@ -393,53 +428,59 @@ def status(plan_or_job, job_id=None):
             except lport_a2a.LPortA2AError as exc:
                 artifact = {"url": image_url, "download_error": exc.message}
         result = dict(row.get("result") or {})
-        result.update({"task_id": task.get("task_id") or row.get("task") or "",
-                       "image_url": image_url, "artifact": artifact})
+        result.update({"artifact": artifact})
         updated = _update_job(row["job_id"], status=STATUS_COMPLETED,
                               result_json=result, error="")
         receipt = _write_receipt(updated, artifact, "done")
         updated = _update_job(row["job_id"], receipt_json=receipt)
-        return project(updated, lport_job)
-    if next_status in (STATUS_FAILED, STATUS_CANCELLED):
-        _update_job(row["job_id"], status=next_status, error=lport_job.get("error") or "")
-        return project(get_job(row["job_id"]), lport_job)
-    if next_status in (STATUS_QUEUED, STATUS_RUNNING, STATUS_SUBMITTED):
-        _update_job(row["job_id"], status=next_status,
-                    result_json={"task_id": (lport_job.get("task") or {}).get("task_id") or ""})
-    return project(get_job(row["job_id"]), lport_job)
+        return project(updated, remote)
+    updated = _update_job(row["job_id"], status=next_status,
+                          error=str(remote.get("error") or ""))
+    return project(updated, remote)
 
 
-def cancel(plan_id):
-    row = latest_for_plan(plan_id)
+def _operate(task_id, action, label):
+    row = get_job(task_id)
     if not row:
-        raise ProductionError("该方案还没有生产工单", 404, 4040)
-    if row["status"] in (STATUS_COMPLETED, STATUS_CANCELLED):
-        return project(row)
+        raise ProductionError("找不到这张任务单", 404, 4040)
+    if row["status"] in TERMINAL:
+        raise ProductionError("这张单已经结束了，不能再%s" % label, 409, 4090)
     try:
-        lport_job = lport_a2a.cancel(row["job_id"])
+        remote = getattr(lport_a2a, "task_%s" % action)(row["job_id"])
     except lport_a2a.LPortA2AError as exc:
-        raise ProductionError("取消失败：%s" % exc.message, 502, exc.code, exc.data)
-    updated = _update_job(row["job_id"], status=STATUS_CANCELLED, error="用户取消")
-    return project(updated, lport_job)
+        raise ProductionError("%s失败：%s" % (label, exc.message), 502, exc.code, exc.data)
+    if isinstance(remote, dict) and remote.get("status"):
+        return _apply_remote(row, remote)
+    fallback = {"cancel": STATUS_CANCELLED, "pause": STATUS_PAUSED,
+                "resume": STATUS_RUNNING, "retry": STATUS_QUEUED}[action]
+    return project(_update_job(row["job_id"], status=fallback, error=""))
 
 
-def project(row, lport_job=None):
+def cancel(task_id):
+    return _operate(task_id, "cancel", "取消")
+
+
+def pause(task_id):
+    return _operate(task_id, "pause", "暂停")
+
+
+def resume(task_id):
+    return _operate(task_id, "resume", "继续")
+
+
+def retry(task_id):
+    return _operate(task_id, "retry", "重试")
+
+
+def project(row, remote=None):
     if not row:
         return None
-    quote = dict(row.get("quote") or {})
-    # 报价不再设过期；旧工单里已有的 expires_at 也不向 UI / Agent 暴露。
-    quote.pop("expires_at", None)
-    quote.pop("expires_at_epoch", None)
     out = {
-        "job_id": row["job_id"],
-        "quote_id": row["quote_id"],
+        "task_id": row["job_id"],
+        "task_ref": row.get("task_ref") or "",
         "plan_id": row["plan_id"],
+        "plan_revision": row.get("plan_revision") or "",
         "status": row["status"],
-        "feasibility": row["feasibility"],
-        "task_id": (row.get("result") or {}).get("task_id") or "",
-        "quote": quote,
-        "capacity": row.get("capacity") or {},
-        "brief": row.get("brief") or {},
         "task_order": row.get("task") or {},
         "artifact": (row.get("result") or {}).get("artifact"),
         "receipt": row.get("receipt") or {},
@@ -447,9 +488,15 @@ def project(row, lport_job=None):
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
     }
-    if lport_job:
-        out["task"] = lport_job.get("task") or {}
-        out["events"] = lport_job.get("events") or []
+    # 报价字段已废弃，空壳只为老前端不崩。
+    out["quote"] = {}
+    out["capacity"] = {}
+    out["feasibility"] = row.get("feasibility") or ""
+    out["brief"] = row.get("brief") or {}
+    if remote:
+        out["task"] = remote.get("task") or {}
+        out["events"] = remote.get("events") or []
+        out["progress"] = remote.get("progress") or {}
     return out
 
 

@@ -28,7 +28,10 @@ export const artPlanApi = {
   /** A2A：制作单历史（只读账本）。 */
   productionJobs: (planId: string, limit = 10) => http.get('/v1/art/production/jobs', { params: { plan_id: planId, limit } }).then(r => r.data),
   /** A2A：取消最新生产工单。 */
-  cancelProduction: (id: string) => http.post(`/v1/art/plans/${id}/production/cancel`).then(r => r.data),
+  cancelProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/cancel`).then(r => r.data),
+  pauseProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/pause`).then(r => r.data),
+  resumeProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/resume`).then(r => r.data),
+  retryProduction: (taskId: string) => http.post(`/v1/art/production/tasks/${taskId}/retry`, {}, { timeout: 60000 }).then(r => r.data),
   /** 漫画页序列（页条）：带 page 上下文的方案，按页序升序。 */
   listComics: (episode_id = '') => http.get('/v1/art/comics', { params: { episode_id } }).then(r => r.data),
   studioBox: (project_id: string, kind: 'single' | 'comic') => http.get('/v1/art/studio/box', { params: { project_id, kind } }).then(r => r.data),

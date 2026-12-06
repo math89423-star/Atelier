@@ -1516,8 +1516,8 @@ def _mark_plan_production(plan, job):
     if not isinstance(job, dict):
         return
     plan["production"] = {
+        "task_id": job.get("task_id") or job.get("job_id"),
         "job_id": job.get("job_id"),
-        "quote_id": job.get("quote_id"),
         "status": job.get("status"),
         "feasibility": job.get("feasibility"),
         "capacity": job.get("capacity") or {},
@@ -1552,7 +1552,7 @@ def production_status(plan_id):
     if p is None:
         return jsonify({"code": 4040, "msg": "方案不存在"}), 404
     try:
-        job = production_service.status(plan_id)
+        job = production_service.status(plan_id=plan_id)
     except production_service.ProductionError as exc:
         if exc.http_status == 404:
             return ok({"plan_id": plan_id, "status": "none", "job_id": ""})
@@ -1716,10 +1716,11 @@ def production_pending():
     card = {
         key: job.get(key)
         for key in (
-            "job_id", "quote_id", "plan_id", "status", "feasibility",
-            "quote", "capacity", "error", "created_at", "updated_at",
+            "task_id", "task_ref", "job_id", "plan_id", "status", "task_order",
+            "error", "created_at", "updated_at",
         )
     }
+    card["task_id"] = job.get("task_id") or job.get("job_id")
     return ok({
         "job": card,
         "plan": {
@@ -1733,21 +1734,37 @@ def production_pending():
 def production_job_status(job_id):
     from ..services import production_service
     try:
-        return ok(production_service.status(None, job_id))
+        return ok(production_service.status(task_id=job_id))
     except production_service.ProductionError as exc:
         return _production_error(exc)
 
 
-@bp.post("/plans/<plan_id>/production/cancel")
-def production_cancel(plan_id):
+def _task_operation(task_id, action):
+    """任务单操作只认 Task_ID：取消 / 暂停 / 继续 / 重试是同一套东西。"""
     from ..services import production_service
-    p = _plan(plan_id)
-    if p is None:
-        return jsonify({"code": 4040, "msg": "方案不存在"}), 404
     try:
-        job = production_service.cancel(plan_id)
+        job = getattr(production_service, action)(task_id)
     except production_service.ProductionError as exc:
         return _production_error(exc)
-    _mark_plan_production(p, job)
     return ok(job)
+
+
+@bp.post("/production/tasks/<task_id>/cancel")
+def production_task_cancel(task_id):
+    return _task_operation(task_id, "cancel")
+
+
+@bp.post("/production/tasks/<task_id>/pause")
+def production_task_pause(task_id):
+    return _task_operation(task_id, "pause")
+
+
+@bp.post("/production/tasks/<task_id>/resume")
+def production_task_resume(task_id):
+    return _task_operation(task_id, "resume")
+
+
+@bp.post("/production/tasks/<task_id>/retry")
+def production_task_retry(task_id):
+    return _task_operation(task_id, "retry")
 
