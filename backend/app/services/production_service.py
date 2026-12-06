@@ -132,6 +132,26 @@ def init_db():
             if "log_json" not in cols:
                 conn.execute(
                     "ALTER TABLE production_jobs ADD COLUMN log_json TEXT NOT NULL DEFAULT '[]'")
+            # custody 记这张单归谁管：atelier=还没交出去，L-Port 没有这条；
+            # lport=已移交，状态只认 L-Port，本地绝不回写。
+            if "custody" not in cols:
+                conn.execute(
+                    "ALTER TABLE production_jobs ADD COLUMN custody TEXT NOT NULL DEFAULT ''")
+            if "handed_off_at" not in cols:
+                conn.execute(
+                    "ALTER TABLE production_jobs ADD COLUMN handed_off_at TEXT NOT NULL DEFAULT ''")
+            # 历史行回填（幂等）：waiting 的归 atelier，其余视为已移交。
+            conn.execute(
+                "UPDATE production_jobs SET custody='atelier' WHERE custody='' AND status='waiting'")
+            conn.execute(
+                "UPDATE production_jobs SET custody='lport' WHERE custody=''")
+            conn.execute(
+                "UPDATE production_jobs SET handed_off_at=updated_at "
+                "WHERE custody='lport' AND handed_off_at=''")
+            # 本地取消的意图单从来没进过 L-Port，归 atelier，别标成失联。
+            conn.execute(
+                "UPDATE production_jobs SET custody='atelier' "
+                "WHERE status='cancelled' AND error='用户取消'")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_atelier_task_ref ON production_jobs(task_ref)")
             # 报价体系遗留状态：这两档已经不存在了，旧单统一作废，别混进状态里。
@@ -170,14 +190,14 @@ def _create_job(*, job_id, plan_id, plan_revision, status, feasibility,
             conn.execute(
                 """INSERT INTO production_jobs
                    (job_id,quote_id,plan_id,plan_revision,status,feasibility,
-                    quote_json,capacity_json,brief_json,task_json,task_ref,created_at,updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    quote_json,capacity_json,brief_json,task_json,task_ref,custody,created_at,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (job_id, "", plan_id, str(plan_revision), status, feasibility,
                  json.dumps(quote, ensure_ascii=False),
                  json.dumps(capacity, ensure_ascii=False),
                  json.dumps(brief, ensure_ascii=False),
                  json.dumps(task or {}, ensure_ascii=False),
-                 str(task_ref or ""), now, now),
+                 str(task_ref or ""), "atelier", now, now),
             )
             conn.commit()
             return get_job(job_id)
@@ -187,7 +207,8 @@ def _create_job(*, job_id, plan_id, plan_revision, status, feasibility,
 
 def _update_job(job_id, **fields):
     allowed = {"status", "feasibility", "task_ref", "quote_json", "capacity_json",
-               "result_json", "receipt_json", "task_json", "log_json", "error"}
+               "result_json", "receipt_json", "task_json", "log_json", "error",
+               "custody", "handed_off_at"}
     clean = {}
     for key, value in fields.items():
         if key not in allowed:
@@ -365,6 +386,8 @@ def submit(plan, body=None):
         remote_ref = ""
     if remote_ref:
         _update_job(job_id, task_ref=remote_ref)
+    # 对方接了单：所有权移交 L-Port，此后本地一个字都不再写 status。
+    _update_job(job_id, custody="lport", handed_off_at=_now_iso())
     # 状态与流水都以对方为准：可能直接进队列，也可能一上来就挂起提问。
     return _apply_remote(get_job(job_id), remote)
 
@@ -427,37 +450,15 @@ def _write_receipt(row, artifact, status="done"):
     return body.get("data") or {}
 
 
-def sync_active():
-    """把对方还没完结的单拉回来更新本地；连不上就跳过，列表不因此失败。"""
-    try:
-        data = lport_a2a.list_active(limit=100)
-    except lport_a2a.LPortA2AError:
-        return 0
-    items = (data or {}).get("items") if isinstance(data, dict) else None
-    if not isinstance(items, list):
-        return 0
-    updated = 0
-    for remote in items:
-        job_id = str((remote or {}).get("job_id") or "").strip()
-        if not job_id:
-            continue
-        row = get_job(job_id)
-        if not row or row["status"] in TERMINAL:
-            continue
-        try:
-            _apply_remote(row, remote)
-            updated += 1
-        except Exception:
-            continue
-    return updated
-
-
 def status(task_id=None, plan_id=None):
-    """按 Task_ID 拉状态；没给 Task_ID 就取该方案最新一张单。"""
+    """按 Task_ID 拉状态；没给 Task_ID 就取该方案最新一张单。
+
+    custody=atelier 的单还在本地手里，L-Port 那边没有，不需要也不能去问它。
+    """
     row = get_job(task_id) if task_id else latest_for_plan(plan_id)
     if not row:
         raise ProductionError("找不到这张任务单", 404, 4040)
-    if row["status"] in TERMINAL:
+    if str(row.get("custody") or "") != "lport" or row["status"] in TERMINAL:
         return project(row)
     try:
         remote = lport_a2a.task_status(row["job_id"])
@@ -535,20 +536,19 @@ def _operate(task_id, action, label):
         raise ProductionError("找不到这张任务单", 404, 4040)
     if row["status"] in TERMINAL:
         raise ProductionError("这张单已经结束了，不能再%s" % label, 409, 4090)
-    if row["status"] == STATUS_WAITING:
-        # 单子还没交出去：取消即本地作废，暂停/继续没有对象，都不用打远端。
+    if str(row.get("custody") or "") == "atelier":
+        # 还没交出去：只有取消有意义，而且只作废本地这一张，远端没有对象。
         if action == "cancel":
             return project(_update_job(task_id, status=STATUS_CANCELLED, error="用户取消"))
-        raise ProductionError("这张单还没被 L-Port 接单，不能%s" % label, 409, 4091)
+        raise ProductionError("这张单还没交出去，不能%s" % label, 409, 4091)
     try:
         remote = getattr(lport_a2a, "task_%s" % action)(row["job_id"])
     except lport_a2a.LPortA2AError as exc:
         raise ProductionError("%s失败：%s" % (label, exc.message), 502, exc.code, exc.data)
     if isinstance(remote, dict) and remote.get("status"):
         return _apply_remote(row, remote)
-    fallback = {"cancel": STATUS_CANCELLED, "pause": STATUS_PAUSED,
-                "resume": STATUS_RUNNING, "retry": STATUS_QUEUED}[action]
-    return project(_update_job(row["job_id"], status=fallback, error=""))
+    # 远端没回状态就不猜：保持原状态，等下一次读模型。
+    return project(row)
 
 
 def reply(task_id, text):
@@ -603,7 +603,8 @@ def retry(task_id):
     remote_ref = str(remote.get("task_ref") or remote.get("task_id") or "")
     if remote_ref == task_id:
         remote_ref = ""
-    return project(_update_job(task_id, status=STATUS_SUBMITTED, task_ref=remote_ref, error=""))
+    return project(_update_job(task_id, status=STATUS_SUBMITTED, task_ref=remote_ref,
+                               custody="lport", handed_off_at=_now_iso(), error=""))
 
 
 def project(row, remote=None):
@@ -615,6 +616,8 @@ def project(row, remote=None):
         "plan_id": row["plan_id"],
         "plan_revision": row.get("plan_revision") or "",
         "status": row["status"],
+        "custody": row.get("custody") or "",
+        "handed_off_at": row.get("handed_off_at") or "",
         "task_order": row.get("task") or {},
         "artifact": (row.get("result") or {}).get("artifact"),
         "receipt": row.get("receipt") or {},

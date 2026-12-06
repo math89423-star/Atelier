@@ -127,8 +127,11 @@ def list_active(limit=100):
     return _request("GET", "/api/a2a/tasks?active=1&limit=%d" % safe_limit, timeout=2)
 
 
-def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0):
-    """拉 L-Port 统一任务单读模型；状态/排序/计数都在 L-Port 算好。"""
+def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0, timeout=20):
+    """拉 L-Port 统一任务单读模型；状态/排序/计数都在 L-Port 算好。
+
+    列表要秒回：页面读它时给短超时，连不上就退回本地那一段，不拖住整个任务单栏。
+    """
     params = {
         "origin": origin or "atelier",
         "limit": str(max(1, min(int(limit or 100), 100))),
@@ -140,7 +143,7 @@ def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0
         params["project_id"] = project_id
     if q:
         params["q"] = q
-    return _request("GET", "/api/a2a/orders?" + urllib.parse.urlencode(params), timeout=20)
+    return _request("GET", "/api/a2a/orders?" + urllib.parse.urlencode(params), timeout=timeout)
 
 
 def order(job_id):

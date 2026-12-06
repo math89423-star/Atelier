@@ -1,7 +1,9 @@
-"""Atelier 侧任务单视图：ACL 已在外层完成，这里只做项目/状态/搜索过滤与计数。
+"""Atelier 侧任务单视图。
 
-数据只来自自己的任务账本（production_jobs），不并列读 L-Port 的读模型：
-两套 id 永远会对不上，统一按 Task_ID 一套算。
+单一权威：每张单任一时刻只有一个写者。
+  custody=atelier —— 还没交出去，Atelier 是唯一写者，L-Port 没有这条；
+  custody=lport   —— 已移交，L-Port 是唯一写者，这里只读它的读模型合并，
+                     本地那个 status 只是最后一次同步的快照，不再被当作真相。
 """
 from __future__ import annotations
 
@@ -10,14 +12,75 @@ import time
 from datetime import datetime, timedelta, timezone
 
 ACTIVE = {"waiting", "submitted", "queued", "running", "blocked", "paused"}
-SNAPSHOT_TTL_S = 2.0
+SNAPSHOT_TTL_S = 1.5
 
 _SNAPSHOT_LOCK = threading.Lock()
 _SNAPSHOT = {"at": 0.0, "data": None}
 
+# L-Port 读模型的词与本地同源，这里只做兜底收敛，防止旧词漏进来。
+_REMOTE_STATUS = {
+    "waiting": "waiting", "pending": "submitted", "submitted": "submitted",
+    "accepted": "submitted", "queued": "queued", "running": "running",
+    "executing": "running", "blocked": "blocked", "question": "blocked",
+    "paused": "paused", "completed": "completed", "succeeded": "completed",
+    "failed": "failed", "error": "failed", "cancelled": "cancelled",
+    "canceled": "cancelled",
+}
+
+
+def _remote_orders(limit=100):
+    """拉 L-Port 读模型；连不上抛异常，由调用方决定怎么降级。
+
+    origin 传 all：Atelier 历史单投递时没带 origin.app，按 atelier 过滤会把它们漏掉。
+    本地只有自己的 Task_ID，全量拉回来按 job_id 合并不会串。
+    """
+    from . import lport_a2a
+
+    out = {}
+    offset = 0
+    while offset < 300:
+        data = lport_a2a.orders(origin="all", limit=limit, offset=offset, timeout=3)
+        items = (data or {}).get("items") or []
+        for item in items:
+            job_id = str((item or {}).get("job_id") or "").strip()
+            if job_id:
+                out[job_id] = item
+        total = int((data or {}).get("total") or 0)
+        if len(items) < limit or offset + limit >= total:
+            break
+        offset += limit
+    return out
+
+
+def _order_from_row(job, remote=None, reason=""):
+    task_order = dict(job.get("task_order") or {})
+    status = str(job.get("status") or "")
+    if remote:
+        mapped = _REMOTE_STATUS.get(str(remote.get("status") or "").strip().lower())
+        if mapped:
+            status = mapped
+        task_order.update(remote.get("task") or {})
+    return {
+        "job_id": job["task_id"],
+        "task_id": job["task_id"],
+        "task_ref": job.get("task_ref") or "",
+        "plan_id": job.get("plan_id"),
+        "status": status,
+        "status_reason": reason,
+        "custody": job.get("custody") or "",
+        "created_at": job.get("created_at"),
+        "updated_at": job.get("updated_at"),
+        "error": job.get("error") or "",
+        "task": task_order,
+        "task_order": task_order,
+        "artifact": job.get("artifact") or {},
+        "receipt": job.get("receipt") or {},
+        "progress": (remote or {}).get("progress") or {},
+    }
+
 
 def local_snapshot(ttl=SNAPSHOT_TTL_S):
-    """取本地任务账本，ttl 秒内复用；任务单栏与聊天卡共用一次读。"""
+    """两段拼一张单：本地待投的读账本，已移交的读 L-Port。"""
     from . import production_service
 
     now = time.monotonic()
@@ -25,35 +88,33 @@ def local_snapshot(ttl=SNAPSHOT_TTL_S):
         cached = _SNAPSHOT["data"]
         if cached is not None and now - _SNAPSHOT["at"] < ttl:
             return cached
-    # 拉一次对方未完结的单追平本地；失败或超时都不影响下面读本地。
-    try:
-        production_service.sync_active()
-    except Exception:
-        pass
-    items = []
-    for row in production_service.list_all(limit=500):
-        job = production_service.project(row)
-        task_order = job.get("task_order") or {}
-        items.append({
-            "job_id": job["task_id"],
-            "task_id": job["task_id"],
-            "task_ref": job.get("task_ref") or "",
-            "plan_id": job.get("plan_id"),
-            "status": job.get("status"),
-            "created_at": job.get("created_at"),
-            "updated_at": job.get("updated_at"),
-            "error": job.get("error") or "",
-            "task": task_order,
-            "task_order": task_order,
-            "artifact": job.get("artifact") or {},
-            "receipt": job.get("receipt") or {},
-        })
+
+    rows = production_service.list_all(limit=500)
+    pending = [r for r in rows if str(r.get("custody") or "") != "lport"]
+    handed = [r for r in rows if str(r.get("custody") or "") == "lport"]
+
+    items = [_order_from_row(production_service.project(r)) for r in pending]
+    if handed:
+        reachable = True
+        try:
+            remote_map = _remote_orders()
+        except Exception:
+            remote_map = {}
+            reachable = False
+        for row in handed:
+            job = production_service.project(row)
+            remote = remote_map.get(job["task_id"])
+            reason = ""
+            if remote is None:
+                reason = ("L-Port 暂时不可达，显示的是上次同步的状态"
+                          if not reachable else "L-Port 读模型里没有这张单")
+            items.append(_order_from_row(job, remote, reason))
+
     data = {"items": items, "total": len(items)}
     with _SNAPSHOT_LOCK:
         _SNAPSHOT["data"] = data
         _SNAPSHOT["at"] = time.monotonic()
     return data
-
 
 
 def _parse(value):
