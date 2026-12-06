@@ -209,9 +209,6 @@
       <div class="suli-card" style="padding:16px">
         <h3>后端连接</h3>
         <el-form label-width="130px" size="small">
-          <el-form-item label="接口地址">
-            <el-input :model-value="http.defaults.baseURL" readonly style="max-width:260px" />
-          </el-form-item>
           <el-form-item label="状态">
             <el-tag :type="app.health ? 'success' : 'warning'" size="small">
               {{ app.health ? '后端已接通' : '本地Mock / 未接通' }}
@@ -243,7 +240,7 @@ import { ElMessage } from 'element-plus'
 import { useSettingsStore, ACCENT_PRESETS } from '../stores/settings'
 import { useAppStore } from '../stores/app'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
-import { http, api } from '../api/client'
+import { api } from '../api/client'
 import { once } from '../utils/inflight'
 
 interface TextModelCfg {
