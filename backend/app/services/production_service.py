@@ -127,6 +127,10 @@ def init_db():
                     "ALTER TABLE production_jobs ADD COLUMN task_ref TEXT NOT NULL DEFAULT ''")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_atelier_task_ref ON production_jobs(task_ref)")
+            # 报价体系遗留状态：这两档已经不存在了，旧单统一作废，别混进七态里。
+            conn.execute(
+                "UPDATE production_jobs SET status='cancelled' "
+                "WHERE status IN ('quoted','capacity_changed')")
             conn.commit()
         finally:
             conn.close()
