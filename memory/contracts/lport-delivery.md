@@ -1,4 +1,4 @@
-# Atelier → L-Port 交付契约（A2A v1）
+# Atelier → L-Port 交付契约（A2A v1.1）
 
 > 现行契约。两端代码是执行真相，本文是共识面；发现不一致，先改代码再回写本文。
 > 适用范围：美术方案 → L-Port 制作任务单（**图片**）。视频、批量、参考图尚未接入，见 §9。
@@ -74,24 +74,59 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 
 ### 4.1 报价请求（Atelier → L-Port）
 
+两种 body 都接受，服务端归一成同一份需求：
+
+#### 4.1.1 JobRequest（1.1，推荐）
+
+Atelier 只交「资源 + 需求」，不指定任务类型、不指定模板；由 L-Port 推导。
+
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "job_id": "JOB-<16hex>",
   "plan_id": "AP-...",
   "plan_revision": "<plan.updated_at>",
-  "brief": { "ArtBrief": "见 4.2" },
-  "origin": { "app": "atelier", "project_id": "", "project_name": "", "plan_id": "", "plan_title": "" },
-  "execution_policy": {
-    "deadline_sec": 1800, "allow_wait_sec": 600, "max_cost": 0,
-    "allow_cloud": false, "quality_floor": "draft"
-  }
+  "job_request": {
+    "intent": {
+      "text": "雨夜便利店门口回头，透明伞",
+      "positive": "1girl, ...",
+      "negative": "...",
+      "aspect": "3:4",
+      "must_keep": ["透明伞", "灯箱"],
+      "must_avoid": ["第二个人"]
+    },
+    "assets": [
+      {"role": "base", "url": "http://.../b.png", "digest": "sha256:..."},
+      {"role": "ref", "url": "http://.../r.png", "borrow": ["identity"], "avoid": ["outfit"]}
+    ],
+    "constraints": {
+      "batch": 1, "max_cost": 0, "deadline_sec": 1800,
+      "quality_floor": "draft", "allow_cloud": false
+    }
+  },
+  "origin": {"app": "atelier", "project_id": "", "project_name": "", "plan_id": "", "plan_title": ""},
+  "execution_policy": {"deadline_sec": 1800, "allow_wait_sec": 600, "allow_cloud": false}
 }
 ```
 
+素材角色：
+
+| role | 含义 | L-Port 行为 |
+| --- | --- | --- |
+| `base` | 底图，要在这张图上改 | 推导 `img2img` |
+| `mask` | 蒙版 | 推导 `inpaint`，优先级最高 |
+| `ref` | 参考图（借脸 / 借衣服 / 借风格） | 推导仍是 `txt2img`，本轮只做提示词侧约束 |
+| `style` | 风格参考 | 同上 |
+
+`assets` 最多 8 条，`url` 必须 L-Port 可达；缺 `role` 时按 `ref` 处理。
+
+#### 4.1.2 Brief（1.0，兼容）
+
+旧的 `brief` 仍然接受，服务端会升级成 JobRequest：`intent_text / positive_prompt / negative_prompt / aspect` 进 `intent`，`ref_images` 进 `assets`（role 默认 `ref`）。
+
 `job_id` 由 Atelier 生成；L-Port 遇到重复 `job_id` 返回 `4090`。
 
-### 4.2 ArtBrief
+### 4.2 ArtBrief（1.0 兼容字段）
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
@@ -106,7 +141,45 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 
 ### 4.3 报价响应
 
-`quote` 关键字段：`quote_id`、`engine`、`template_id`、`workflow_name`、`route`（`local`）、`model_family`、`params_hash`、`prompt_hash`、`prompt_preview`、`width`、`height`、`seed`、`estimated_time_sec`、`estimated_cost{amount,currency,gpu_minutes,note}`、`capacity`、`policy`、`brief_hash`、`expires_at`。
+`quote` 关键字段：`schema_version`、`quote_id`、`engine`、`template_id`、`workflow_name`、`route`（`local`）、`model_family`、`params_hash`、`prompt_hash`、`prompt_preview`、`width`、`height`、`seed`、`estimated_time_sec`、`estimated_cost{amount,currency,gpu_minutes,note}`、`capacity`、`policy`、`brief_hash`、`expires_at`、`execution_plan`。
+
+`execution_plan` 是 1.1 的核心：**L-Port 打算怎么做**，确认卡展示的就是它。
+
+| 字段 | 说明 |
+| --- | --- |
+| `task_type` | `txt2img` / `img2img` / `inpaint`，由 `assets` 推导，Atelier 不传 |
+| `template_id` / `template_name` | 选中的执行模板 |
+| `model_family` | 决定画风的模型族 |
+| `width` / `height` | 实际出图尺寸（由 aspect 换算） |
+| `batch` | 实际出图张数；当前本地执行上限 1，超出会被夹住 |
+| `inputs[]` | `{role, slot, url}`：哪张素材填哪个模板参数槽 |
+| `reason_codes[]` | 选择理由，机器可读 |
+| `warnings[]` | 降级与风险提示，**必须展示给人看** |
+
+`reason_codes`：
+
+| code | 含义 |
+| --- | --- |
+| `template.scored` | 按 task_type / requires_image / 排序打分选出 |
+| `template.task_type.match` | 模板声明的任务类型与推导结果一致 |
+| `template.task_type.fallback` | 没有对应类型模板，退到 txt2img |
+| `template.explicit` | Atelier 指定了 template_id |
+| `template.only_candidate` | 只有一个候选，没有选择空间 |
+
+`warnings`：
+
+| code | 含义 | 处理建议 |
+| --- | --- | --- |
+| `assets.base.ignored` | 有底图但只能跑 txt2img，底图不会生效 | 换模板，或接受重画 |
+| `assets.mask.ignored` | 有蒙版但模板不支持 inpaint | 同上 |
+| `assets.ref.prompt_only` | 参考图只进提示词，不参与图像条件 | 说明"像不像"只能靠文字 |
+| `assets.base.slot_missing` | 模板没有图片输入槽 | 模板需要补 `image_input_slot` |
+| `assets.not_applied` | 素材已排进 `inputs`，但执行面尚未写入模板槽 | 当前只作计划展示，别当成已生效 |
+| `batch.clamped` | 请求多张，实际只出 1 张 | 拆多单，或等批量能力 |
+| `template.requires_image.missing` | 模板需要输入图，但单里没有 | 补底图 |
+| `template.only_candidate` | 唯一候选，可能是专用模板（如手部修复） | 人工确认是否对题 |
+
+**告警必须原样透出到确认卡**：不允许 L-Port 静默降级、也不允许 Atelier 吞掉 warning 直接执行。
 
 `capacity` 关键字段：`state`（`ready` / `unavailable`）、`reasons[]`、`risks[]`、`recommended_action{type,label}`、`vram_free_mb`、`queue_depth`、`gpu`。
 
@@ -212,17 +285,19 @@ Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机�
 
 按影响排序，改动时优先处理前三条：
 
-1. **`ref_images` 静默丢弃**：Atelier 会放进 brief，L-Port `_compile_params` 只读 prompt / aspect / seed / params，`task_params` 没有图片字段。角色一致性、透明立绘、改图全部走不了任务单。
-2. **无 `batch_size`**：一次一单一张，无法"出四张挑一张"。
-3. **仅本地图片模板**：`_select_template` 硬编码 `media_type == "image"`，视频任务单不存在。
-4. **无资产通道**：两仓 `uploads/` 互不可见，L-Port 拿不到 Atelier 的图；需要资产上传或共享卷。
-5. **双执行面并存**：`/api/execution/*`（旧契约：capabilities / quote / jobs / receipts）与 `/api/a2a/*` 同时存在，Atelier 只用后者。
-6. **Atelier 侧状态惰性**：`production_jobs.status` 只在查询/回调时刷新，取消后本地 `task` 字段不更新。
+1. **参考图仍不进执行**：1.1 会把 `assets` 映射成 `inputs` 计划、并把映射不上的情况变成告警，但 `execute` 组 `task_params` 时还没把图片写进模板槽。角色一致性、透明立绘、改图目前只能靠提示词近似。
+2. **批量未落地**：`constraints.batch` 会被夹到 1，并回 `batch.clamped`；多张仍要靠拆单。
+3. **模板语义标签缺失**：模板只有粗粒度的 `task_type`。目前 `img2img` 只有一个候选（"手部修复 · Anima LLLite"），给一张底图说"改成夜景"也会推它。需要补用途标签，或按 intent 做二次筛选。
+4. **视频任务单不存在**：候选模板仍写死 `media_type == "image"`。
+5. **无资产通道**：两仓 `uploads/` 互不可见，`assets[].url` 必须 L-Port 可达；共享卷或上传接口尚未提供。
+6. **双执行面并存**：`/api/execution/*`（旧契约：capabilities / quote / jobs / receipts）与 `/api/a2a/*` 同时存在，Atelier 只用后者。
+7. **Atelier 侧状态惰性**：`production_jobs.status` 只在查询/回调时刷新，取消后本地 `task` 字段不更新。
 
 ## 10. 变更流程
 
 1. 改字段 / 状态 / 事件 / 错误码：**同一次改动覆盖两端 + 本文档**，缺一视为未完成。
 2. 新增事件：L-Port `EVENT_LABELS` 与 `a2a_order_service` 的展示分支要同步，Atelier 侧确认不会当成未知事件丢弃。
 3. 新增能力字段：先加可选字段并给默认值，保证旧工单可读；不要让老 `quoted` 工单因为缺字段而 execute 失败。
-4. `schema_version` 目前固定 `1.0`；出现不兼容变更时升到 `1.1` 并在本文档标注差异。
-5. 两端 AGENTS / ARCHITECTURE 里引用本文件，不复制内容。
+5. `schema_version` 目前 `1.1`；出现不兼容变更时升到 `1.2` 并在本文档标注差异。
+6. 1.0 → 1.1 兼容策略：`quote` 同时接受 `brief` 与 `job_request`，响应一律带 `execution_plan`；审批 token 的字段不变，Atelier 不升级也能拿到执行计划，只是发不出素材。
+7. 两端 AGENTS / ARCHITECTURE 里引用本文件，不复制内容。
