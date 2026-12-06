@@ -206,7 +206,7 @@ def latest_pending(plan_id="", max_age_hours=12):
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ",
                            time.gmtime(time.time() - max_age_hours * 3600))
     where = ["j.status IN (?, ?)", "j.created_at >= ?"]
-    params = [STATUS_QUOTED, STATUS_CAPACITY_CHANGED, cutoff]
+    params = [STATUS_WAITING, STATUS_CAPACITY_CHANGED, cutoff]
     if plan_id:
         where.append("j.plan_id = ?")
         params.append(plan_id)
