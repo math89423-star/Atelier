@@ -46,11 +46,13 @@ L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | POST | `/api/a2a/tasks` | 收任务单；建单、排队、执行都由 L-Port 自己决定 |
-| GET | `/api/a2a/tasks/<Task_ID>` | 按 Task_ID 查状态 |
+| GET | `/api/a2a/tasks` | 批量取，`?active=1` 只回未完结的单；Atelier 用来追平本地账本 |
+| GET | `/api/a2a/tasks/<Task_ID>` | 按 Task_ID 查状态，带完整事件流水 |
 | POST | `/api/a2a/tasks/<Task_ID>/cancel` | 取消 |
-| POST | `/api/a2a/tasks/<Task_ID>/pause` | 暂停 |
+| POST | `/api/a2a/tasks/<Task_ID>/pause` | 暂停（仅排队中；已经跑起来的只能取消） |
 | POST | `/api/a2a/tasks/<Task_ID>/resume` | 继续 |
 | POST | `/api/a2a/tasks/<Task_ID>/retry` | 同一个 Task_ID 重跑 |
+| POST | `/api/a2a/tasks/<Task_ID>/reply` | 回答 L-Port 的提问，回完重新排队 |
 | GET | `/api/a2a/health` | 健康检查，无需 token |
 
 Atelier 对外只暴露自己的账本与任务单，不再代理 L-Port 的读模型：
@@ -67,7 +69,8 @@ Atelier 对外只暴露自己的账本与任务单，不再代理 L-Port 的读�
 | POST | `/api/v1/art/production/tasks/<task_id>/pause` | 暂停 |
 | POST | `/api/v1/art/production/tasks/<task_id>/resume` | 继续 |
 | POST | `/api/v1/art/production/tasks/<task_id>/retry` | 重试（同号重投） |
-| POST | `/api/v1/art/production/events` | L-Port 回调入口 |
+| POST | `/api/v1/art/production/tasks/<task_id>/reply` | 回答 L-Port 的提问（仅 `blocked`） |
+| POST | `/api/v1/art/production/events` | **已废弃**：L-Port 不再回调，改成上游自取 |
 | GET | `/api/v1/art/assets/<name>` | **素材直出**：L-Port 按 `Task_Sources[].url` 取图；只认 `X-A2A-Token` 与 `uploads/` 下的纯文件名 |
 
 ## 4. 报文
@@ -165,13 +168,14 @@ Atelier 对外只暴露自己的账本与任务单，不再代理 L-Port 的读�
 
 ### 4.4 接收方（L-Port）职责
 
-本节不规定 L-Port 怎么回。Atelier 不预设对方的执行模型，只约定三件事：
+Atelier 不预设对方的执行模型，只约定四件事：
 
-1. L-Port 收到 `POST /api/a2a/tasks` 后，自行决定用什么模板、要不要拆单、要不要人确认；
-2. 需要更多信息或暂时接不了，回明确的错误码，不要静默丢弃；
-3. 成图通过回调 `POST /api/v1/art/production/events` 回送，Atelier 只认 `job_id` 与产物。
+1. L-Port 收到 `POST /api/a2a/tasks` 后，自行决定用什么模板、怎么执行、要不要人确认；
+2. 接不了就回明确错误码，不静默丢弃；
+3. **资源全归 L-Port**：模板、LoRA、模型清单、某个角色能不能画，都是 L-Port 的内部事。Atelier 不维护任何资源表，也不在任务单里指定用哪个 LoRA、走哪条模板；
+4. Atelier 只说"要画谁、画成什么样"。L-Port 自己核对有没有这个能力，缺了就在任务单里提问（`blocked`），由上游把问题转给用户决策。
 
-具体接收逻辑由 L-Port 侧自己的设计决定，尚未定稿。
+角色名单这类资源映射表由 L-Port 自己维护，Atelier 一侧不存、不读、不感知。
 
 ## 4.5 任务单读模型
 
@@ -179,13 +183,14 @@ Atelier 对外只暴露自己的账本与任务单，不再代理 L-Port 的读�
 
 列表 `limit` 上限 100；`status` 支持 `all / active / executing / pending / blocked / queued / running / completed / failed / cancelled`。
 
-### 4.6 回调
+### 4.6 事件流水（不推送）
 
-```json
-{"job_id":"JOB-...","task_id":"...","status":"completed","image_url":"/outputs/...","error":"","sent_at":1765000000}
-```
+L-Port 不往回推。所有过程写在自己的任务单里（`a2a_events`），Atelier 来取时一起带回：
 
-回调只是"变了"的信号，不是状态本身：Atelier 收到后回查一次 L-Port，再下载成图、写 `production_jobs`、登记回执。回调失败不影响队列。
+- `GET /api/a2a/tasks/<Task_ID>` —— 单张，含完整流水
+- `GET /api/a2a/tasks?active=1` —— 批量取未完结的单，Atelier 列表按 2 秒 TTL 追平本地
+
+Atelier 把流水镜像进 `production_jobs.log_json`，作为任务单的流转附记，列表和详情都直接带出来。推送那套（`a2a_callback`）已废弃，代码里没有调用点。
 
 ## 5. 状态机
 
@@ -206,6 +211,7 @@ waiting ──submit──▶ submitted ──▶ queued ──▶ running ─�
 | `submitted` | 对方已收单，尚未排队 | L-Port |
 | `queued` | 进了对方队列 | L-Port |
 | `running` | 正在生成 | L-Port |
+| `blocked` | 对方在提问，等上游回答 | L-Port |
 | `paused` | 暂停中，可继续 | L-Port |
 | `completed` / `failed` / `cancelled` | 终态，不再接受操作 | L-Port / 用户取消 |
 
@@ -213,11 +219,12 @@ waiting ──submit──▶ submitted ──▶ queued ──▶ running ─�
 
 | 动作 | 路径 | 说明 |
 | --- | --- | --- |
-| 查状态 | `GET /api/a2a/tasks/<Task_ID>` | 轮询与详情页共用 |
+| 查状态 | `GET /api/a2a/tasks/<Task_ID>` | 轮询与详情页共用，含完整流水 |
 | 取消 | `POST /api/a2a/tasks/<Task_ID>/cancel` | `waiting` 单本地作废，不打远端 |
-| 暂停 | `POST /api/a2a/tasks/<Task_ID>/pause` | 仅 `queued` / `running` |
+| 暂停 | `POST /api/a2a/tasks/<Task_ID>/pause` | 仅 `queued`；已开跑只能取消 |
 | 继续 | `POST /api/a2a/tasks/<Task_ID>/resume` | 仅 `paused` |
 | 重试 | `POST /api/a2a/tasks/<Task_ID>/retry` | 同一个 Task_ID 重投，不换号 |
+| 回答 | `POST /api/a2a/tasks/<Task_ID>/reply` | 仅 `blocked`；回答进流水后重新排队 |
 
 Atelier 本地 `production_jobs.status` 是账本：终态信本地，非终态才回查 L-Port。它是缓存，不是真源；真源永远是对方那张同 ID 的单。
 
@@ -225,14 +232,16 @@ Atelier 本地 `production_jobs.status` 是账本：终态信本地，非终态�
 
 | 事件 | 触发点 | 语义 |
 | --- | --- | --- |
-| `job.quoted` | quote 成功 | 已报价 |
-| `job.approval_rejected` | Atelier 侧拒绝（仅此类型可外部追加） | 方案改动 / 容量不足，需重新确认 |
-| `job.recovery_started` | execute 时 ComfyUI 离线 | 正在拉起执行环境 |
-| `job.capacity_recovered` | 拉起成功 | 环境已恢复 |
-| `job.capacity_changed` | 容量仍不可用 | 需重新确认 |
-| `job.queued` | 建任务成功 | L-Port 已接单 |
+| `job.received` | 收单 | 任务单已收下，附执行计划 |
+| `job.question` | 能力核对不通过、执行中缺信息 | 要上游补资料或做决策，单子进 `blocked` |
+| `job.queued` | 建任务成功 | 已进队列 |
 | `job.running` | worker 领取 | 开始执行 |
+| `job.reply` | 上游回答 | 回答原文进流水 |
+| `job.requeued` | 回答 / 继续 / 重试之后 | 重新排队 |
+| `job.paused` / `job.resumed` | 暂停 / 继续 | 状态动作留痕 |
 | `job.completed` / `job.failed` / `job.cancelled` | 终态 | 结果 |
+
+事件只写不推。Atelier 取单时按时间顺序镜像成 `log`，每条压成 `{at, kind, text}`。
 
 ## 7. 错误码
 
