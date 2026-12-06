@@ -186,28 +186,37 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 
 ## 5. 状态机
 
-L-Port `a2a_jobs.status`：
+一个 `Task_ID` 一条命，两边共用同一个号。状态属于 Task_ID，不属于报价单，也不属于某次调用。
 
 ```
-quoted ──execute──▶ executing ──▶ queued ──▶ running ──▶ completed
-   │                    │                       └──────▶ failed
-   │                    └──────────────────────────────▶ failed
-   └──cancel/超时/容量变化──▶ cancelled / quoted(容量变化回退)
+waiting ──submit──▶ submitted ──▶ queued ──▶ running ──▶ completed
+   │                    │            │          │
+   │                    │            │          ├──pause──▶ paused ──resume──▶ running
+   │                    │            │          └──────────────▶ failed
+   │                    └────────────┴──────────────────────────▶ cancelled
+   └──cancel（本地作废，不问远端）
 ```
 
-展示层（`a2a_order_service._display_status`）：
-
-| raw | 展示 `status` | 标签 |
+| 状态 | 含义 | 谁改 |
 | --- | --- | --- |
-| `quoted` | `pending` | 待确认 |
-| `quoted` + `job.capacity_changed` / `job.approval_rejected` 事件 | `blocked` | 需重新确认 |
-| `queued` / `submitted` / `executing` | `queued` | 排队中 |
-| `running` | `running` | 执行中 |
-| 终态 | 原样 | 已完成 / 失败 / 已取消 |
+| `waiting` | 单已落库，还没交出去，或对方没接 | Atelier |
+| `submitted` | 对方已收单，尚未排队 | L-Port |
+| `queued` | 进了对方队列 | L-Port |
+| `running` | 正在生成 | L-Port |
+| `paused` | 暂停中，可继续 | L-Port |
+| `completed` / `failed` / `cancelled` | 终态，不再接受操作 | L-Port / 用户取消 |
 
-展示状态优先看 TaskLog 的真实状态，`a2a_jobs.status` 只是缓存；不要依赖它做实时判断。
+操作与路径，全部只认 Task_ID：
 
-Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机写回：`status()` 查询、回调、用户动作。它是账本，不是真源。
+| 动作 | 路径 | 说明 |
+| --- | --- | --- |
+| 查状态 | `GET /api/a2a/tasks/<Task_ID>` | 轮询与详情页共用 |
+| 取消 | `POST /api/a2a/tasks/<Task_ID>/cancel` | `waiting` 单本地作废，不打远端 |
+| 暂停 | `POST /api/a2a/tasks/<Task_ID>/pause` | 仅 `queued` / `running` |
+| 继续 | `POST /api/a2a/tasks/<Task_ID>/resume` | 仅 `paused` |
+| 重试 | `POST /api/a2a/tasks/<Task_ID>/retry` | 同一个 Task_ID 重投，不换号 |
+
+Atelier 本地 `production_jobs.status` 是账本：终态信本地，非终态才回查 L-Port。它是缓存，不是真源；真源永远是对方那张同 ID 的单。
 
 ## 6. 事件
 
