@@ -19,7 +19,7 @@ import uuid
 from pathlib import Path
 
 from . import lport_a2a
-from .job_request import build_job_request
+from .job_request import build_task
 from ..auth.service import internal_token
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -272,14 +272,14 @@ def quote(plan, body=None):
     if not str(plan.get("intent_text") or "").strip():
         raise ProductionError("方案缺少 intent_text，先把画面意图写清楚", 400, 4002)
     brief = _brief_from_plan(plan, body)
-    job_request = build_job_request(plan, body)
     job_id = "JOB-%s" % uuid.uuid4().hex[:16]
+    # 任务单本体只有四字段；plan_id / origin / execution_policy 是信封，不属于任务单。
+    task = build_task(plan, body, job_id)
     payload = {
-        "schema_version": "1.2",
-        "job_id": job_id,
+        "schema_version": "2.0",
+        "task": task,
         "plan_id": plan.get("id"),
         "plan_revision": str(plan.get("updated_at") or ""),
-        "job_request": job_request,
         "origin": body.get("origin") if isinstance(body.get("origin"), dict) else {},
         "execution_policy": body.get("execution_policy") or {
             "deadline_sec": 1800,
@@ -295,8 +295,9 @@ def quote(plan, body=None):
         raise ProductionError("L-Port 报价失败：%s" % exc.message, 502 if exc.http_status >= 500 else exc.http_status,
                               exc.code, exc.data)
     row = _create_job(
-        job_id=lport_job["job_id"],
-        quote_id=lport_job["quote_id"],
+        # 任务单标识就是账本主键；L-Port 那边还没接 Task_ID，回落它自己的 job_id 会导致两本账对不上。
+        job_id=task["Task_ID"],
+        quote_id=lport_job.get("quote_id") or "",
         plan_id=plan.get("id"),
         plan_revision=str(plan.get("updated_at") or ""),
         status=STATUS_QUOTED,

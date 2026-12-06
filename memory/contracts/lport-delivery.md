@@ -74,70 +74,67 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 
 ## 4. 报文
 
-### 4.1 报价请求（Atelier → L-Port）
+### 4.1 任务单（Atelier → L-Port）
 
-两种 body 都接受，服务端归一成同一份需求：
-
-#### 4.1.1 JobRequest（1.2，Atelier 侧目标形态）
-
-Atelier 只交「资源 + 需求」，**不规定资源用途**：一张设定图、一份文风说明、一条参考短片都是资源。哪张当底图、哪份当设定、能不能当风格参考，由接收方读完 `intent` 后自己判断。
-
-> 状态：Atelier 侧已按此形态产出，`backend/scripts/print_job_request.py` 可直接核对字段。
-> L-Port 当前仍只读 1.1 的 `assets`，两边**有意不接通**——任务单形态没定死之前不改 L-Port。
+任务单本体**只有四个字段**：
 
 ```json
 {
-  "schema_version": "1.2",
-  "job_id": "JOB-<16hex>",
+  "Task_ID": "JOB-0123456789abcdef",
+  "Task_Description": "雨夜便利店回眸",
+  "Task_Doc": "# 雨夜便利店回眸\n\n## 画面意图\n\n雨夜便利店门口回头，透明伞\n\n## 必须保留\n- 人物\n- 透明伞\n\n## 画幅\n\n3:4",
+  "Task_Sources": [
+    {"url": "http://.../art_prev.png", "name": "上一版成图", "mime": "image/*"},
+    {"url": "http://.../char.png", "name": "角色设定", "mime": "image/*", "note": "发型和瞳色必须保持"},
+    {"url": "http://.../style.md", "name": "文风说明", "mime": "text/*"},
+    {"url": "http://.../ref.mp4", "name": "参考运镜", "mime": "video/*"}
+  ]
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `Task_ID` | string | 任务单标识，Atelier 生成，同时是本地账本主键 |
+| `Task_Description` | string | 一句话任务描述，≤60 字 |
+| `Task_Doc` | string | markdown 详细说明，**内容不固定，由下单 agent 自由填写**；不填则按方案意图 / 约束自动生成底稿 |
+| `Task_Sources` | array | 文件类资源，最多 8 条，按地址去重，顺序即优先级 |
+
+`Task_Sources` 元素：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `url` | 是 | 可被接收方取到的地址 |
+| `name` | 否 | 人话文件名 |
+| `mime` | 否 | 声明类型；缺了靠接收方探测 |
+| `note` | 否 | 说明，如「发型不能改」 |
+
+**不写用途枚举**——没有 `role` / `as` / `mask`：哪张当底图、哪份当设定、能不能当风格参考，由接收方读完 `Task_Doc` 后自己判断。要引导就写进 `Task_Doc`，让人话起作用，别把判断冻结在发送方。
+
+资源来源（Atelier 侧顺序）：上一版成图（`plan.production.artifact`，`include_last_artifact` 默认开）→ `plan.resources`（设定图 / 文风文档 / 参考视频）→ `plan.ref_images`（历史字段）。
+
+> 状态：Atelier 侧已按此形态产出，`backend/scripts/print_job_request.py` 可直接核对四个字段。
+> L-Port 当前仍只读 1.1 的 `assets`，两边**有意不接通**——形态定死之前不动 L-Port。
+
+#### 4.1.1 传输信封
+
+任务单外面套一层信封，放传输元信息（不属于任务单本体）：
+
+```json
+{
+  "schema_version": "2.0",
+  "task": {"Task_ID": "...", "Task_Description": "...", "Task_Doc": "...", "Task_Sources": []},
   "plan_id": "AP-...",
   "plan_revision": "<plan.updated_at>",
-  "job_request": {
-    "intent": {
-      "text": "把这张改成夜景，人物别动",
-      "positive": "1girl, ...",
-      "negative": "...",
-      "aspect": "3:4",
-      "must_keep": ["透明伞", "灯箱"],
-      "must_avoid": ["第二个人"]
-    },
-    "resources": [
-      {"url": "http://.../v3.png", "name": "上一版成图", "mime": "image/*"},
-      {"url": "http://.../char.png", "name": "角色设定", "mime": "image/*", "note": "发型不能改"},
-      {"url": "http://.../style.md", "name": "文风说明", "mime": "text/*"},
-      {"url": "http://.../ref.mp4", "name": "参考运镜", "mime": "video/*"}
-    ],
-    "constraints": {
-      "batch": 1, "max_cost": 0, "deadline_sec": 1800,
-      "quality_floor": "draft", "allow_cloud": false
-    }
-  },
   "origin": {"app": "atelier", "project_id": "", "project_name": "", "plan_id": "", "plan_title": ""},
   "execution_policy": {"deadline_sec": 1800, "allow_wait_sec": 600, "allow_cloud": false}
 }
 ```
 
-资源字段（最多 8 条，按地址去重，顺序即优先级）：
+`plan_id` / `plan_revision` / `origin` 是 Atelier 的账目信息，接收方只透传不解释。
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `url` | 是 | 可被接收方取到的地址；`path` 等同 |
-| `name` | 否 | 人话文件名，确认卡上展示 |
-| `mime` | 否 | 声明类型；缺了靠接收方探测 |
-| `note` | 否 | 说明，如「发型不能改」 |
+#### 4.1.2 Assets（1.1，已废弃）
 
-**不写 `role` / `as` / `mask` 这类用途枚举**：那是把接收方的判断提前冻结在发送方。真要引导，写进 `intent.text` 或 `note`，让人话起作用。
-
-资源来源（Atelier 侧拼装顺序）：
-
-1. 上一版成图（`plan.production.artifact`），`include_last_artifact` 默认开
-2. `plan.resources`（新字段：设定图 / 文风文档 / 参考视频都放这里）
-3. `plan.ref_images`（历史字段，按同结构兼容）
-
-#### 4.1.2 Assets（1.1，旧的紧耦合形态）
-
-旧 `assets[{role, url, borrow, avoid}]` 仍保留在文档里备查，但 Atelier **已不再发送**。它的问题是发送方先分好 `base / mask / ref` 再让接收方照着执行，等于把判断锁死在一端，扩展成本 O(能力数)。1.2 就是来替掉它的。
-
-`job_id` 由 Atelier 生成；L-Port 遇到重复 `job_id` 返回 `4090`。
+旧 `assets[{role, url, borrow, avoid}]` 不再发送。它的问题是发送方先分好 `base / mask / ref` 再让接收方照着执行，把判断锁死在一端、扩展成本 O(能力数)。四字段任务单就是来替掉它的。
 
 ### 4.2 ArtBrief（1.0 兼容字段）
 
@@ -208,6 +205,8 @@ Atelier 只交「资源 + 需求」，**不规定资源用途**：一张设定�
 ```
 
 批文绑定并逐项校验：`job_id / quote_id / plan_id / plan_revision / brief_hash / engine / route`，外加 `prompt_hash`（若给）和 `max_cost ≥ 报价`。任一项不符 → `4091`。
+
+Atelier 侧的 `job_id` 就是 `Task_ID`：任务单标识与本地账本主键同一个，避免两本账对不上。
 
 执行前必做两件事：
 
@@ -302,8 +301,8 @@ Atelier 本地 `production_jobs.status` 与 L-Port 独立，只在三种时机�
 
 按影响排序，改动时优先处理前三条：
 
-1. **任务单新形态未接通**：Atelier 已按 1.2（资源 + 需求）产出，L-Port 还在读 1.1 的 `assets`。资源会被它忽略，报价退化成纯文生图。这是**有意停住**的状态：形态没定死之前不动 L-Port。
-2. **资源落地没设计**：图、文档、视频进来之后各走哪条路径（哪张进模板槽、文档要不要读正文、视频要不要抽首帧、多资源怎么共存）还没定；`create_generation_task` 目前也只收一个 `image_bytes`。
+1. **任务单新形态未接通**：Atelier 已按四字段（`Task_ID` / `Task_Description` / `Task_Doc` / `Task_Sources`）产出，L-Port 还在读 1.1 的 `assets`。资源会被它忽略，报价退化成纯文生图。这是**有意停住**的状态：形态没定死之前不动 L-Port。
+2. **接收方怎么用资源还没定**：`Task_Sources` 里的图、文档、视频进来之后各走哪条路径（哪张进模板槽、`Task_Doc` 要不要参与提示词、多资源怎么共存）属于 L-Port 侧的判断，尚未设计；`create_generation_task` 目前也只收一个 `image_bytes`。
 3. **批量未落地**：`constraints.batch` 会被夹到 1，并回 `batch.clamped`；多张仍要靠拆单。
 4. **模板语义标签缺失**：模板只有粗粒度的 `task_type`。目前 `img2img` 只有一个候选（"手部修复 · Anima LLLite"），给一张底图说"改成夜景"也会推它。需要补用途标签，或按 intent 做二次筛选。
 5. **素材目录有坏文件**：`backend/data/uploads` 里 6 个文件扩展名是图片、魔数却不是（最大的 10MB 是随机数据）。L-Port 已按魔数拒绝，但源头该在上传时校验或清理。

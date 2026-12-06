@@ -1,7 +1,7 @@
-"""打印方案的任务单形态：`python3 scripts/print_job_request.py [plan.json]`
+"""打印方案的任务单：`python3 scripts/print_job_request.py [plan.json]`
 
-不依赖 Flask、数据库、L-Port——只跑 `app.services.job_request.build_job_request`。
-不带参数时打印内置样例，用来核对「资源 + 需求」的字段结构。
+不依赖 Flask、数据库、L-Port——只跑 `app.services.job_request.build_task`。
+不带参数时打印内置样例，用来核对四个字段的结构。
 """
 import importlib.util
 import json
@@ -15,12 +15,13 @@ _spec = importlib.util.spec_from_file_location(
     "job_request", ROOT / "app" / "services" / "job_request.py")
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
-build_job_request = _mod.build_job_request
+build_task = _mod.build_task
 
 SAMPLE = {
     "id": "AP-demo",
+    "title": "雨夜便利店回眸",
     "updated_at": "2026-12-06T11:20:00+08:00",
-    "intent_text": "把这张改成夜景，人物别动，背景换成霓虹招牌",
+    "intent_text": "雨夜便利店门口回头，透明伞，背景换成霓虹招牌",
     "aspect": "3:4",
     "must_keep": ["人物", "透明伞"],
     "must_avoid": ["第二个人"],
@@ -39,8 +40,10 @@ def main():
         plan = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     else:
         plan = SAMPLE
-    print(json.dumps(build_job_request(plan), ensure_ascii=False, indent=2))
+    task = build_task(plan, {}, "JOB-0123456789abcdef")
+    print(json.dumps(task, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
     main()
+

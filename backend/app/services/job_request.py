@@ -1,14 +1,20 @@
-"""任务单本体：把方案翻译成「资源 + 需求」。
+"""任务单本体：四个字段，不多不少。
+
+    Task_ID          任务单标识
+    Task_Description 一句话任务描述
+    Task_Doc         详细说明，markdown 文本，内容不固定，由下单 agent 自由填写
+    Task_Sources     文件类资源列表
 
 纯函数：不读 DB、不发网络、不依赖 Flask，单独 import 就能打印检查。
 资源只描述本体（url / name / mime / note），**不写用途**——哪张当底图、
-哪份当设定、能不能当风格参考，是接收方读完 intent 后自己的判断。
+哪份当设定，由接收方读完 Task_Doc 后自己判断。
 """
 import os
 from urllib.parse import quote as _urlquote
 
 ASSET_BASE = os.getenv("ATELIER_ASSET_BASE", "http://suli-anime-backend:5001").rstrip("/")
-MAX_RESOURCES = 8
+MAX_SOURCES = 8
+DESCRIPTION_LIMIT = 60
 
 _KIND_MIME = {
     "image": "image/*", "video": "video/*", "audio": "audio/*",
@@ -33,15 +39,15 @@ def asset_url(raw):
     return "%s/api/v1/art/assets/%s" % (ASSET_BASE, _urlquote(name))
 
 
-def collect_resources(plan, body=None):
-    """方案里能拿出来的资源：上一版成图 + 方案挂的素材。
+def collect_sources(plan, body=None):
+    """Task_Sources：上一版成图 + 方案挂的素材。
 
     `include_last_artifact` 只决定要不要把上一版带过去，不决定它干什么用。
-    同名资源按地址去重，顺序即优先级。
+    按地址去重，顺序即优先级。
     """
     body = body or {}
     plan = plan or {}
-    resources = []
+    sources = []
     seen = set()
 
     artifact = (plan.get("production") or {}).get("artifact") or {}
@@ -49,7 +55,7 @@ def collect_resources(plan, body=None):
         url = asset_url(artifact.get("url"))
         if url:
             seen.add(url)
-            resources.append({"url": url, "name": "上一版成图", "mime": "image/*"})
+            sources.append({"url": url, "name": "上一版成图", "mime": "image/*"})
 
     for item in list(plan.get("resources") or []) + list(plan.get("ref_images") or []):
         if isinstance(item, dict):
@@ -64,51 +70,68 @@ def collect_resources(plan, body=None):
         if not url or url in seen:
             continue
         seen.add(url)
-        res = {"url": url}
+        entry = {"url": url}
         if name:
-            res["name"] = name
+            entry["name"] = name
         if mime:
-            res["mime"] = mime
+            entry["mime"] = mime
         if note:
-            res["note"] = note
-        resources.append(res)
-    return resources[:MAX_RESOURCES]
+            entry["note"] = note
+        sources.append(entry)
+    return sources[:MAX_SOURCES]
 
 
-def _batch(raw):
-    try:
-        return max(1, int(raw))
-    except (TypeError, ValueError):
-        return 1
+def compose_description(plan, body=None):
+    """Task_Description：一句话。显式给的优先，其次方案标题，最后截意图首句。"""
+    body = body or {}
+    raw = " ".join(str(body.get("task_description") or "").split())
+    if raw:
+        return raw[:DESCRIPTION_LIMIT]
+    title = " ".join(str((plan or {}).get("title") or "").split())
+    if title:
+        return title[:DESCRIPTION_LIMIT]
+    text = " ".join(str((plan or {}).get("intent_text") or "").split())
+    if not text:
+        return ""
+    head = text.split("。")[0].split("，")[0]
+    return head[:DESCRIPTION_LIMIT]
 
 
-def build_job_request(plan, body=None):
-    """方案 → 任务单（1.2 形态）：intent + resources + constraints。
+def compose_doc(plan, body=None):
+    """Task_Doc：markdown 详细说明。
 
-    意图取方案原文；body 里的显式提示词优先，方便 agent 在报价前微调。
+    下单 agent 写了就原样用；没写就用方案里的意图 / 约束拼一份底稿，
+    保证任务单永远有可读的详细说明，而不是空字段。
     """
     body = body or {}
+    raw = str(body.get("task_doc") or "").strip()
+    if raw:
+        return raw
+
     plan = plan or {}
+    lines = ["# %s" % (plan.get("title") or "任务单"), ""]
     text = str(plan.get("intent_text") or "").strip()
-    intent = {
-        "text": text,
-        "positive": str(body.get("positive_prompt") or plan.get("positive_prompt") or text).strip(),
-        "negative": str(body.get("negative_prompt") or plan.get("negative_prompt") or "").strip(),
-        "aspect": str(body.get("aspect") or plan.get("aspect") or "3:4").strip(),
-        "must_keep": [str(x).strip() for x in (plan.get("must_keep") or []) if str(x).strip()],
-        "must_avoid": [str(x).strip() for x in (plan.get("must_avoid") or []) if str(x).strip()],
+    if text:
+        lines += ["## 画面意图", "", text, ""]
+    keep = [str(x).strip() for x in (plan.get("must_keep") or []) if str(x).strip()]
+    if keep:
+        lines += ["## 必须保留", *["- %s" % x for x in keep], ""]
+    avoid = [str(x).strip() for x in (plan.get("must_avoid") or []) if str(x).strip()]
+    if avoid:
+        lines += ["## 必须避免", *["- %s" % x for x in avoid], ""]
+    aspect = str(body.get("aspect") or plan.get("aspect") or "3:4").strip()
+    lines += ["## 画幅", "", aspect, ""]
+    note = str(body.get("note") or "").strip()
+    if note:
+        lines += ["## 补充", "", note, ""]
+    return "\n".join(lines).strip()
+
+
+def build_task(plan, body=None, task_id=""):
+    """方案 → 任务单四字段。"""
+    return {
+        "Task_ID": str(task_id or ""),
+        "Task_Description": compose_description(plan, body),
+        "Task_Doc": compose_doc(plan, body),
+        "Task_Sources": collect_sources(plan, body),
     }
-    constraints_in = body.get("constraints") if isinstance(body.get("constraints"), dict) else {}
-    constraints = {
-        "batch": _batch(constraints_in.get("batch")),
-        "max_cost": constraints_in.get("max_cost", 0),
-        "deadline_sec": constraints_in.get("deadline_sec", 1800),
-        "quality_floor": str(constraints_in.get("quality_floor") or "draft"),
-        "allow_cloud": bool(constraints_in.get("allow_cloud")),
-    }
-    request = {"intent": intent, "resources": collect_resources(plan, body),
-               "constraints": constraints}
-    template_id = str(body.get("template_id") or plan.get("template_id") or "").strip()
-    if template_id:
-        request["template_id"] = template_id
-    return request
