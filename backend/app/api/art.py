@@ -1759,3 +1759,15 @@ def production_task_resume(task_id):
 def production_task_retry(task_id):
     return _task_operation(task_id, "retry")
 
+
+@bp.post("/production/tasks/<task_id>/reply")
+def production_task_reply(task_id):
+    """回答 L-Port 的提问；单子在 blocked 时才有话可回。"""
+    from ..services import production_service
+    body = request.get_json(silent=True) or {}
+    try:
+        job = production_service.reply(task_id, body.get("text"))
+    except production_service.ProductionError as exc:
+        return _production_error(exc)
+    return ok(job)
+

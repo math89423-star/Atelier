@@ -113,6 +113,20 @@ def task_retry(task_id):
     return _request("POST", _task_path(task_id, "retry"), {}, timeout=EXECUTE_TIMEOUT)
 
 
+def task_reply(task_id, text):
+    """回答对方的提问；回答内容由对方判断怎么用。"""
+    return _request("POST", _task_path(task_id, "reply"), {"text": text})
+
+
+def list_active(limit=100):
+    """一次拉回所有未完结的单，用来追平本地账本；不推送，自己来取。
+
+    列表要秒回，所以这条给短超时——连不上就当没有，不拖住整个列表。
+    """
+    safe_limit = max(1, min(int(limit or 100), 200))
+    return _request("GET", "/api/a2a/tasks?active=1&limit=%d" % safe_limit, timeout=2)
+
+
 def orders(status="", origin="atelier", project_id="", q="", limit=100, offset=0):
     """拉 L-Port 统一任务单读模型；状态/排序/计数都在 L-Port 算好。"""
     params = {

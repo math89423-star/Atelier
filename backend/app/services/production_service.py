@@ -32,12 +32,13 @@ STATUS_WAITING = "waiting"
 STATUS_SUBMITTED = "submitted"
 STATUS_QUEUED = "queued"
 STATUS_RUNNING = "running"
+STATUS_BLOCKED = "blocked"
 STATUS_PAUSED = "paused"
 STATUS_COMPLETED = "completed"
 STATUS_FAILED = "failed"
 STATUS_CANCELLED = "cancelled"
 
-# 远端状态 -> 本地状态。对方用什么词都往这七个里收。
+# 远端状态 -> 本地状态。对方用什么词都往这八个里收。
 REMOTE_STATUS = {
     "waiting": STATUS_WAITING,
     "pending": STATUS_SUBMITTED,
@@ -46,6 +47,8 @@ REMOTE_STATUS = {
     "queued": STATUS_QUEUED,
     "running": STATUS_RUNNING,
     "executing": STATUS_RUNNING,
+    "blocked": STATUS_BLOCKED,
+    "question": STATUS_BLOCKED,
     "paused": STATUS_PAUSED,
     "completed": STATUS_COMPLETED,
     "succeeded": STATUS_COMPLETED,
@@ -125,9 +128,13 @@ def init_db():
             if "task_ref" not in cols:
                 conn.execute(
                     "ALTER TABLE production_jobs ADD COLUMN task_ref TEXT NOT NULL DEFAULT ''")
+            # log_json 是任务单的流转附记，从对方流水同步来的镜像。
+            if "log_json" not in cols:
+                conn.execute(
+                    "ALTER TABLE production_jobs ADD COLUMN log_json TEXT NOT NULL DEFAULT '[]'")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_atelier_task_ref ON production_jobs(task_ref)")
-            # 报价体系遗留状态：这两档已经不存在了，旧单统一作废，别混进七态里。
+            # 报价体系遗留状态：这两档已经不存在了，旧单统一作废，别混进状态里。
             conn.execute(
                 "UPDATE production_jobs SET status='cancelled' "
                 "WHERE status IN ('quoted','capacity_changed')")
@@ -146,6 +153,11 @@ def _row_to_job(row):
             out[key.replace("_json", "")] = json.loads(out.get(key) or "{}")
         except Exception:
             out[key.replace("_json", "")] = {}
+    # 流水是数组，不能按对象兜底。
+    try:
+        out["log"] = json.loads(out.get("log_json") or "[]")
+    except Exception:
+        out["log"] = []
     return out
 
 
@@ -175,7 +187,7 @@ def _create_job(*, job_id, plan_id, plan_revision, status, feasibility,
 
 def _update_job(job_id, **fields):
     allowed = {"status", "feasibility", "task_ref", "quote_json", "capacity_json",
-               "result_json", "receipt_json", "task_json", "error"}
+               "result_json", "receipt_json", "task_json", "log_json", "error"}
     clean = {}
     for key, value in fields.items():
         if key not in allowed:
@@ -424,6 +436,31 @@ def _write_receipt(row, artifact, status="done"):
     return body.get("data") or {}
 
 
+def sync_active():
+    """把对方还没完结的单拉回来更新本地；连不上就跳过，列表不因此失败。"""
+    try:
+        data = lport_a2a.list_active(limit=100)
+    except lport_a2a.LPortA2AError:
+        return 0
+    items = (data or {}).get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return 0
+    updated = 0
+    for remote in items:
+        job_id = str((remote or {}).get("job_id") or "").strip()
+        if not job_id:
+            continue
+        row = get_job(job_id)
+        if not row or row["status"] in TERMINAL:
+            continue
+        try:
+            _apply_remote(row, remote)
+            updated += 1
+        except Exception:
+            continue
+    return updated
+
+
 def status(task_id=None, plan_id=None):
     """按 Task_ID 拉状态；没给 Task_ID 就取该方案最新一张单。"""
     row = get_job(task_id) if task_id else latest_for_plan(plan_id)
@@ -438,10 +475,48 @@ def status(task_id=None, plan_id=None):
     return _apply_remote(row, remote)
 
 
+# 对方的流水事件 -> 一句人话。没登记的事件直接用事件名，不丢。
+EVENT_TEXT = {
+    "job.received": "收到任务单",
+    "job.queued": "已进队列",
+    "job.running": "开始执行",
+    "job.completed": "执行完成",
+    "job.failed": "执行失败",
+    "job.cancelled": "已取消",
+    "job.paused": "已暂停",
+    "job.resumed": "已继续",
+    "job.requeued": "重新排队",
+    "job.question": "在等回答",
+    "job.reply": "已回答",
+}
+
+
+def _event_entry(item):
+    """把对方一条事件压成流水里的一行。"""
+    kind = str(item.get("event_type") or "").strip()
+    payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+    text = str(payload.get("text") or payload.get("error") or EVENT_TEXT.get(kind) or kind)
+    return {
+        "at": str(item.get("created_at") or ""),
+        "kind": kind,
+        "text": text[:400],
+    }
+
+
+def _merge_log(row, remote):
+    """流水以对方为准，本地只存镜像；对方没给就保留原地。"""
+    events = remote.get("events") if isinstance(remote, dict) else None
+    if not isinstance(events, list):
+        return row.get("log") or []
+    out = [_event_entry(item) for item in events if isinstance(item, dict)]
+    return out[-50:]
+
+
 def _apply_remote(row, remote):
-    """把远端状态收进本地七个状态里，顺手把成图与回执落地。"""
+    """把远端状态收进本地状态里，顺手把流水、成图与回执落地。"""
     remote_status = str(remote.get("status") or "").strip().lower()
     next_status = REMOTE_STATUS.get(remote_status) or row["status"]
+    log = _merge_log(row, remote)
     if next_status == STATUS_COMPLETED:
         task = remote.get("task") or {}
         image_url = (task.get("image_url") or (remote.get("artifact") or {}).get("url") or "")
@@ -454,11 +529,11 @@ def _apply_remote(row, remote):
         result = dict(row.get("result") or {})
         result.update({"artifact": artifact})
         updated = _update_job(row["job_id"], status=STATUS_COMPLETED,
-                              result_json=result, error="")
+                              result_json=result, log_json=log, error="")
         receipt = _write_receipt(updated, artifact, "done")
         updated = _update_job(row["job_id"], receipt_json=receipt)
         return project(updated, remote)
-    updated = _update_job(row["job_id"], status=next_status,
+    updated = _update_job(row["job_id"], status=next_status, log_json=log,
                           error=str(remote.get("error") or ""))
     return project(updated, remote)
 
@@ -483,6 +558,23 @@ def _operate(task_id, action, label):
     fallback = {"cancel": STATUS_CANCELLED, "pause": STATUS_PAUSED,
                 "resume": STATUS_RUNNING, "retry": STATUS_QUEUED}[action]
     return project(_update_job(row["job_id"], status=fallback, error=""))
+
+
+def reply(task_id, text):
+    """回答 L-Port 的提问；只有 blocked 的单子在等回答。"""
+    row = get_job(task_id)
+    if not row:
+        raise ProductionError("找不到这张任务单", 404, 4040)
+    if row["status"] != STATUS_BLOCKED:
+        raise ProductionError("这张单没有在等你回答", 409, 4090)
+    text = str(text or "").strip()
+    if not text:
+        raise ProductionError("回答不能为空", 400, 4001)
+    try:
+        remote = lport_a2a.task_reply(row["job_id"], text)
+    except lport_a2a.LPortA2AError as exc:
+        raise ProductionError("回话失败：%s" % exc.message, 502, exc.code, exc.data)
+    return _apply_remote(row, remote)
 
 
 def cancel(task_id):
@@ -544,6 +636,8 @@ def project(row, remote=None):
     out["capacity"] = {}
     out["feasibility"] = row.get("feasibility") or ""
     out["brief"] = row.get("brief") or {}
+    # 任务单的流转附记：对方流水在本地的镜像，任何状态都能看。
+    out["log"] = row.get("log") or []
     if remote:
         out["task"] = remote.get("task") or {}
         out["events"] = remote.get("events") or []

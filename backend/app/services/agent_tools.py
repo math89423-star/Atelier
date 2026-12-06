@@ -160,6 +160,16 @@ TOOLS = {
         "permission": "draft", "description": "让失败或取消的任务单用同一个 Task_ID 重跑",
         "schema": _schema({"task_id": _s("Task_ID", 64, 1)}, ("task_id",)),
     },
+    "art.production.reply": {
+        "name": "art.production.reply", "method": "POST",
+        "path": "/api/v1/art/production/tasks/{task_id}/reply",
+        "path_params": ["task_id"],
+        "permission": "draft", "description": "回答 L-Port 在任务单里的提问，让单据继续往下走",
+        "schema": _schema({
+            "task_id": _s("Task_ID", 64, 1),
+            "text": _s("回答内容", 4000, 1),
+        }, ("task_id", "text")),
+    },
     "project.list": {
         "name": "project.list", "method": "GET", "path": "/api/v1/projects",
         "permission": "read", "description": "列出项目与集号归属",

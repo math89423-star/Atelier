@@ -9,7 +9,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-ACTIVE = {"waiting", "submitted", "queued", "running", "paused"}
+ACTIVE = {"waiting", "submitted", "queued", "running", "blocked", "paused"}
 SNAPSHOT_TTL_S = 2.0
 
 _SNAPSHOT_LOCK = threading.Lock()
@@ -25,6 +25,11 @@ def local_snapshot(ttl=SNAPSHOT_TTL_S):
         cached = _SNAPSHOT["data"]
         if cached is not None and now - _SNAPSHOT["at"] < ttl:
             return cached
+    # 拉一次对方未完结的单追平本地；失败或超时都不影响下面读本地。
+    try:
+        production_service.sync_active()
+    except Exception:
+        pass
     items = []
     for row in production_service.list_all(limit=500):
         job = production_service.project(row)
@@ -88,14 +93,15 @@ def _sort_key(order):
 
 
 def counts(orders):
-    out = {key: 0 for key in ("waiting", "submitted", "queued", "running", "paused",
-                              "completed", "failed", "cancelled")}
+    out = {key: 0 for key in ("waiting", "submitted", "queued", "running", "blocked",
+                              "paused", "completed", "failed", "cancelled")}
     for order in orders:
         key = str(order.get("status") or "")
         if key in out:
             out[key] += 1
     out["all"] = len(orders)
-    out["active"] = sum(out[key] for key in ("waiting", "submitted", "queued", "running", "paused"))
+    out["active"] = sum(out[key] for key in
+                        ("waiting", "submitted", "queued", "running", "blocked", "paused"))
     out["executing"] = out["queued"] + out["running"]
     since = datetime.now(timezone.utc) - timedelta(hours=24)
     recent = 0
