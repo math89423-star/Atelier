@@ -17,19 +17,17 @@ L-Port 前端 Nginx (lport_frontend:8080) ──反代──▶ lport_backend:50
 L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 ```
 
-方向约束：方案与 craft 在 Atelier；L-Port 只管报价、排队、执行、成品。方向变更必须回 Atelier，L-Port 不自行改 prompt / 模板。
+方向约束：方案与 craft 在 Atelier；L-Port 只管接单、排队、执行、成品。方向变更必须回 Atelier，L-Port 不自行改 prompt / 模板。
 
 ## 2. 身份与鉴权
 
 | 场景 | 头 | 校验 |
 | --- | --- | --- |
 | 服务间调用 | `X-A2A-Token: $A2A_SERVICE_TOKEN` | 常量比较，两端 `.env` 必须一致 |
-| 用户授权执行 | `approval_token`（body 内） | HMAC-SHA256，`base64url(payload).base64url(sig)`，5 分钟、一次性 nonce |
 | 终态回调 | `X-A2A-Token` + `X-A2A-Signature` | 对**原始 body** 做 HMAC-SHA256 hex；`sent_at` 与当前时间差 ≤ 600s |
 | 本机任务单页 | 无（私网放行） | `/api/a2a/orders*` 与 `/art-jobs/<id>/cancel` 允许 loopback/私网直连 |
 | 素材拉取（L-Port → Atelier） | `X-A2A-Token` | 只放行 `GET`/`HEAD`；写操作仍要 `X-Atelier-Internal` 或签名回调 |
 
-- `approval_token` 只证明"用户点了确认"，不证明服务身份；两者都要。
 - 密钥只走 `.env`，两端手工保持一致，**不入库、不写进文档与会话**。
 - 生产环境缺密钥或仍是 `local-dev-service-token` / `atelier-lport-dev-secret` 时，两端都 fail-closed 拒绝启动；本地调试用 `A2A_ALLOW_DEV_DEFAULTS=1`。
 
@@ -40,7 +38,6 @@ L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 | `LPORT_API_BASE` | Atelier | L-Port 控制面地址 |
 | `LPORT_PUBLIC_BASE` | Atelier | 成图 URL 公开前缀 |
 | `A2A_HTTP_TIMEOUT_S` / `A2A_EXECUTE_TIMEOUT_S` | Atelier | 普通调用 / 执行调用超时（默认 90 / 240） |
-| `A2A_QUOTE_TTL_SEC` | L-Port | 报价过期秒数，`0` 表示不设过期 |
 | `A2A_RECOVERY_POLL_SEC` | L-Port | ComfyUI 离线拉起后的等待上限（默认 60） |
 | `ATELIER_A2A_CALLBACK_URL` | L-Port | 终态回调地址；为空则只靠 Atelier 轮询兜底 |
 
@@ -48,11 +45,10 @@ L-Port queue-worker → ComfyUI :8188 → 成图落 L-Port outputs
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| POST | `/api/a2a/art-jobs/quote` | 报价 + 容量快照，建 `quoted` 工单，**不占 GPU、不建 TaskLog** |
-| POST | `/api/a2a/art-jobs/execute` | 校验批文 → 复核容量 → 建生成任务 → `queued` |
+| POST | `/api/a2a/tasks` | 收任务单；建单、排队、执行都由 L-Port 自己决定 |
 | GET | `/api/a2a/art-jobs/<job_id>` | 单工单状态（会顺带把 TaskLog 状态同步回 a2a_jobs） |
 | POST | `/api/a2a/art-jobs/<job_id>/cancel` | 取消；running 时额外打断 ComfyUI |
-| POST | `/api/a2a/art-jobs/<job_id>/events` | Atelier 侧只能追加 `job.approval_rejected` |
+| POST | `/api/a2a/art-jobs/<job_id>/events` | Atelier 侧追加备注事件 |
 | POST | `/api/a2a/art-jobs/origins` | 回填来源快照（项目 / 方案标题），不动执行状态 |
 | GET | `/api/a2a/orders` | 任务单列表读模型，`status/origin/project_id/q/limit/offset` |
 | GET | `/api/a2a/orders/<job_id>` | 任务单详情（含 events） |
@@ -64,10 +60,9 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 | --- | --- | --- |
 | GET | `/api/v1/art/production/orders` | 代理列表 + 项目 ACL；上游走 2 秒快照 |
 | GET | `/api/v1/art/production/orders/<job_id>/image` | 同源代理成图 |
-| GET | `/api/v1/art/production/pending?plan_id=` | 聊天页确认卡；默认只认 12 小时内的报价 |
+| GET | `/api/v1/art/production/pending?plan_id=` | 聊天页任务单卡；默认只认 12 小时内的单 |
 | GET | `/api/v1/art/production/<job_id>` | 单工单状态（会回查 L-Port） |
-| POST | `/api/v1/art/plans/<plan_id>/production/quote` | 报价 |
-| POST | `/api/v1/art/plans/<plan_id>/production/approve` | **唯一签发用户批文的路由**，Agent 工具白名单不暴露 |
+| POST | `/api/v1/art/plans/<plan_id>/production/submit` | 生成任务单并交给 L-Port；接不上就停在 `waiting` |
 | POST | `/api/v1/art/plans/<plan_id>/production/cancel` | 取消 |
 | POST | `/api/v1/art/production/events` | L-Port 回调入口 |
 | GET | `/api/v1/art/assets/<name>` | **素材直出**：L-Port 按任务单里的 `assets[].url` 取图；只认 `X-A2A-Token` 与 `uploads/` 下的纯文件名 |
@@ -149,71 +144,31 @@ Atelier 对外只暴露代理层，浏览器不直连 L-Port：
 | `seed` | 否 | 模板声明了 `seed_slot` 才生效 |
 | `ref_images` | 否 | **当前 L-Port 不消费**（见 §9） |
 
-### 4.3 报价响应
+### 4.3 提交响应
 
-`quote` 关键字段：`schema_version`、`quote_id`、`engine`、`template_id`、`workflow_name`、`route`（`local`）、`model_family`、`params_hash`、`prompt_hash`、`prompt_preview`、`width`、`height`、`seed`、`estimated_time_sec`、`estimated_cost{amount,currency,gpu_minutes,note}`、`capacity`、`policy`、`brief_hash`、`expires_at`、`execution_plan`。
+`submit` 只做三件事：写单、落库、交给 L-Port。**不报价、不算容量、不签发批文**——能不能执行、什么时候执行、要不要人确认，全由 L-Port 判断。
 
-`execution_plan` 是 1.1 的核心：**L-Port 打算怎么做**，确认卡展示的就是它。
+响应里的 `job` 是任务单读模型：
 
 | 字段 | 说明 |
 | --- | --- |
-| `task_type` | `txt2img` / `img2img` / `inpaint`，由 `assets` 推导，Atelier 不传 |
-| `template_id` / `template_name` | 选中的执行模板 |
-| `model_family` | 决定画风的模型族 |
-| `width` / `height` | 实际出图尺寸（由 aspect 换算） |
-| `batch` | 实际出图张数；当前本地执行上限 1，超出会被夹住 |
-| `inputs[]` | `{role, slot, url}`：哪张素材填哪个模板参数槽 |
-| `reason_codes[]` | 选择理由，机器可读 |
-| `warnings[]` | 降级与风险提示，**必须展示给人看** |
+| `job_id` | Atelier 侧单号，等于 `task_order.Task_ID` |
+| `status` | `waiting`（已落库，没交出去或对方没接） / `submitted`（对方已收） / `queued` / `running` / `completed` / `failed` / `cancelled` |
+| `task_order` | 四字段任务单原样回显 |
+| `error` | `waiting` 时是「等待接单：<原因>」，其余为空 |
+| `artifact` | 成图，完成后才有 |
 
-`reason_codes`：
+`waiting` 是正常状态：单子已经在了，L-Port 起来或接口对上之前就停在这。**Atelier 不会因为对方没接就丢单。**
 
-| code | 含义 |
-| --- | --- |
-| `template.scored` | 按 task_type / requires_image / 排序打分选出 |
-| `template.task_type.match` | 模板声明的任务类型与推导结果一致 |
-| `template.task_type.fallback` | 没有对应类型模板，退到 txt2img |
-| `template.explicit` | Atelier 指定了 template_id |
-| `template.only_candidate` | 只有一个候选，没有选择空间 |
+### 4.4 接收方（L-Port）职责
 
-`warnings`：
+本节不规定 L-Port 怎么回。Atelier 不预设对方的执行模型，只约定三件事：
 
-| code | 含义 | 处理建议 |
-| --- | --- | --- |
-| `assets.base.ignored` | 有底图但只能跑 txt2img，底图不会生效 | 换模板，或接受重画 |
-| `assets.mask.ignored` | 有蒙版但模板不支持 inpaint | 同上 |
-| `assets.ref.prompt_only` | 参考图只进提示词，不参与图像条件 | 说明"像不像"只能靠文字 |
-| `assets.base.slot_missing` | 模板没有图片输入槽 | 模板需要补 `image_input_slot` |
-| `assets.not_applied` | 素材已排进 `inputs`，但执行面尚未写入模板槽 | 当前只作计划展示，别当成已生效 |
-| `batch.clamped` | 请求多张，实际只出 1 张 | 拆多单，或等批量能力 |
-| `template.requires_image.missing` | 模板需要输入图，但单里没有 | 补底图 |
-| `template.only_candidate` | 唯一候选，可能是专用模板（如手部修复） | 人工确认是否对题 |
+1. L-Port 收到 `POST /api/a2a/tasks` 后，自行决定用什么模板、要不要拆单、要不要人确认；
+2. 需要更多信息或暂时接不了，回明确的错误码，不要静默丢弃；
+3. 成图通过回调 `POST /api/v1/art/production/events` 回送，Atelier 只认 `job_id` 与产物。
 
-**告警必须原样透出到确认卡**：不允许 L-Port 静默降级、也不允许 Atelier 吞掉 warning 直接执行。
-
-`capacity` 关键字段：`state`（`ready` / `unavailable`）、`reasons[]`、`risks[]`、`recommended_action{type,label}`、`vram_free_mb`、`queue_depth`、`gpu`。
-
-### 4.4 执行请求（Atelier → L-Port）
-
-```json
-{
-  "job_id": "JOB-...", "quote_id": "Q-...",
-  "approval_token": "<payload_b64>.<sig_b64>",
-  "idempotency_key": "atelier:<job_id>:<nonce>",
-  "approved_by": "local-user"
-}
-```
-
-批文绑定并逐项校验：`job_id / quote_id / plan_id / plan_revision / brief_hash / engine / route`，外加 `prompt_hash`（若给）和 `max_cost ≥ 报价`。任一项不符 → `4091`。
-
-Atelier 侧的 `job_id` 就是 `Task_ID`：任务单标识与本地账本主键同一个，避免两本账对不上。
-
-执行前必做两件事：
-
-1. 重新读真实容量；不可用且**不是** `COMFYUI_OFFLINE + prepare_model` → `4093 capacity_changed`。
-2. `COMFYUI_OFFLINE` 时先拉起 ComfyUI，最多等 `A2A_RECOVERY_POLL_SEC`，期间写 `job.recovery_started` / `job.capacity_recovered`。
-
-**资源落地未接**：1.2 的 `resources` 目前只到报价这一步，L-Port 读不到也不下载（见 §9）。取图、注入模板槽、多资源如何共存，等任务单形态定死后在 L-Port 侧实现，落地规则届时补进本节。
+具体接收逻辑由 L-Port 侧自己的设计决定，尚未定稿。
 
 ## 4.5 任务单读模型
 
