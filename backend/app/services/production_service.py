@@ -309,16 +309,12 @@ def _brief_from_plan(plan, body):
     positive = str(body.get("positive_prompt") or plan.get("positive_prompt") or intent).strip()
     negative = str(body.get("negative_prompt") or plan.get("negative_prompt") or "").strip()
     aspect = str(body.get("aspect") or plan.get("aspect") or "3:4").strip()
-    template_id = str(body.get("template_id") or plan.get("template_id")
-                      or os.getenv("LPORT_DEFAULT_TEMPLATE_ID", "")).strip()
-    params = body.get("params") if isinstance(body.get("params"), dict) else {}
+    # 模板、LoRA、执行参数都不归 Atelier 管：只说画什么，不说怎么画。
     return {
         "intent_text": intent,
         "positive_prompt": positive,
         "negative_prompt": negative,
         "aspect": aspect,
-        "template_id": template_id,
-        "params": params,
         "ref_images": plan.get("ref_images") or [],
     }
 
