@@ -113,6 +113,16 @@ def compose_doc(plan, body=None):
     text = str(plan.get("intent_text") or "").strip()
     if text:
         lines += ["## 画面意图", "", text, ""]
+    # 点了名的角色单列一段：接收方靠这段对 LoRA，不靠猜。
+    chars = [item for item in (plan.get("characters") or [])
+             if isinstance(item, dict) and str(item.get("name") or "").strip()]
+    if chars:
+        lines += ["## 角色", ""]
+        for item in chars:
+            name = str(item.get("name") or "").strip()
+            ip = str(item.get("ip") or "").strip()
+            lines.append("- %s（%s）" % (name, ip) if ip else "- %s" % name)
+        lines.append("")
     keep = [str(x).strip() for x in (plan.get("must_keep") or []) if str(x).strip()]
     if keep:
         lines += ["## 必须保留", *["- %s" % x for x in keep], ""]
