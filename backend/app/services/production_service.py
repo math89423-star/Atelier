@@ -445,6 +445,11 @@ def _operate(task_id, action, label):
         raise ProductionError("找不到这张任务单", 404, 4040)
     if row["status"] in TERMINAL:
         raise ProductionError("这张单已经结束了，不能再%s" % label, 409, 4090)
+    if row["status"] == STATUS_WAITING:
+        # 单子还没交出去：取消即本地作废，暂停/继续没有对象，都不用打远端。
+        if action == "cancel":
+            return project(_update_job(task_id, status=STATUS_CANCELLED, error="用户取消"))
+        raise ProductionError("这张单还没被 L-Port 接单，不能%s" % label, 409, 4091)
     try:
         remote = getattr(lport_a2a, "task_%s" % action)(row["job_id"])
     except lport_a2a.LPortA2AError as exc:
@@ -469,7 +474,29 @@ def resume(task_id):
 
 
 def retry(task_id):
-    return _operate(task_id, "retry", "重试")
+    """重试用同一个 Task_ID 重投，不换号；对方没接就继续停在等待接单。"""
+    row = get_job(task_id)
+    if not row:
+        raise ProductionError("找不到这张任务单", 404, 4040)
+    if row["status"] not in (STATUS_WAITING, STATUS_FAILED, STATUS_CANCELLED):
+        return _operate(task_id, "retry", "重试")
+    payload = {
+        "schema_version": "2.0",
+        "task": row.get("task") or {},
+        "plan_id": row.get("plan_id"),
+        "plan_revision": row.get("plan_revision") or "",
+        "origin": {},
+    }
+    try:
+        remote = lport_a2a.submit_task(payload)
+    except lport_a2a.LPortA2AError as exc:
+        if row["status"] == STATUS_WAITING:
+            return project(_update_job(task_id, error="等待接单：%s" % exc.message))
+        raise ProductionError("重试失败：%s" % exc.message, 502, exc.code, exc.data)
+    remote_ref = str(remote.get("task_ref") or remote.get("task_id") or "")
+    if remote_ref == task_id:
+        remote_ref = ""
+    return project(_update_job(task_id, status=STATUS_SUBMITTED, task_ref=remote_ref, error=""))
 
 
 def project(row, remote=None):
