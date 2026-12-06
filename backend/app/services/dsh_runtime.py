@@ -13,6 +13,7 @@ The profile adds two small plugins:
 """
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import os
@@ -422,7 +423,12 @@ def get_runtime(*, dsh_bin, cwd, env, provider, model, reasoning_effort=None):
     ensure_plugin_links(dsh_bin, cwd)
     # 代理不进 key： bash 通过 BASH_ENV 每次 source 当前设置，切换代理复用同一
     # 个 runtime，避免两个 dsh 进程抢同一个 session.lock。
-    key = (str(dsh_bin), str(provider), str(model), str(reasoning_effort or ""))
+    # key 也不进 key 本身，但进它的哈希：设置页换 API key 后必须重建进程，
+    # 否则缓存复用的还是启动时 env 里的旧 key（403 订阅失效就是这么来的）。
+    key = (
+        str(dsh_bin), str(provider), str(model), str(reasoning_effort or ""),
+        hashlib.sha1((env.get("OPENCODE_GO_API_KEY") or "").encode()).hexdigest()[:12],
+    )
     rt = None
     with _RUNTIMES_LOCK:
         rt = _RUNTIMES.get(key)
