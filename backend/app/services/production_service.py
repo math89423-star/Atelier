@@ -251,6 +251,24 @@ def latest_pending(plan_id="", max_age_hours=12):
             conn.close()
 
 
+def list_all(limit=500):
+    """整本任务账；任务单栏只读这里，不再并列拉 L-Port 那份。"""
+    try:
+        limit = max(1, min(int(limit or 500), 1000))
+    except Exception:
+        limit = 500
+    with _LOCK:
+        conn = _connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM production_jobs ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [_row_to_job(r) for r in rows]
+        finally:
+            conn.close()
+
+
 def list_for_plan(plan_id, limit=10):
     """按 plan 列最近工单；只读缓存账本，不触发 L-Port 轮询。"""
     try:

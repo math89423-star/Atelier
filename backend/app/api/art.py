@@ -187,11 +187,14 @@ def _order_origin(p):
 
 
 def _order_media(order):
-    """成图走 Atelier 同源代理，浏览器不直接持有 L-Port 地址或服务 token。"""
-    task = order.get("task")
-    job_id = str(order.get("job_id") or "").strip()
-    if isinstance(task, dict) and task.get("image_url") and job_id:
-        task["image_url"] = "/api/v1/art/production/orders/%s/image" % job_id
+    """成图走 Atelier 同源：artifact.url 已经是 /api/images/xxx，不再代理 L-Port。"""
+    artifact = order.get("artifact") or {}
+    url = str(artifact.get("url") or "").strip()
+    if url:
+        order["image_url"] = url
+        task = order.get("task")
+        if isinstance(task, dict) and not task.get("image_url"):
+            task["image_url"] = url
     return order
 
 
@@ -1563,21 +1566,13 @@ def production_status(plan_id):
 
 @bp.get("/production/orders")
 def production_orders():
-    """A2A 任务单列表：L-Port 统一读模型 + Atelier 项目权限过滤。
+    """任务单列表：只读 Atelier 自己的账本，全按 Task_ID 一套算。"""
+    from ..services import production_orders
 
-    上游走 2 秒快照：任务单栏与聊天卡各刷一次时，L-Port 只被打一次。
-    """
-    from ..services import lport_a2a, production_orders
-    try:
-        raw = production_orders.lport_snapshot()
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 502
-
+    raw = production_orders.local_snapshot()
     items = []
     for source in raw.get("items") or []:
         order = dict(source)
-        if isinstance(order.get("task"), dict):
-            order["task"] = dict(order["task"])
         plan = _plan(str(order.get("plan_id") or ""))
         if plan is None or not _plan_visible(plan):
             continue
@@ -1606,38 +1601,34 @@ def production_orders():
 
 @bp.get("/production/orders/<job_id>/image")
 def production_order_image(job_id):
-    """同源代理 L-Port 成图；仍按 Atelier 项目 ACL 校验。"""
-    from ..services import lport_a2a
-    try:
-        order = lport_a2a.order(job_id)
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), 404
-    plan = _plan(str(order.get("plan_id") or ""))
+    """成图：本地账本里有直接同源出，没有就 404。"""
+    from flask import redirect
+    from ..services import production_service
+
+    job = production_service.get_job(job_id)
+    if not job:
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    plan = _plan(str(job.get("plan_id") or ""))
     if plan is None or not _plan_visible(plan):
         return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
-    media_url = str(((order.get("task") or {}).get("image_url")) or "").strip()
-    if not media_url:
+    artifact = (job.get("result") or {}).get("artifact") or {}
+    url = str(artifact.get("url") or "").strip()
+    if not url:
         return jsonify({"code": 4041, "msg": "该任务单还没有成图"}), 404
-    try:
-        data, content_type, _ = lport_a2a.download_artifact(media_url)
-    except lport_a2a.LPortA2AError as exc:
-        return jsonify({"code": exc.code, "msg": exc.message}), 502
-    response = Response(data, mimetype=content_type)
-    response.headers["Cache-Control"] = "private, max-age=300"
-    return response
+    return redirect(url)
 
 
 @bp.get("/production/orders/<job_id>")
 def production_order_detail(job_id):
-    from ..services import lport_a2a
-    try:
-        order = lport_a2a.order(job_id)
-    except lport_a2a.LPortA2AError as exc:
-        status = 404 if exc.http_status == 404 else 502
-        return jsonify({"code": exc.code, "msg": "读取 L-Port 任务单失败：%s" % exc.message}), status
-    plan = _plan(str(order.get("plan_id") or ""))
+    from ..services import production_service
+
+    job = production_service.get_job(job_id)
+    if not job:
+        return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    plan = _plan(str(job.get("plan_id") or ""))
     if plan is None or not _plan_visible(plan):
         return jsonify({"code": 4040, "msg": "任务单不存在"}), 404
+    order = production_service.project(job)
     origin = _order_origin(plan)
     order.update({
         "title": origin.get("plan_title") or origin.get("project_name")
