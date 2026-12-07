@@ -130,9 +130,9 @@ Atelier/                  # ~/projects/Atelier
 | `backend/restful-modular` | 1 | 加蓝图 / 资源建模 / 统一信封 / 落盘位置 |
 | `engineering/code-programming-review` | 1 | 动手前取证 / 最小 diff / 自审 / 收尾门禁 |
 | `frontend/frontend-aesthetics` | 1 | tokens / 三栏布局 / 三态 / 懒加载 / 性能 |
-| `character/*` | 6 | 主体轴（subject-identity）、人设（character-design）、非人类（creature-mecha-design）、皮肤概念（character-skin-design）、服装细化（costume-design）、款式图（garment-flat） |
+| `character/*` | 6 | 主体轴（creator-character-identity）、人设（creator-character-design）、非人类（creator-character-creature）、皮肤概念（creator-character-skin）、服装细化（creator-character-costume）、款式图（creator-character-garment） |
 | `image/*` | 13 | 项目方向、画风矩阵、机位构图、需求 brief、prompt 组装（四家引擎/二次元分支）、一致性、后期、场景道具、平面版式、透明立绘、整页漫画、视觉美学、SVG |
-| `story/*` | 4 | 故事开发（发散/大纲/细纲）、短剧四阶段（short-drama）、小说正文排版、外部 Atlas/Seedance 适配器 |
+| `story/*` | 4 | 故事开发（发散/大纲/细纲）、短剧四阶段（creator-story-short-drama）、小说正文排版、外部 Atlas/Seedance 适配器 |
 | `video/*` | 3 | 深度拉片、视频提示词（H3/PixAI 双分支） |
 
 硬规则：

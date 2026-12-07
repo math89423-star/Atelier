@@ -23,10 +23,10 @@
 | `engineering/code-programming-review` | 代码编写与自审查总纲（动手前取证 / 最小 diff / 审查维度 / 收尾门禁） |
 | `frontend/frontend-aesthetics` | 前端设计与工程总纲（tokens / 三栏布局 / 三态 / 懒加载 / 性能） |
 | `character/subject-identity` | 主体轴 canonical：主体数量/类型/年龄带/体型/性别呈现/物种 + IP 角色解析（`canonical_tag` 两段式）；所有下游 identity block 的唯一来源 |
-| `character/character-design` | STEP 1 身份层：引用 subject-identity 的主体块 → 脸/发/三锚/选型单 → `character.md` |
+| `character/character-design` | STEP 1 身份层：引用 creator-character-identity 的主体块 → 脸/发/三锚/选型单 → `character.md` |
 | `character/creature-mecha-design` | 非人类身体结构：生物/机械/人形混合的 body plan、附肢、关节、尺度、材质、运动与跨图锚点 |
 | `character/costume-design` | S1-3b 个性层服装与配饰细化、双层设计、换装素体；画前检查见 `references/aesthetic-fashion.md`；素体 clinical negative 只限换装底图 |
-| `character/character-skin-design` | 角色专属皮肤概念：皮肤命题 / 锚点守恒 / 换装联动（发型 / 配饰 / 妆容 / 姿态）/ OC 最小身份块 / 视觉焦点与配色重排 / 换角测试；部位细化仍走 `costume-design` |
+| `character/character-skin-design` | 角色专属皮肤概念：皮肤命题 / 锚点守恒 / 换装联动（发型 / 配饰 / 妆容 / 姿态）/ OC 最小身份块 / 视觉焦点与配色重排 / 换角测试；部位细化仍走 `creator-character-costume` |
 | `character/garment-flat` | flat 设定执行器：SVG 款式图 + 引线编号 + 工艺表 + 局部详图 |
 | `image/art-direction` | 项目级视觉方向：默认 anime-cel（二次元平涂）→ 3 方向 → style bible 九件 → 参考三层 → 资产/镜头清单 → 美术验收六项 |
 | `image/style-lab` | 画风矩阵与引擎倾向：默认 anime-cel（二次元平涂）；只有明确换风格才走 painterly / semi-real / ink / watercolor / pixel / 3D / vector / collage；1 主 + 最多 1 辅 |
@@ -47,23 +47,23 @@
 | `story/drama-director` | 外部 Atlas/Seedance 适配器（九宫格节拍 / Archetype / 镜头语言）；外部合规只在本适配器内，不回流 Atelier 核心 |
 | `video/deep-teardown` | 深度拉片（复刻级逐镜拆解 → 详细设计报告） |
 | `video/video-prompting` | 视频提示词唯一入口：H3 与 PixAI 双分支（`references/h3` / `references/pixai`），交付前先定引擎 |
-| `video/tsubaki-video-director` | Tsubaki Video 镜头导演：5/10/15 秒节拍、首帧策略、运动预算、多镜连续性、剪辑验收；提示词字段回 video-prompting |
+| `video/tsubaki-video-director` | Tsubaki Video 镜头导演：5/10/15 秒节拍、首帧策略、运动预算、多镜连续性、剪辑验收；提示词字段回 creator-video-prompt |
 
 来源与依据写在各自 SKILL.md 的「依据」段或同目录 `PROVENANCE.md`，本表不再重复。
 
 ## character 域精修边界（有交叉已去重）
-- `character-design`：身份层 canonical（三锚/三色/选型单/身份对标/评审清单），唯一写 `character.md`。
-- `character-skin-design`：角色专属皮肤概念层（命题/锚点守恒/换装联动/OC 最小身份块/视觉焦点与配色重排/换角测试），只出 skin brief；部位细化归 `costume-design`。
-- `costume-design`：只做个性层服装细化（部位矩阵/流派包/双层/分层L1-L5/大胆基线/素体三母版），三锚三色选型只引用不重定，服装层对标不碰脸发；画前检查读 `costume-design/references/aesthetic-fashion.md`。
-- `garment-flat`：只做代码落盘（params→generate.py→flat.svg+门禁+事故库），不发明审美。
-- 交叉点已收敛：三锚三色→character-design；皮肤命题/换角测试→character-skin-design；服装对标/部位→costume-design；几何/纹样/工艺→`costume-design/references/aesthetic-fashion.md`；落盘门禁→garment-flat；palette.html 各家只查不定义。
+- `creator-character-design`：身份层 canonical（三锚/三色/选型单/身份对标/评审清单），唯一写 `character.md`。
+- `creator-character-skin`：角色专属皮肤概念层（命题/锚点守恒/换装联动/OC 最小身份块/视觉焦点与配色重排/换角测试），只出 skin brief；部位细化归 `creator-character-costume`。
+- `creator-character-costume`：只做个性层服装细化（部位矩阵/流派包/双层/分层L1-L5/大胆基线/素体三母版），三锚三色选型只引用不重定，服装层对标不碰脸发；画前检查读 `creator-character-costume/references/aesthetic-fashion.md`。
+- `creator-character-garment`：只做代码落盘（params→generate.py→flat.svg+门禁+事故库），不发明审美。
+- 交叉点已收敛：三锚三色→creator-character-design；皮肤命题/换角测试→creator-character-skin；服装对标/部位→creator-character-costume；几何/纹样/工艺→`creator-character-costume/references/aesthetic-fashion.md`；落盘门禁→creator-character-garment；palette.html 各家只查不定义。
 
 ## image/story/video 域精修边界（同类一起修）
-- image：项目方向/Style Bible/验收→`art-direction`；画风矩阵/引擎风格倾向→`style-lab`；机位构图透视底/镜头语法/空间覆盖→`composition-camera`；8-block/tag转译/风格头/Vague ban→`illustration-prompt`（机位词表不重定；四类引擎族见 `references/models/`，二次元发散见 `references/anime-divergence.md`）；跨图角色一致→`character-consistency`；生成后编辑→`image-editing`；场景/道具/载具→`environment-prop-design`；平面版式/字体/Logo→`graphic-design`；透明立绘/立牌→`standee-cutout`；整页漫画→`full-page-manga`；通用SVG图层渲染→`svg-illustration-craft`（服饰flat归 garment-flat）。
-- Scene Bible：空间覆盖表→composition，场景身份锚点/尺度→environment-prop-design，prompt措辞（母版/派生/入场）→illustration，验收→short-drama review，建立→short-drama storyboard。
-- story：发散/大纲/细纲→`story-development`（身份发散归 subject-identity / character-design）；剧本→`short-drama` write；小说正文排版/标点/阅读稿→`novel-typesetting`；资产锁面建立→assets；分镜注入+边界→storyboard；审查验收→review；`drama-director` 只是外部 Atlas/Seedance 适配器，不承接本仓创作。
-- video/运镜：落幅是什么+动因→composition，H3 对齐行/句式/时间预算与 PixAI 参考图/分块/Voice-SFX→`video-prompting` 的对应分支；非 H3/PixAI 引擎只写通用语义，私有字段回外部适配器。
-- Tsubaki Video 镜头导演：5/10/15 秒节拍/首帧策略/连续性→`tsubaki-video-director`；提示词编译/型号分叉→`video-prompting` 的 PixAI 分支；通用景别/运镜→`composition-camera`。
+- image：项目方向/Style Bible/验收→`creator-image-art`；画风矩阵/引擎风格倾向→`creator-image-style`；机位构图透视底/镜头语法/空间覆盖→`creator-image-composition`；8-block/tag转译/风格头/Vague ban→`creator-image-prompt`（机位词表不重定；四类引擎族见 `references/models/`，二次元发散见 `references/anime-divergence.md`）；跨图角色一致→`creator-image-consistency`；生成后编辑→`creator-image-editing`；场景/道具/载具→`creator-image-environment`；平面版式/字体/Logo→`creator-image-graphic`；透明立绘/立牌→`creator-image-standee`；整页漫画→`creator-image-manga`；通用SVG图层渲染→`creator-image-svg`（服饰flat归 creator-character-garment）。
+- Scene Bible：空间覆盖表→composition，场景身份锚点/尺度→creator-image-environment，prompt措辞（母版/派生/入场）→illustration，验收→creator-story-short-drama review，建立→creator-story-short-drama storyboard。
+- story：发散/大纲/细纲→`creator-story-development`（身份发散归 creator-character-identity / creator-character-design）；剧本→`creator-story-short-drama` write；小说正文排版/标点/阅读稿→`creator-story-typesetting`；资产锁面建立→assets；分镜注入+边界→storyboard；审查验收→review；`creator-story-drama` 只是外部 Atlas/Seedance 适配器，不承接本仓创作。
+- video/运镜：落幅是什么+动因→composition，H3 对齐行/句式/时间预算与 PixAI 参考图/分块/Voice-SFX→`creator-video-prompt` 的对应分支；非 H3/PixAI 引擎只写通用语义，私有字段回外部适配器。
+- Tsubaki Video 镜头导演：5/10/15 秒节拍/首帧策略/连续性→`creator-video-tsubaki`；提示词编译/型号分叉→`creator-video-prompt` 的 PixAI 分支；通用景别/运镜→`creator-image-composition`。
 - MCP：prompt tag检索→illustration，机位例文→composition，锁死不串库。
 
 ## 工程 skill（联网补，非自编；web_search 401 改 web_fetch 直取）
