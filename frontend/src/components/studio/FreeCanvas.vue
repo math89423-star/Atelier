@@ -38,6 +38,7 @@
         <span class="fc-save" :class="saveState">{{ saveLabel }}</span>
         <span class="fc-hint">拖空白平移 · 滚轮缩放 · 从文字节点右侧圆点拖到图片节点左侧</span>
         <el-button size="small" :icon="Document" @click="addTextNode">文字</el-button>
+        <el-button size="small" :icon="Grid" @click="addPageNode">版面页</el-button>
         <el-button size="small" type="primary" :icon="Picture" @click="addImageNode">图片</el-button>
       </div>
 
@@ -84,6 +85,16 @@
                 title="拖到图片节点左侧，建立提示词关系"
                 @pointerdown.stop="startLink($event, n)"
               />
+            </template>
+
+            <template v-else-if="n.type === 'page'">
+              <div class="fc-node-head" @pointerdown.stop="startNodeDrag($event, n)">
+                <el-icon><Grid /></el-icon>
+                <span>版面页</span>
+                <span class="fc-spacer" />
+                <el-button text size="small" :icon="Delete" @click.stop="removeNode(n)" />
+              </div>
+              <CanvasPageNode :node="n" @change="onPageLayoutChange(n, $event)" />
             </template>
 
             <template v-else>
@@ -212,15 +223,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Aim, Back, Delete, Document, Picture, Plus, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
+import { Aim, Back, Delete, Document, Grid, Picture, Plus, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
 import { canvasApi } from '../../api/canvas'
 import { characterApi } from '../../api/character'
+import CanvasPageNode from './CanvasPageNode.vue'
+import { defaultLayout, type ComicLayout } from './comicLayout'
 
 defineOptions({ name: 'FreeCanvas' })
 
 type CNode = {
   id: string
-  type: 'text' | 'image'
+  type: 'text' | 'image' | 'page'
   x: number
   y: number
   w: number
@@ -238,6 +251,7 @@ type CNode = {
   saved_to?: { character_id: string; character_name?: string; kind?: string; slot?: string; asset_id?: number }
   sizeKey?: string
   params?: { width: number; height: number; steps: number; cfg: number; seed: number }
+  layout?: ComicLayout
 }
 
 type CEdge = { id: string; from: string; to: string }
@@ -417,6 +431,7 @@ async function openCanvas(id: string) {
   nodes.value = (c.nodes || []).map((n: any) => ({
     ...n,
     sizeKey: `${n.params?.width || 1024}x${n.params?.height || 1024}`,
+    layout: n.type === 'page' ? (n.layout || defaultLayout()) : undefined,
   }))
   edges.value = c.edges || []
   view.x = Number(c.viewport?.x ?? 40)
@@ -460,6 +475,27 @@ function addImageNode() {
   const p = centerWorld()
   const i = nodes.value.length % 6
   nodes.value.push(newImageNode(p.x - 180 + i * 26, p.y - 180 + i * 26))
+  scheduleSave()
+}
+
+function addPageNode() {
+  const p = centerWorld()
+  const i = nodes.value.length % 6
+  nodes.value.push({
+    id: uid('n'),
+    type: 'page',
+    x: p.x - 210 + i * 26,
+    y: p.y - 280 + i * 26,
+    w: 420,
+    h: 560,
+    status: 'idle',
+    layout: defaultLayout(),
+  })
+  scheduleSave()
+}
+
+function onPageLayoutChange(n: CNode, layout: ComicLayout) {
+  n.layout = layout
   scheduleSave()
 }
 
@@ -860,6 +896,7 @@ async function saveNow() {
         saved: !!n.saved,
         saved_to: n.saved_to,
         params: n.params,
+        layout: n.layout,
       })),
       edges: edges.value,
       viewport: { x: view.x, y: view.y, scale: view.scale },

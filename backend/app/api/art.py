@@ -108,6 +108,8 @@ _ENGINES = ("novelai", "tsubaki3", "seedream", "mango3", "anima", "gpt_image", "
 _UPLOADS = _Path(__file__).resolve().parents[2] / "data" / "uploads"
 _SCRIPT_PANEL_CAP = 2000   # 单格剧本正文上限
 _SCRIPT_MAX_PANELS = 200   # 单本剧本格数上限
+_LAYOUT_MAX_PAGES = 60     # 单本版面页数上限
+_LAYOUT_MAX_PANELS = 12    # 单页格数上限
 
 
 @bp.get("/assets/<name>")
@@ -287,7 +289,7 @@ _PAGE_OUTLINE_CAP = 12000  # 大纲快照上限（单页带整份大纲会撑爆
 
 
 def _norm_page(raw):
-    """漫画页上下文归一：集号 / 页序 / 页内格序 / 上一格方案 / 大纲快照 / 本格成图。
+    """漫画页上下文归一：集号 / 页序 / 页内格序 / 上一格方案 / 大纲快照 / 本格成图 / 版面比例。
 
     存在 plan.page 里。漫画一页由若干格组成，**一格 = 一个方案**（一次直投 = 一格出图）：
     - index：页序（第几页）
@@ -295,6 +297,7 @@ def _norm_page(raw):
     - prev_plan_id：上一格的方案（页内上一格；页内第一格则指上一页的末格）
     - outline_text：大纲快照（整页共享）
     - image：本格成图
+    - aspect：整页版面临界后的本格宽高比；layout_panel_id：版面格 id
     下一格建页时把上一格的 image 自动带进参考图，格与格的连续性就靠它。
     """
     if not isinstance(raw, dict):
@@ -302,6 +305,9 @@ def _norm_page(raw):
     eid = str(raw.get("episode_id") or "").strip()[:64]
     prev = str(raw.get("prev_plan_id") or "").strip()[:64]
     outline = str(raw.get("outline_text") or "")[:_PAGE_OUTLINE_CAP]
+    layout_panel_id = str(raw.get("layout_panel_id") or "").strip()[:64]
+    aspect = _layout_num(raw.get("aspect"), 0.0, 20.0, 0.0)
+    poly = _norm_poly(raw.get("poly"))
     try:
         idx = int(raw.get("index") or 0)
     except (TypeError, ValueError):
@@ -325,10 +331,13 @@ def _norm_page(raw):
             if not url:
                 url = "/api/images/%s" % _urlparse.quote(base)
             img = {"name": name, "path": path, "url": url}
-    if not (eid or idx or pidx or prev or outline or img):
+    if not (eid or idx or pidx or prev or outline or img or layout_panel_id or aspect):
         return None
     return {"episode_id": eid, "index": idx if idx > 0 else 0, "panel_index": pidx if pidx > 0 else 0,
-            "prev_plan_id": prev, "outline_text": outline, "image": img}
+            "prev_plan_id": prev, "outline_text": outline, "image": img,
+            "layout_panel_id": layout_panel_id,
+            "aspect": round(aspect, 4) if aspect > 0 else 0,
+            "poly": poly}
 
 
 _migrate_refs()
@@ -658,6 +667,97 @@ def list_comics():
     return ok(rows)
 
 
+@bp.get("/comic-layout")
+def get_comic_layout():
+    """读项目整页版面：{exists, layout}。未存过时 layout 为空，由前端起默认模板。"""
+    pid = str(request.args.get("project_id") or "").strip()
+    if not pid or not can_access_project(pid):
+        return jsonify({"code": 4040, "msg": "项目不存在"}), 404
+    layout = _layout_of(pid)
+    return ok({"project_id": pid, "exists": bool(layout), "layout": layout})
+
+
+@bp.put("/comic-layout")
+def save_comic_layout():
+    """存项目整页版面（自动保存也走这里）。
+
+    body: {project_id*, episode_id?, page_size{width,height}, margin, gutter,
+           frame{width,color}, reading_order, pages[{index,panels[{id,x,y,w,h}]}], locked}
+    """
+    b = request.get_json(silent=True) or {}
+    pid = str(b.get("project_id") or "").strip()
+    if not pid or not can_access_project(pid):
+        return jsonify({"code": 4040, "msg": "项目不存在"}), 404
+    layout = _norm_comic_layout(b, pid)
+    _ART_DB.setdefault("comic_layouts", {})[pid] = layout
+    _apersist()
+    return ok(layout)
+
+
+@bp.post("/comic-layout/apply")
+def apply_comic_layout():
+    """锁定后的版面 → 本集漫画剧本：补齐页/格，写入 panel_id 与 aspect。
+
+    只补不删：剧本里已有的文字/台词/备注保留，版面外的旧格也不动。
+    """
+    b = request.get_json(silent=True) or {}
+    pid = str(b.get("project_id") or "").strip()
+    if not pid or not can_access_project(pid):
+        return jsonify({"code": 4040, "msg": "项目不存在"}), 404
+    layout = _layout_of(pid)
+    if not layout:
+        return jsonify({"code": 4004, "msg": "还没有版面：先排版并保存"}), 400
+    if not layout.get("locked"):
+        return jsonify({"code": 4005, "msg": "版面未锁定：锁定后才能应用到剧本"}), 400
+    eid = str(b.get("episode_id") or layout.get("episode_id") or "").strip()
+    if not eid:
+        return jsonify({"code": 4001, "msg": "缺 episode_id：先给漫画项目建一集"}), 400
+    from .projects import project_id_for_episode_raw, get_project
+    if project_id_for_episode_raw(eid) != pid:
+        return jsonify({"code": 4040, "msg": "该集不属于这个项目"}), 404
+
+    sc = _script_of(eid) or {}
+    panels = [dict(x) for x in (sc.get("panels") or []) if isinstance(x, dict)]
+    index = {}
+    for row in panels:
+        try:
+            index[(int(row.get("page") or 0), int(row.get("panel") or 0))] = row
+        except (TypeError, ValueError):
+            continue
+    created = updated = 0
+    for page in layout.get("pages") or []:
+        pno = int(page.get("index") or 0)
+        for i, lp in enumerate(page.get("panels") or [], start=1):
+            key = (pno, i)
+            row = index.get(key)
+            if row is not None:
+                changed = (row.get("panel_id") != lp.get("id")
+                           or round(float(row.get("aspect") or 0), 4) != round(float(lp.get("aspect") or 0), 4)
+                           or (row.get("poly") or []) != (lp.get("poly") or []))
+                row["panel_id"] = lp.get("id") or ""
+                row["aspect"] = lp.get("aspect") or 0
+                row["poly"] = lp.get("poly") or []
+                if changed:
+                    updated += 1
+                continue
+            panels.append({
+                "page": pno, "panel": i, "text": "", "dialogue": "",
+                "camera": "", "note": "", "tier": _norm_tier(sc.get("tier")),
+                "panel_id": lp.get("id") or "", "aspect": lp.get("aspect") or 0,
+                "poly": lp.get("poly") or [],
+            })
+            created += 1
+    panels.sort(key=lambda x: (int(x.get("page") or 0), int(x.get("panel") or 0)))
+    pname = str((get_project(pid) or {}).get("name") or eid)
+    title = sc.get("title") or ("%s 漫画剧本" % pname)
+    _save_script(eid, title, panels, sc)
+    layout["episode_id"] = eid
+    layout["updated_at"] = _anow()
+    _apersist()
+    return ok({"episode_id": eid, "created": created, "updated": updated,
+               "panel_count": len(panels)})
+
+
 @bp.post("/plans/<plan_id>/image")
 def upload_plan_image(plan_id):
     """挂本页成图（漫画页）：传图 → 落 uploads → 写进方案的 page.image。
@@ -709,7 +809,7 @@ def delete_plan_image(plan_id):
 
 
 def _norm_script_panel(raw):
-    """一格剧本条目归一：{page, panel, text, dialogue, camera, note, tier}。"""
+    """一格剧本条目归一：{page, panel, text, dialogue, camera, note, tier, panel_id, aspect}。"""
     if not isinstance(raw, dict):
         return None
     try:
@@ -725,14 +825,19 @@ def _norm_script_panel(raw):
     camera = str(raw.get("camera") or "").strip()[:200]
     note = str(raw.get("note") or "").strip()[:2000]
     tier = _norm_tier(raw.get("tier"))
+    panel_id = str(raw.get("panel_id") or "").strip()[:64]
+    aspect = _layout_num(raw.get("aspect"), 0.0, 20.0, 0.0)
+    poly = _norm_poly(raw.get("poly"))
     if page <= 0:
         page = 1
     if panel <= 0:
         panel = 1
-    if not (text or dialogue or camera or note or tier):
+    if not (text or dialogue or camera or note or tier or panel_id):
         return None
     return {"page": page, "panel": panel, "text": text, "dialogue": dialogue,
-            "camera": camera, "note": note, "tier": tier}
+            "camera": camera, "note": note, "tier": tier,
+            "panel_id": panel_id, "aspect": round(aspect, 4) if aspect > 0 else 0,
+            "poly": poly}
 
 
 def _script_of(eid):
@@ -760,8 +865,159 @@ def _save_script(eid, title, panels, meta=None):
     return comics[eid]
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 漫画整页版面（P0）：生成前定死页尺寸 / 框线 / 隔间留白 / 每格矩形
+#
+# 坐标约定：x/y/w/h 归一化到「扣掉 margin 后的内容区」，0..1。
+# 格间留白由全局 gutter 在渲染时向每格内缩一半实现，和 lport paginate 对齐。
+# 版面锁死之后才能应用到剧本；每格的 aspect 会随剧本格进入方案，供出图取景。
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _layout_num(v, lo, hi, default, integer=False):
+    try:
+        n = int(v) if integer else float(v)
+    except (TypeError, ValueError):
+        n = default
+    return max(lo, min(hi, n))
+
+
+def _norm_poly(pts):
+    """一格的多边形顶点（归一化到内容区，0..1）；脏数据/退化多边形返回 []。"""
+    if not isinstance(pts, list):
+        return []
+    out = []
+    for p in pts[:24]:
+        if not isinstance(p, (list, tuple)) or len(p) != 2:
+            continue
+        try:
+            px = float(p[0])
+            py = float(p[1])
+        except (TypeError, ValueError):
+            continue
+        px = max(0.0, min(1.0, px))
+        py = max(0.0, min(1.0, py))
+        if out and abs(out[-1][0] - px) < 1e-4 and abs(out[-1][1] - py) < 1e-4:
+            continue
+        out.append([round(px, 4), round(py, 4)])
+    while len(out) > 1 and abs(out[0][0] - out[-1][0]) < 1e-4 and abs(out[0][1] - out[-1][1]) < 1e-4:
+        out.pop()
+    if len(out) < 3 or _poly_area(out) < 1e-4:
+        return []
+    return out
+
+
+def _poly_area(pts):
+    s = 0.0
+    n = len(pts)
+    for i in range(n):
+        a = pts[i]
+        b = pts[(i + 1) % n]
+        s += a[0] * b[1] - b[0] * a[1]
+    return abs(s) / 2
+
+
+def _poly_slanted(poly):
+    """非轴对齐矩形的格子都算斜切格（出图要按外接矩形 + 蒙版裁剪）。"""
+    if not poly or len(poly) < 3:
+        return False
+    n = len(poly)
+    if n != 4:
+        return True
+    for i in range(n):
+        a = poly[i]
+        b = poly[(i + 1) % n]
+        if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
+            return True
+    return False
+
+
+def _layout_panel(raw, cw, ch, gutter, used):
+    if not isinstance(raw, dict):
+        return None
+    pid = str(raw.get("id") or "").strip()[:48]
+    if not pid or pid in used:
+        pid = "pn-%08x" % _random.getrandbits(32)
+        while pid in used:
+            pid = "pn-%08x" % _random.getrandbits(32)
+    used.add(pid)
+    poly = _norm_poly(raw.get("poly"))
+    if poly:
+        xs = [p[0] for p in poly]
+        ys = [p[1] for p in poly]
+        x, y = min(xs), min(ys)
+        w, h = max(xs) - x, max(ys) - y
+        if w < 0.02 or h < 0.02:
+            return None
+    else:
+        x = _layout_num(raw.get("x"), 0.0, 0.999, 0.0)
+        y = _layout_num(raw.get("y"), 0.0, 0.999, 0.0)
+        w = _layout_num(raw.get("w"), 0.02, 1.0, 0.5)
+        h = _layout_num(raw.get("h"), 0.02, 1.0, 0.5)
+        w = min(w, 1.0 - x)
+        h = min(h, 1.0 - y)
+        if w < 0.02 or h < 0.02:
+            return None
+    pw = max(1.0, w * cw - gutter)
+    ph = max(1.0, h * ch - gutter)
+    panel = {"id": pid, "x": round(x, 4), "y": round(y, 4),
+             "w": round(w, 4), "h": round(h, 4),
+             "aspect": round(pw / ph, 4)}
+    if poly:
+        panel["poly"] = poly
+    return panel
+
+
+def _norm_comic_layout(raw, pid):
+    raw = raw if isinstance(raw, dict) else {}
+    ps = raw.get("page_size") if isinstance(raw.get("page_size"), dict) else {}
+    pw = _layout_num(ps.get("width"), 600, 4000, 1200, True)
+    ph = _layout_num(ps.get("height"), 600, 4000, 1700, True)
+    margin = _layout_num(raw.get("margin"), 0, 300, 40, True)
+    margin = min(margin, max(0, min(pw, ph) // 4))
+    cw = max(1, pw - 2 * margin)
+    ch = max(1, ph - 2 * margin)
+    gutter = _layout_num(raw.get("gutter"), 0, 100, 12, True)
+    gutter = min(gutter, max(0, min(cw, ch) // 4))
+    frame = raw.get("frame") if isinstance(raw.get("frame"), dict) else {}
+    fw = _layout_num(frame.get("width"), 0, 20, 4, True)
+    fcolor = str(frame.get("color") or "#111111")[:7]
+    if not _re.match(r"^#[0-9a-fA-F]{6}$", fcolor):
+        fcolor = "#111111"
+    reading = "ltr" if str(raw.get("reading_order") or "").lower() == "ltr" else "rtl"
+
+    pages = []
+    raw_pages = raw.get("pages") if isinstance(raw.get("pages"), list) else []
+    for i, page in enumerate(raw_pages[:_LAYOUT_MAX_PAGES], start=1):
+        page = page if isinstance(page, dict) else {}
+        used = set()
+        panels = []
+        for rp in (page.get("panels") or [])[:_LAYOUT_MAX_PANELS]:
+            p = _layout_panel(rp, cw, ch, gutter, used)
+            if p:
+                panels.append(p)
+        pages.append({"index": i, "panels": panels})
+    if not pages:
+        pages = [{"index": 1, "panels": []}]
+    return {
+        "project_id": pid,
+        "episode_id": str(raw.get("episode_id") or "").strip()[:64],
+        "page_size": {"width": pw, "height": ph},
+        "margin": margin,
+        "gutter": gutter,
+        "frame": {"width": fw, "color": fcolor},
+        "reading_order": reading,
+        "pages": pages,
+        "locked": bool(raw.get("locked")),
+        "updated_at": _anow(),
+    }
+
+
+def _layout_of(pid):
+    return (_ART_DB.get("comic_layouts") or {}).get(pid)
+
+
 def _panel_intent(p):
-    """一格剧本 → 方案意图文本（画面/台词/景别/内容级别，页序由直投时统一补）。"""
+    """一格剧本 → 方案意图文本（画面/台词/景别/版面画幅/内容级别，页序由直投时统一补）。"""
     bits = []
     if p.get("text"):
         bits.append("画面：%s" % p["text"])
@@ -769,6 +1025,12 @@ def _panel_intent(p):
         bits.append("台词：%s" % p["dialogue"])
     if p.get("camera"):
         bits.append("景别/运镜：%s" % p["camera"])
+    if p.get("aspect"):
+        line = "画幅：按整页版面第 %s 页第 %s 格，宽高比 %.4f（宽:高）" % \
+               (p.get("page") or 1, p.get("panel") or 1, float(p["aspect"]))
+        if _poly_slanted(p.get("poly")):
+            line += "；斜切格：按外接矩形出图后用多边形蒙版裁剪"
+        bits.append(line)
     if p.get("tier"):
         line = _tier_line(p.get("tier"))
         if line:
@@ -978,6 +1240,11 @@ def comic_script_split():
             if (old.get("status") or "draft") == "draft":
                 old["intent_text"] = _panel_intent(it)
                 old["tier"] = tier
+                page = old.get("page") if isinstance(old.get("page"), dict) else {}
+                page["aspect"] = round(float(it.get("aspect") or 0), 4) if it.get("aspect") else 0
+                page["layout_panel_id"] = str(it.get("panel_id") or "")[:64]
+                page["poly"] = it.get("poly") or []
+                old["page"] = page
                 old["updated_at"] = now
                 refreshed.append(old.get("id"))
             continue
@@ -996,6 +1263,9 @@ def comic_script_split():
                 "episode_id": eid, "index": key[0], "panel_index": key[1],
                 "prev_plan_id": prev_plan_id, "outline_text": outline[:_PAGE_OUTLINE_CAP],
                 "image": None,
+                "layout_panel_id": str(it.get("panel_id") or "")[:64],
+                "aspect": round(float(it.get("aspect") or 0), 4) if it.get("aspect") else 0,
+                "poly": it.get("poly") or [],
             },
         }
         _ART_DB.setdefault("plans", []).append(p)

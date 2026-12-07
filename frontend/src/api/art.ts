@@ -51,4 +51,10 @@ export const artPlanApi = {
   splitComicScript: (body: any) => http.post('/v1/art/comic-script/split', body).then(r => r.data),
   /** 收 L-Port 整页分镜回传（comic_page_diverge 的 panel_plan）→ 落成漫画剧本。 */
   importComicPlan: (body: any) => http.post('/v1/art/comic-plan/import', body).then(r => r.data),
+  /** 读项目整页版面（页尺寸/框线/留白/每格矩形）。 */
+  getComicLayout: (project_id: string) => http.get('/v1/art/comic-layout', { params: { project_id } }).then(r => r.data),
+  /** 存项目整页版面（自动保存/锁定都走这里）。 */
+  saveComicLayout: (body: any) => http.put('/v1/art/comic-layout', body).then(r => r.data),
+  /** 锁定后的版面 → 当前集剧本：补格 + 写入 panel_id/aspect。 */
+  applyComicLayout: (body: any) => http.post('/v1/art/comic-layout/apply', body).then(r => r.data),
 }

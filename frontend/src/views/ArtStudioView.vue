@@ -308,11 +308,12 @@
               <div class="work-head preview-head">
                 <div class="seg">
                   <button :class="['seg-btn', { active: rightTab === 'outline' }]" @click="rightTab = 'outline'">方案大纲</button>
+                  <button v-if="page === 'comic'" :class="['seg-btn', { active: rightTab === 'layout' }]" @click="rightTab = 'layout'">整页版面</button>
                   <button :class="['seg-btn', { active: rightTab === 'image' }]" @click="rightTab = 'image'">成品图</button>
                   <button :class="['seg-btn', { active: rightTab === 'prompts' }]" @click="rightTab = 'prompts'">回传提示词</button>
                 </div>
                 <span style="flex:1" />
-                <span class="work-tag">{{ rightTab === 'outline' ? '大纲' : rightTab === 'prompts' ? Object.keys(planPrompts).length + ' 家' : '0' }}</span>
+                <span class="work-tag">{{ rightTab === 'outline' ? '大纲' : rightTab === 'layout' ? '版面' : rightTab === 'prompts' ? Object.keys(planPrompts).length + ' 家' : '0' }}</span>
               </div>
               <div v-if="rightTab === 'outline'" class="outline-pane">
                 <div v-if="genBusy === 'comic'" class="gen-loading"><div class="load-dots"><span></span><span></span><span></span></div><span class="suli-muted">正在生成大纲…{{ genProgress ? ' · ' + genProgress : '' }}</span><div class="skel"><i></i><i></i><i></i><i></i></div></div>
@@ -323,6 +324,14 @@
                   <el-icon class="preview-icon"><Document /></el-icon>
                   <span class="suli-muted">暂无大纲</span>
                 </div>
+              </div>
+              <div v-else-if="rightTab === 'layout'" class="layout-pane">
+                <ComicLayoutEditor
+                  v-if="currentComicId"
+                  :project-id="currentComicId"
+                  :project-name="projectName(currentComicId)"
+                  @applied="onLayoutApplied"
+                />
               </div>
               <div v-else-if="rightTab === 'prompts'" class="outline-pane prompts-pane">
                 <div v-if="planPush && planPush.auto_status === 'failed' && !Object.keys(planPrompts).length" class="gen-loading">
@@ -412,6 +421,7 @@ import { OFFLINE } from '../utils/offline'
 import IntentEditor from '../components/studio/IntentEditor.vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import FreeCanvas from '../components/studio/FreeCanvas.vue'
+import ComicLayoutEditor from '../components/studio/ComicLayoutEditor.vue'
 
 defineOptions({ name: 'ArtStudioView' })
 
@@ -428,7 +438,7 @@ watch(() => route.query.tab, (tab) => {
   else if (t === 'canvas') page.value = 'canvas'
   else if (t === 'single') page.value = 'single'
 })
-const rightTab = ref<'outline' | 'image' | 'prompts' | 'production'>('outline')
+const rightTab = ref<'outline' | 'image' | 'prompts' | 'production' | 'layout'>('outline')
 const editingName = ref(false)
 const renameDraft = ref('')
 const renameSaving = ref(false)
@@ -604,8 +614,12 @@ function onPageChange() {
   if (page.value === 'canvas') return
   if (OFFLINE && rightTab.value === 'production') rightTab.value = 'outline'
   if (page.value === 'comic' && rightTab.value === 'production') rightTab.value = 'outline'
+  if (page.value === 'single' && rightTab.value === 'layout') rightTab.value = 'outline'
   if (page.value === 'single' && currentSingleId.value) syncSingleToAgent()
   if (page.value === 'comic' && currentComicId.value) syncComicToAgent()
+}
+function onLayoutApplied(_eid: string) {
+  // 版面已同步到剧本；下一步仍走剧本填格 / 拆格 / 直投，不在这里自动生成
 }
 const genBusy = ref<'' | 'single' | 'comic'>('')
 const genRunId = ref('')
@@ -1196,7 +1210,8 @@ watch(() => studio.remoteChange, async (rc) => {
 .edit-icon { font-size:14px; color:#c98ca3; cursor:pointer; vertical-align:-2px; margin-left:4px; }
 .edit-icon:hover { color:#ff5d9e; }
 .work-panel { background: #fff; border: 1px solid #ffe4ef; border-radius: 18px; padding: 16px; box-shadow: 0 6px 18px rgba(255,167,198,.10); box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; overflow: hidden; }
-.work-left .studio-form, .work-right .outline-pane, .work-right .preview-scroll { flex:1; min-height:0; overflow:auto; }
+.work-left .studio-form, .work-right .outline-pane, .work-right .preview-scroll, .work-right .layout-pane { flex:1; min-height:0; overflow:auto; }
+.layout-pane { display:flex; flex-direction:column; min-height:0; margin-top:8px; }
 .work-foot { flex:0 0 auto; margin-top:auto; padding-top:12px; border-top:1px solid #fff0f6; display:flex; justify-content:flex-end; background:#fff; }
 .preview-scroll { flex:1; min-height:0; overflow:auto; margin-top:12px; border-radius:14px; }
 .preview-box { min-height:100%; border:1px solid #ffd1e8; background:linear-gradient(180deg,#fff 0%,#fff8fb 100%); border-radius:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(255,167,198,.10); overflow:auto; position:relative; padding:12px; }

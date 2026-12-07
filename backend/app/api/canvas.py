@@ -19,7 +19,7 @@ STORE = "canvases.json"
 UPLOADS = Path(__file__).resolve().parents[2] / "data" / "uploads"
 MAX_NODES = 300
 MAX_TEXT = 20000
-NODE_TYPES = {"text", "image"}
+NODE_TYPES = {"text", "image", "page"}
 STATUS = {"idle", "queued", "running", "done", "error"}
 ASSET_KINDS = {
     "head_base", "head_dressed",
@@ -106,6 +106,13 @@ def _clean_node(raw):
         }
     if ntype == "text":
         node["text"] = str(raw.get("text") or "")[:MAX_TEXT]
+    elif ntype == "page":
+        # 版面页节点：内嵌一份整页版面（多边形分格），和漫画版面同一套结构。
+        from .art import _norm_comic_layout
+        layout = _norm_comic_layout(raw.get("layout"), "")
+        layout.pop("project_id", None)
+        layout.pop("updated_at", None)
+        node["layout"] = layout
     else:
         node["prompt"] = str(raw.get("prompt") or "")[:MAX_TEXT]
         node["negative"] = str(raw.get("negative") or "")[:4000]
