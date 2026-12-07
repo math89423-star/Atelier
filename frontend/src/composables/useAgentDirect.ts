@@ -25,7 +25,6 @@ export function useAgentDirect(getEpisodeId: () => string, afterShots: () => Pro
     e.target.value = ''
     if (!f) return
     if (!f.type.startsWith('image/')) return ElMessage.warning('只要图片')
-    if (f.size > 10 * 1024 * 1024) return ElMessage.warning('图片超过10MB')
     try {
       const d = await api.uploadFile(f)
       const row = (d as any)?.data || d

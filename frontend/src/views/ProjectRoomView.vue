@@ -1612,7 +1612,7 @@ async function onPickAttachment(e: Event, kind: RoomAttKind) {
   const files = Array.from(input.files || [])
   input.value = ''
   if (!files.length || agentBusy.value) return
-  const limit = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
+  const limit = kind === 'image' || kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
   uploadingAttach.value = true
   try {
     for (const f of files) {

@@ -962,8 +962,8 @@ async function onPick(e: Event, kind: 'image' | 'file' | 'video') {
   const files = Array.from(input.files || [])
   input.value = ''
   if (!files.length) return
-  // 上传上限：图片 10MB / 文件 20MB / 参考视频 300MB（与后端抽帧上限对齐）
-  const limit = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
+  // 上传上限：图片/参考视频 300MB（与后端上传/抽帧上限对齐）/ 文件 20MB
+  const limit = kind === 'image' || kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
   uploading.value = true
   try {
     for (const f of files) {

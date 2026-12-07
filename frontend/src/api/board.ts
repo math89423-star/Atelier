@@ -13,7 +13,7 @@ export const boardApi = {
   storyCast: (eid: string) => http.get(`/v1/story/cast/${eid}`).then(r => r.data),
   draftFromOutline: (eid: string, p: any = {}) => http.post(`/v1/scriptboard/draft/from-outline/${eid}`, p, { timeout: 180000 }).then(r => r.data),
   autoSplit: (eid: string, story_md: string, use_llm = false) => http.post(`/v1/scriptboard/auto-split/${eid}`, { story_md, use_llm }, { timeout: 180000 }).then(r => r.data),
-  uploadFile: (f: File) => { const fd = new FormData(); fd.append('file', f); return http.post('/v1/uploads', fd).then(r => r.data) },
+  uploadFile: (f: File) => { const fd = new FormData(); fd.append('file', f); return http.post('/v1/uploads', fd, { timeout: 180000 }).then(r => r.data) },
   mediaList: () => http.get('/v1/uploads/media').then(r => r.data),
   mediaDelete: (name: string) => http.delete(`/v1/uploads/media/${encodeURIComponent(name)}`).then(r => r.data),
   mediaBatchDelete: (names: string[]) => http.post('/v1/uploads/media/batch-delete', { names }).then(r => r.data),
