@@ -84,3 +84,6 @@ docker-compose.override.yml
 /backend/data/
 /frontend/dist-offline/
 /frontend/dist-path/
+
+# 本地私有模块（NSFW 技能/词库，不入公开仓库）
+local-modules/

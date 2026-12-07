@@ -38,6 +38,9 @@ services:
       - ./backend/app:/app/app
       # Agent 可直接修改 canonical skills；写入权限仅授予 /skills，其他源码/运行目录保持只读。
       - ./skills:/skills
+      # 本地私有模块（NSFW 技能/词库，不入公开仓库）：
+      # local-modules/skills/<domain>/<skill>/SKILL.md → /root/.dsh/skills-imported
+      - ./local-modules/skills:/root/.dsh/skills-imported:ro
       # L-Port 共享库（可选）：导演包 / 单图方案写进 suli_packages/。
       # 默认指向仓库内 .local/lport-lib（本地挂载，不入库）；接入 L-Port 时用 LPORT_LIB_PATH 覆盖。
       - ${LPORT_LIB_PATH:-./.local/lport-lib}:/lport-lib
