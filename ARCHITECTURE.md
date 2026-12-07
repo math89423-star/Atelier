@@ -265,7 +265,7 @@ bash cmd.bash test -k health   # 快版 pytest 在容器内以仓库根跑；宿
 ## 11. 已知技术债（与代码同步维护）
 
 1. **MySQL / JSON 双轨**：`DATABASE_URL` 指向 MySQL，`db.create_all()` 只建 LEGACY 表；业务仍 JSON。**已决定 A：JSON 为唯一业务真源，MySQL 不承载业务、不迁移、不新增业务表**；见 `memory/PLAN.md` P1-5。
-2. **文档引用残留**：`skills/character/creator-character-garment` 曾引用不存在的 `docs/立项文档.md`；`docs/` 引用已在本轮清理中改为 `memory/` / `ARCHITECTURE.md`，若再发现按 P0-4 处理。
+2. **文档引用残留**：`skills/creation/creation-character-garment` 曾引用不存在的 `docs/立项文档.md`；`docs/` 引用已在本轮清理中改为 `memory/` / `ARCHITECTURE.md`，若再发现按 P0-4 处理。
 3. **模型默认值三处漂移**：`.env.example`、`docker-compose.yml` 兜底、设置页 `model_settings.json`；以设置页为唯一真源，env / compose 仅兜底。
 4. **`backend/AGENTS.md` 篇幅**：原 313 行，超 300 行标准，本轮压缩到 300 内。
 5. **构建产物**：`frontend/dist-anime/` 是本地变体目录，无引用；`rooftop.png` 根目录残留、无引用。清理前先确认归属。
