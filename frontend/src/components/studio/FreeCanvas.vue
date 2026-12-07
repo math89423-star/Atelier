@@ -91,6 +91,9 @@
                 <el-icon><Picture /></el-icon>
                 <span>图片</span>
                 <span class="fc-badge" :class="n.status">{{ statusLabel(n) }}</span>
+                <span v-if="n.status === 'done'" class="fc-save-tag" :class="{ ok: n.saved }">
+                  {{ n.saved ? '已保存' : '未保存' }}
+                </span>
                 <span class="fc-spacer" />
                 <el-button text size="small" :icon="Delete" @click.stop="removeNode(n)" />
               </div>
@@ -129,6 +132,17 @@
                     @click="generate(n)"
                   >生成</el-button>
                 </div>
+                <div v-if="n.status === 'done' && n.url" class="fc-asset-row">
+                  <template v-if="n.saved">
+                    <span class="fc-saved-to" :title="savedTitle(n)">
+                      已保存到 {{ n.saved_to?.character_name || '角色' }}
+                    </span>
+                    <el-button size="small" text @click="openSaveAsset(n)">再存一份</el-button>
+                  </template>
+                  <el-button v-else size="small" plain type="primary" @click="openSaveAsset(n)">
+                    保存到资产
+                  </el-button>
+                </div>
                 <div v-if="n.error" class="fc-error">{{ n.error }}</div>
               </div>
 
@@ -152,6 +166,46 @@
 
       <input ref="fileInput" type="file" accept="image/*" class="fc-file" @change="onFilePicked" />
     </div>
+
+    <el-dialog v-model="saveOpen" title="保存到角色资产" width="420px" append-to-body>
+      <el-form label-width="82px" @submit.prevent="confirmSaveAsset">
+        <el-form-item label="角色">
+          <el-select v-model="saveForm.character_id" filterable placeholder="选择角色" style="width: 100%">
+            <el-option
+              v-for="c in characters"
+              :key="c.id"
+              :label="c.name || c.id"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+        <div v-if="!characters.length" class="fc-dialog-hint">还没有角色，先去「角色」页创建一个。</div>
+        <el-form-item label="资产类型">
+          <el-select v-model="saveForm.kind" style="width: 100%">
+            <el-option v-for="k in assetKinds" :key="k.value" :label="k.label" :value="k.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="槽位">
+          <el-select v-model="saveForm.slot" style="width: 100%">
+            <el-option v-for="s in assetSlots" :key="s.value" :label="s.label" :value="s.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="saveForm.note" maxlength="80" placeholder="可选，比如“抽卡第 3 版”" />
+        </el-form-item>
+      </el-form>
+      <div class="fc-dialog-tip">生成不会自动入库；只有点这里的“保存”才会写入角色资产。</div>
+      <template #footer>
+        <el-button size="small" @click="saveOpen = false">取消</el-button>
+        <el-button
+          size="small"
+          type="primary"
+          :loading="savingAsset"
+          :disabled="!saveForm.character_id"
+          @click="confirmSaveAsset"
+        >保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -160,6 +214,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Aim, Back, Delete, Document, Picture, Plus, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
 import { canvasApi } from '../../api/canvas'
+import { characterApi } from '../../api/character'
 
 defineOptions({ name: 'FreeCanvas' })
 
@@ -177,7 +232,10 @@ type CNode = {
   url?: string
   status?: string
   task_id?: string
+  result_task_id?: string
   error?: string
+  saved?: boolean
+  saved_to?: { character_id: string; character_name?: string; kind?: string; slot?: string; asset_id?: number }
   sizeKey?: string
   params?: { width: number; height: number; steps: number; cfg: number; seed: number }
 }
@@ -191,6 +249,20 @@ const sizeOptions = [
   { label: '9:16 768×1344', value: '768x1344' },
 ]
 
+const assetKinds = [
+  { label: '头部 · 着装', value: 'head_dressed' },
+  { label: '头部 · 基础', value: 'head_base' },
+  { label: '半身 · 着装', value: 'half_dressed' },
+  { label: '半身 · 基础', value: 'half_base' },
+  { label: '全身 · 着装', value: 'full_dressed' },
+  { label: '全身 · 基础', value: 'full_base' },
+]
+const assetSlots = [
+  { label: '正面', value: 'front' },
+  { label: '侧面', value: 'side' },
+  { label: '背面', value: 'back' },
+]
+
 const canvases = ref<any[]>([])
 const current = ref<any | null>(null)
 const nodes = ref<CNode[]>([])
@@ -202,6 +274,11 @@ const loadingList = ref(false)
 const saveState = ref<'saved' | 'saving' | 'dirty' | 'error'>('saved')
 const stageEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const saveOpen = ref(false)
+const saveNodeId = ref('')
+const savingAsset = ref(false)
+const characters = ref<any[]>([])
+const saveForm = reactive({ character_id: '', kind: 'head_dressed', slot: 'front', note: '' })
 
 let loaded = false
 let saveTimer: number | null = null
@@ -433,6 +510,60 @@ function removeNode(n: CNode) {
   scheduleSave()
 }
 
+function savedTitle(n: CNode) {
+  const kind = assetKinds.find(k => k.value === n.saved_to?.kind)?.label || n.saved_to?.kind || ''
+  const slot = assetSlots.find(s => s.value === n.saved_to?.slot)?.label || n.saved_to?.slot || ''
+  return [kind, slot].filter(Boolean).join(' · ') || '已保存到角色资产'
+}
+
+async function openSaveAsset(n: CNode) {
+  saveNodeId.value = n.id
+  saveForm.note = ''
+  try {
+    const res: any = await characterApi.listCharacters()
+    characters.value = res?.data || []
+    if (!saveForm.character_id && characters.value.length) saveForm.character_id = String(characters.value[0].id)
+    if (saveForm.character_id && !characters.value.some(c => String(c.id) === String(saveForm.character_id))) {
+      saveForm.character_id = characters.value.length ? String(characters.value[0].id) : ''
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.msg || '角色列表加载失败')
+  }
+  saveOpen.value = true
+}
+
+async function confirmSaveAsset() {
+  const n = nodeById(saveNodeId.value)
+  if (!n || !current.value) return
+  if (!saveForm.character_id) {
+    ElMessage.warning('先选一个角色')
+    return
+  }
+  savingAsset.value = true
+  try {
+    const res: any = await canvasApi.saveAsset(current.value.id, n.id, {
+      character_id: String(saveForm.character_id),
+      kind: saveForm.kind,
+      slot: saveForm.slot,
+      note: saveForm.note,
+    })
+    const d = res?.data || {}
+    n.saved = true
+    n.saved_to = d.saved_to || {
+      character_id: String(saveForm.character_id),
+      kind: saveForm.kind,
+      slot: saveForm.slot,
+    }
+    saveOpen.value = false
+    scheduleSave()
+    ElMessage.success('已保存到角色资产')
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.msg || e?.message || '保存失败')
+  } finally {
+    savingAsset.value = false
+  }
+}
+
 function applySize(n: CNode) {
   const [w, h] = String(n.sizeKey || '1024x1024').split('x').map(Number)
   n.params = { ...(n.params || { steps: 28, cfg: 6, seed: -1 }), width: w || 1024, height: h || 1024 }
@@ -588,6 +719,9 @@ async function uploadInto(n: CNode, file: File) {
     n.url = d.url
     n.asset = d.path || ''
     n.status = 'done'
+    n.saved = false
+    n.saved_to = undefined
+    n.result_task_id = ''
     scheduleSave()
   } catch (e: any) {
     n.status = 'error'
@@ -662,9 +796,18 @@ async function pollTasks() {
       const res: any = await canvasApi.task(current.value.id, n.task_id!)
       const d = res?.data || {}
       if (d.status === 'done') {
+        const taskId = n.task_id || ''
+        const assetChanged = !!d.asset && d.asset !== n.asset
         n.status = 'done'
         n.url = d.url || n.url
         n.asset = d.asset || n.asset
+        if (assetChanged) {
+          n.saved = false
+          n.saved_to = undefined
+          n.result_task_id = taskId
+        } else if (typeof d.saved === 'boolean') {
+          n.saved = d.saved
+        }
         n.task_id = ''
         n.error = ''
       } else if (d.status === 'error') {
@@ -712,7 +855,10 @@ async function saveNow() {
         url: n.url,
         status: n.status,
         task_id: n.task_id,
+        result_task_id: n.result_task_id,
         error: n.error,
+        saved: !!n.saved,
+        saved_to: n.saved_to,
         params: n.params,
       })),
       edges: edges.value,
@@ -799,6 +945,8 @@ onBeforeUnmount(() => {
 .fc-badge.queued, .fc-badge.running { background: #ecf5ff; color: #409eff; }
 .fc-badge.done { background: #ebf8f0; color: #3f9e63; }
 .fc-badge.error { background: #fef0f0; color: #f56c6c; }
+.fc-save-tag { padding: 1px 7px; border-radius: 999px; font-size: 10px; background: #fff7e6; color: #d48806; }
+.fc-save-tag.ok { background: #ebf8f0; color: #3f9e63; }
 .fc-text { flex: 1; width: 100%; min-height: 0; padding: 12px; border: 0; outline: none; resize: none; background: transparent; color: #2b3038; font-size: 13px; line-height: 1.65; font-family: inherit; user-select: text; }
 .fc-text.small { flex: none; height: 76px; padding: 8px 10px; border: 1px solid #eef0f3; border-radius: 8px; background: #fbfcfd; font-size: 12px; }
 .fc-image-wrap { position: relative; flex: 1; min-height: 0; margin: 10px 10px 0; border-radius: 9px; overflow: hidden; background: #f5f7f9; cursor: pointer; }
@@ -814,6 +962,10 @@ onBeforeUnmount(() => {
 .fc-node-body { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 12px; }
 .fc-row { display: flex; align-items: center; gap: 8px; }
 .fc-size { flex: 1; }
+.fc-asset-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.fc-saved-to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #3f9e63; }
+.fc-dialog-hint { margin: -4px 0 10px 82px; font-size: 12px; color: #d48806; }
+.fc-dialog-tip { padding: 8px 10px; border-radius: 8px; background: #f7f8fa; font-size: 12px; line-height: 1.6; color: #8a919c; }
 .fc-error { font-size: 11px; line-height: 1.5; color: #f56c6c; word-break: break-all; }
 .fc-port { position: absolute; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; border: 2px solid #fff; border-radius: 50%; background: #409eff; box-shadow: 0 0 0 1px #409eff; cursor: crosshair; }
 .fc-port.out { right: -7px; }

@@ -16,4 +16,6 @@ export const canvasApi = {
     http.post(`/v1/canvas/${id}/generate`, body, { timeout: 60000 }).then(r => r.data),
   task: (id: string, taskId: string) =>
     http.get(`/v1/canvas/${id}/task/${taskId}`).then(r => r.data),
+  saveAsset: (id: string, nodeId: string, body: any) =>
+    http.post(`/v1/canvas/${id}/nodes/${nodeId}/save-asset`, body).then(r => r.data),
 }

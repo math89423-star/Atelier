@@ -21,6 +21,12 @@ MAX_NODES = 300
 MAX_TEXT = 20000
 NODE_TYPES = {"text", "image"}
 STATUS = {"idle", "queued", "running", "done", "error"}
+ASSET_KINDS = {
+    "head_base", "head_dressed",
+    "half_base", "half_dressed",
+    "full_base", "full_dressed",
+}
+ASSET_SLOTS = {"front", "side", "back"}
 
 
 def _now():
@@ -79,10 +85,25 @@ def _clean_node(raw):
         "h": max(120.0, min(h, 900.0)),
         "status": status if status in STATUS else "idle",
         "task_id": str(raw.get("task_id") or "")[:64],
+        "result_task_id": str(raw.get("result_task_id") or "")[:64],
         "asset": str(raw.get("asset") or "")[:200],
         "url": str(raw.get("url") or "")[:400],
         "error": str(raw.get("error") or "")[:500],
+        "saved": bool(raw.get("saved")),
     }
+    saved_to = raw.get("saved_to") if isinstance(raw.get("saved_to"), dict) else {}
+    if saved_to:
+        try:
+            asset_id = int(saved_to.get("asset_id") or 0)
+        except (TypeError, ValueError):
+            asset_id = 0
+        node["saved_to"] = {
+            "character_id": str(saved_to.get("character_id") or "")[:64],
+            "character_name": str(saved_to.get("character_name") or "")[:80],
+            "kind": str(saved_to.get("kind") or "")[:40],
+            "slot": str(saved_to.get("slot") or "")[:40],
+            "asset_id": asset_id,
+        }
     if ntype == "text":
         node["text"] = str(raw.get("text") or "")[:MAX_TEXT]
     else:
@@ -283,6 +304,27 @@ def _save_image(raw, task_id):
     return name
 
 
+def _prune_candidate(db, name):
+    """删掉上一张未保存的候选图；只碰 canvas_ 前缀，且确认没有别的节点/角色资产引用。"""
+    if not name or not name.startswith("canvas_"):
+        return
+    for canvas in db["canvases"]:
+        for n in canvas.get("nodes") or []:
+            if n.get("asset") == name:
+                return
+    try:
+        from . import character as character_api
+
+        if any(a.get("path") == name for a in character_api._ASSETS.values()):
+            return
+    except Exception:
+        return
+    try:
+        (UPLOADS / name).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 @bp.get("/<cid>/task/<task_id>")
 def task_status(cid, task_id):
     db = _db()
@@ -299,12 +341,20 @@ def task_status(cid, task_id):
     state = str(row.get("status") or "").lower()
     if state in ("completed", "success", "done"):
         image_url = str(row.get("image_url") or "")
-        if not node.get("url") and image_url:
+        if image_url and node.get("result_task_id") != task_id:
+            old_asset = str(node.get("asset") or "")
+            was_saved = bool(node.get("saved"))
             try:
                 raw = lport_canvas.download(image_url)
                 name = _save_image(raw, task_id)
                 node["asset"] = name
                 node["url"] = "/api/images/%s" % name
+                node["result_task_id"] = task_id
+                # 新候选图默认未入库；用户点“保存到资产”才写角色资产。
+                node["saved"] = False
+                node.pop("saved_to", None)
+                if old_asset and old_asset != name and not was_saved:
+                    _prune_candidate(db, old_asset)
             except lport_canvas.LPortCanvasError as exc:
                 node["status"], node["error"] = "error", "成图下载失败：%s" % str(exc)[:300]
                 c["updated_at"] = _now()
@@ -312,6 +362,11 @@ def task_status(cid, task_id):
                 return jsonify(
                     {"code": 0, "data": {"status": "error", "error": node["error"]}}
                 )
+        if not node.get("url"):
+            node["status"], node["error"] = "error", "任务完成但没有成图"
+            c["updated_at"] = _now()
+            _save(db)
+            return jsonify({"code": 0, "data": {"status": "error", "error": node["error"]}})
         node["status"], node["error"] = "done", ""
         c["updated_at"] = _now()
         _save(db)
@@ -322,6 +377,7 @@ def task_status(cid, task_id):
                     "status": "done",
                     "asset": node.get("asset"),
                     "url": node.get("url"),
+                    "saved": bool(node.get("saved")),
                 },
             }
         )
@@ -341,6 +397,57 @@ def task_status(cid, task_id):
             "data": {"status": node["status"], "progress": row.get("progress") or {}},
         }
     )
+
+
+@bp.post("/<cid>/nodes/<nid>/save-asset")
+def save_node_asset(cid, nid):
+    """显式保存：用户点“保存到资产”才把当前候选图登记为角色槽位资产。"""
+    body = request.get_json(force=True, silent=True) or {}
+    db = _db()
+    c = _find(db, cid)
+    if not c:
+        return jsonify({"code": 4040, "msg": "画布不存在"}), 404
+    node = next((n for n in c.get("nodes") or [] if n.get("id") == nid), None)
+    if not node or node.get("type") != "image":
+        return jsonify({"code": 4001, "msg": "节点不存在或不是图片节点"}), 400
+    if node.get("status") != "done" or not node.get("asset") or not node.get("url"):
+        return jsonify({"code": 4002, "msg": "当前没有可保存的成图"}), 400
+    name = str(node.get("asset") or "")
+    if "/" in name or "\\" in name or not (UPLOADS / name).is_file():
+        return jsonify({"code": 4003, "msg": "成图文件不存在"}), 400
+    character_id = str(body.get("character_id") or "").strip()
+    kind = str(body.get("kind") or "head_dressed").strip()
+    slot = str(body.get("slot") or "front").strip()
+    if kind not in ASSET_KINDS:
+        return jsonify({"code": 4004, "msg": "资产类型不合法"}), 400
+    if slot not in ASSET_SLOTS:
+        return jsonify({"code": 4005, "msg": "槽位不合法"}), 400
+
+    from . import character as character_api
+
+    ch = character_api._CHARS.get(character_id)
+    if not ch:
+        return jsonify({"code": 4041, "msg": "角色不存在"}), 404
+    if not character_api._project_ok(character_api._project_of(ch)):
+        return jsonify({"code": 4030, "msg": "没有该角色的权限"}), 403
+    try:
+        row = character_api.add_asset_from_upload(character_id, kind, slot, name, body.get("note") or "")
+    except KeyError:
+        return jsonify({"code": 4041, "msg": "角色不存在"}), 404
+    except ValueError:
+        return jsonify({"code": 4006, "msg": "成图文件名不合法"}), 400
+
+    node["saved"] = True
+    node["saved_to"] = {
+        "character_id": character_id,
+        "character_name": str(ch.get("name") or "")[:80],
+        "kind": kind,
+        "slot": slot,
+        "asset_id": int(row.get("id") or 0),
+    }
+    c["updated_at"] = _now()
+    _save(db)
+    return jsonify({"code": 0, "data": {"asset": row, "saved_to": node["saved_to"]}})
 
 
 @bp.get("/health")

@@ -651,6 +651,38 @@ def upload_avatar(cid):
         _persist()
     return ok({"path": name, "url": f"/api/images/{name}"})
 
+def add_asset_from_upload(character_id, kind, slot, filename, note=""):
+    """把 data/uploads 里的画布成图复制一份并登记成角色槽位资产。
+
+    复制而不是共用文件：角色页清除资产时不会把画布节点正在显示的图一起删掉。
+    画布“保存到资产”显式调用；生成动作不会走这里。
+    """
+    from pathlib import Path
+    import shutil
+
+    cid = str(character_id or "").strip()
+    if cid not in _CHARS:
+        raise KeyError(cid)
+    name = str(filename or "").strip()
+    if not name or "/" in name or "\\" in name:
+        raise ValueError("bad filename")
+    root = Path(__file__).resolve().parents[2] / "data" / "uploads"
+    src = root / name
+    if not src.is_file():
+        raise ValueError("source missing")
+    copy_name = uuid.uuid4().hex + (Path(name).suffix[:10] or ".png")
+    shutil.copyfile(src, root / copy_name)
+    aid = _SEQ["asset"]
+    _SEQ["asset"] += 1
+    row = {"id": aid, "character_id": cid, "kind": str(kind or "head_dressed"),
+           "slot": str(slot or "front"), "path": copy_name,
+           "url": f"/api/images/{copy_name}", "note": str(note or "")[:200],
+           "created_at": _now(), "updated_at": _now()}
+    _ASSETS[aid] = row
+    _persist()
+    return row
+
+
 @bp.post("/<cid>/assets/file")
 def upload_asset_file(cid):
     from pathlib import Path
