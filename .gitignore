@@ -78,3 +78,9 @@ docker-compose.override.yml
 # 私有技能与词表缓存：仅本机保留，不入公开仓
 
 # 私有 brief 叠层：仅本机保留，不入公开仓
+
+# 本地运行数据与离线构建产物（2026-12-07 归档隔离）
+/android-offline/
+/backend/data/
+/frontend/dist-offline/
+/frontend/dist-path/
