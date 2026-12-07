@@ -9,7 +9,7 @@
 | 家族 | 入口 | 状态 | 分支 | 适用 |
 |---|---|---|---|---|
 | Tsubaki.3 | `tsubaki3.md` | 主力 | Standard / Flash（`Standard` 是项目内全量版简称，见 `tsubaki3.md §0`） | 自然语言、光影叙事、成套产出、漫画面板 |
-| NovelAI V5 | `novelai-v5.md` | 主力 | Full / Curated | tag + 短句、角色立绘、多角色、精确权重、参考图 |
+| NovelAI V5 | `novelai-v5.md` | 主力 | Full / Curated | 混合输入（tag 锚身份 + 句子写空间关系）、角色立绘、多角色、精确权重、参考图 |
 | 本地 SDXL 系 | `sdxl-local.md` | 主力 | Pony / Illustrious / Anima / 其他本地 checkpoint | 本地部署、LoRA/ControlNet、批量草稿、可控工作流 |
 | 第四类 | `fourth-family.md` | 待确认 | 待定 | 待用户确认后填写 |
 
@@ -20,6 +20,7 @@
 | 用户明确点名引擎或 checkpoint | 读对应家族文件；不跨家族硬套 |
 | 要自然语言光影、成套漫画、版面文字 | 先看 `tsubaki3.md` 的 Standard / Flash 分支 |
 | 要 tag 串、角色立绘、多角色、精确权重 | 读 `novelai-v5.md`，先分 Full / Curated；PR / IP / 成本再读 `novelai-v5-reference.md` |
+| 提示词含位置、遮挡、道具归属等空间关系 | 读 `novelai-v5.md §4.5` 的混合写法；这类关系 tag 表达不了，必须用句子 |
 | 要本地部署、LoRA、ControlNet、批量草稿 | 读 `sdxl-local.md`，先确认 checkpoint 系 |
 | 没有点名且不确定 | 按题材先选默认主力；仍不确定时只问一句引擎偏好 |
 

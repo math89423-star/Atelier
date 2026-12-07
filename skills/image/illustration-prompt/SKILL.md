@@ -50,7 +50,8 @@ description: prompt 组装 canonical，把已完成的画面语义编译成可�
 | 写风格锚 | 最前；主体次之；机位与光在中后段；重要词不埋尾巴 |
 | 留白 | 必须带位置：`negative space on the upper third for text` |
 | 要器材感（仅自然语言轨） | 用具体器材字符串：`shot on Sony A7R V, 35mm f/1.4, Fujifilm Classic Negative film simulation`；tag 轨写不出来，写了等于无效词 |
-| 写摄影/镜头/影调词 | 先分轨。自然语言轨（Tsubaki.3 / Seedream / 云端）吃 `35mm`、`f/1.8`、`backlighting`、`rim light`、影调分析；tag 轨（NovelAI / SDXL）只写 booru 有锚的等效词：`depth of field` / `blurry background` / `bokeh` / `backlighting` / `rim lighting` / `lens flare` / `light rays` / `matte` / `glossy`。禁照抄 `35mm`、`f/1.8`、`middle values`、`blown out`、`hard specular against ...`——无锚无效，堆多还会把画面推向半写实 |
+| 写摄影/镜头/影调词 | 先分轨。自然语言轨（Tsubaki.3 / Seedream / 云端）吃 `35mm`、`f/1.8`、`backlighting`、`rim light`、影调分析；tag 轨（SDXL）只写 booru 有锚的等效词：`depth of field` / `blurry background` / `bokeh` / `backlighting` / `rim lighting` / `lens flare` / `light rays` / `matte` / `glossy`；NovelAI 是混合轨，句子可用但器材词同样无锚。禁照抄 `35mm`、`f/1.8`、`middle values`、`blown out`、`hard specular against ...`——无锚无效，堆多还会把画面推向半写实 |
+| 写 NovelAI prompt | 混合型输入：命名项（角色名 / 服装 / 发型 / 瞳色）用 tag，关系项（主体在画面哪侧、留白在哪、手往哪举、道具在谁手上、谁挡住谁）必须用句子；结构细则读 `references/models/novelai-v5.md §4.5` |
 | 写 negative | 每镜现配，只点名本镜真实风险；禁通用长单 |
 | 正文已写明的风险 | 不重复进 negative（正负同词正文赢） |
 | 目标模型无 negative 栏（按对应家族文档确认） | 不写 negative，不填“有框就填” |
@@ -65,9 +66,9 @@ description: prompt 组装 canonical，把已完成的画面语义编译成可�
 
 ## 八段画面描述顺序（项目内简称 `8-block`）
 
-> 本文件是 `8-block` 的定义处：按 `subject → appearance → outfit → pose-expression → scene → camera → light-color → quality` 八段组织。各引擎家族文件只引用这个顺序，不另造第二套通用顺序；Tsubaki.3 的五槽、NovelAI 的 tag 轨、SDXL 的 checkpoint 方言都是家族内翻译。
+> 本文件是 `8-block` 的定义处：按 `subject → appearance → outfit → pose-expression → scene → camera → light-color → quality` 八段组织。各引擎家族文件只引用这个顺序，不另造第二套通用顺序；Tsubaki.3 的五槽、NovelAI 的混合轨（tag 锚命名项 + 句子写关系项）、SDXL 的 checkpoint 方言都是家族内翻译。
 
-1. `subject`：谁 + 数量（从 `subject-identity` 取 `subject_tag`；成年角色单人优先 `1girl, solo` / `1boy, solo`，男女双人 `1girl, 1boy`；其他主体按 tag；**不写 `adult` / `mature` 年龄 tag**）+ IP 两段式身份（`character_name_(series_name)` / `<角色名> from <作品英文名>`）+ 年龄感（靠外貌与设定，不用歧义词）。
+1. `subject`：谁 + 数量（从 `subject-identity` 取 `subject_tag`；成年角色单人优先 `1girl, solo` / `1boy, solo`，男女双人 `1girl, 1boy`；其他主体按 tag；**不写 `adult` / `mature` 年龄 tag**，也不写 `adult woman` / `mature female` 这类用性别名词撑身份的写法；成年身份靠外貌体型与设定承载）+ IP 两段式身份（`character_name_(series_name)` / `<角色名> from <作品英文名>`）+ 年龄感（靠外貌与设定，不用歧义词）。
 2. `appearance`：发、眼、脸、体型、固定特征（ahoge、猫耳、配饰）。
 3. `outfit`：上/下/袜/鞋 + 面料词。
 4. `pose-expression`：姿态 + 视线 + 表情，三者互相一致。

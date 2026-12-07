@@ -3,6 +3,8 @@
 >
 > `8-block` = `subject → appearance → outfit → pose-expression → scene → camera → light-color → quality`；本文件只把它映射到 V5 形态。
 >
+> 输入形态是**混合型**：tag 与自然语言句子同场生效，不是只吃逗号 tag。命名项（角色名、服装、发型、瞳色）用 tag 命中率最高；关系项（位置、遮挡、动作方向、道具在谁手上）tag 表里没有对应词，必须用句子写。结构见 §4.5。
+>
 > 唯一入口；V4/V4.5 只在用户点名时处理。参数与计费以当前 UI / 官方 FAQ 为准。
 
 ## 0 分支与参数
@@ -128,6 +130,39 @@ Char 2: girl, blonde hair, ..., sitting, holding book
 - 一旦存在 character prompt 框，竖线分隔写法会被禁用，不要混用。
 - 多张 Character Reference 会混合成一个角色，不能给不同角色分角；分角色靠 Character Prompts。
 
+## 4.5 混合写法（结构 > 单纯 tag）
+
+V4.5 / V5 是混合型输入：tag 与自然语言句子同场生效。命名项用 tag 命中率最高；关系项（主体在画面哪一侧、留白在哪、手往哪举、道具在谁手里、谁挡住谁）tag 表里没有对应词，只堆 tag 等于没说，必须用句子写。V3 及以下对长句解析弱，句写法的收益只属于 V4.5 / V5。
+
+| 写什么 | 用什么 | 例 |
+|---|---|---|
+| 角色名 / 作品 | tag | `phoebe (wuthering waves)` |
+| 发型、瞳色、服装、饰品 | tag | `blonde very long hair, purple eyes, white sun hat` |
+| 数量 | tag | `1girl, solo` / `1boy, solo`；不写 `adult` / `mature` 年龄 tag（成年身份靠外貌体型与设定承载） |
+| 景别、机位 | tag | `upper body, from below, from side` |
+| 主体在画面哪一侧、留白在哪 | 句子 | `The character stands on the right two thirds of the frame, and the left third is empty negative space.` |
+| 手在做什么、道具在谁手里 | 句子 | `She raises one arm beside her head and holds a white ankle boot by its shaft at head height.` |
+| 遮挡、穿插、谁在前谁在后 | 句子 | `Her raised forearm passes in front of the hat brim, not through it.` |
+| 视线、头倾方向 | 句子 + tag | `her head tilts toward the right edge of the frame; looking at viewer` |
+| 光、材质、风格、复杂度 | tag 为主，可补一句 | `rim light along her hair, soft backlight, high complexity` |
+
+段落结构（段落之间空行，不要挤成一段）：
+
+```text
+[1 主体与身份 tag]
+[2 一句或两句：构图 / 位置 / 动作 / 道具归属]
+[3 神态：视线、头倾、眼睑、唇]
+[4 光与质感 tag]
+[5 风格与复杂度 tag]
+Text: ...（只有图上要写字时才写，放最末）
+```
+
+- 句子写关系，tag 写名字：角色名不要塞进句子里（`a girl named Phoebe` 的命中率低于直接写 `phoebe (wuthering waves)`）。
+- 一段只写一件事：构图一段、动作一段、神态一段。句子堆成一大段会稀释每一句的权重。
+- 句子用现在时、主语明确（`She holds ...` / `The camera is ...`），不用从句套从句。
+- 句子压不住参考图：要锁构图走 img2img 低强度重绘或 Precise Reference，不靠纯文本硬对抗。
+- 留白要真的出现时，UC 不要开 Heavy——Heavy 自带 `negative space`，会把留白压掉。
+
 ## 5 权重与常用参数
 
 ### 5.1 权重与强调
@@ -136,6 +171,7 @@ Char 2: girl, blonde hair, ..., sitting, holding book
 - 数值强调 `1.5::tag::` 必须用 `::` 闭合，否则权重会漏到后面的 tag。
 - 负权重 `-1::tag::` / `-3::tag::` 用来精准移除默认服装、帽子、颜色倾向；比在 UC 写长串更干净。
 - tag 顺序：主体、角色、构图放前；风格、光色、质量词放后。越靠前影响通常越大。
+- 关系项不要用 tag 硬凑：`negative_space` / `arm_up` 单独写，等于没写位置和方向，必须补一句句子说明谁在画面哪侧、手往哪举。
 - 不要用 SD 的 `(tag:1.2)` 语法；NovelAI 不按那个语义工作。
 
 ### 5.2 Guidance / Seed / Steps
@@ -230,6 +266,8 @@ V5 原生支持 alpha transparency；常用写法 `transparent background`。这
 - [ ] 文字：`Text:` 在 base 最末尾；短文字关了 Quality Tags；长度没超 750 / 374。
 - [ ] 透明：用了 `transparent background`；没有白底 / 地面阴影；UC 没开 Heavy 压留白。
 - [ ] 参数写的是 Prompt Guidance，不是 CFG。
+- [ ] 存在位置 / 遮挡 / 道具归属要求时，已用句子写清，而不是只堆 tag。
+- [ ] 段落分层：身份 tag / 构图句 / 神态句 / 光与质感 / 风格，各成一段。
 
 ## 9 依据
 
