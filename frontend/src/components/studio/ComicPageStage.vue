@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="ps-root">
+  <div ref="rootEl" class="ps-root" @pointerdown="onRootDown">
     <div class="ps-page" :style="{ width: `${display.w}px`, height: `${display.h}px` }">
       <svg
         ref="svgEl"
@@ -188,15 +188,27 @@ function toContentNorm(pt: Pt): Pt {
   return [(pt[0] - props.margin) / content.value.w, (pt[1] - props.margin) / content.value.h]
 }
 
+function startKnife(e: PointerEvent) {
+  const pt = toPagePx(e)
+  knifeStart = pt
+  knife.value = { x1: pt[0] * scale.value, y1: pt[1] * scale.value, x2: pt[0] * scale.value, y2: pt[1] * scale.value }
+  window.addEventListener('pointermove', onKnifeMove)
+  window.addEventListener('pointerup', onKnifeUp, { once: true })
+  e.preventDefault()
+}
+
+/** 画线模式下，页面外的空白处也能起笔（线按延长线算，起点出界不影响切割）。 */
+function onRootDown(e: PointerEvent) {
+  if (props.tool !== 'knife' || props.locked) return
+  if ((e.target as Element | null)?.closest?.('.ps-svg')) return
+  startKnife(e)
+}
+
 function onPointerDown(e: PointerEvent) {
   if (props.locked) return
   const pt = toPagePx(e)
   if (props.tool === 'knife') {
-    knifeStart = pt
-    knife.value = { x1: pt[0] * scale.value, y1: pt[1] * scale.value, x2: pt[0] * scale.value, y2: pt[1] * scale.value }
-    window.addEventListener('pointermove', onKnifeMove)
-    window.addEventListener('pointerup', onKnifeUp, { once: true })
-    e.preventDefault()
+    startKnife(e)
     return
   }
   const hit = props.panels.find(p => hitTest(p, pt))
