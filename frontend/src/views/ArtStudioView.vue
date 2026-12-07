@@ -376,6 +376,10 @@
           </div>
         </div>
       </el-tab-pane>
+      <el-tab-pane name="canvas">
+        <template #label><span class="tab-label"><el-icon><Grid /></el-icon>画布</span></template>
+        <FreeCanvas />
+      </el-tab-pane>
     </el-tabs>
 
     <el-dialog v-model="newOpen" title="新建项目" width="420px">
@@ -396,7 +400,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus, Picture, Reading, Document, ArrowLeft, Edit, VideoPlay, MagicStick } from '@element-plus/icons-vue'
+import { Plus, Picture, Reading, Document, ArrowLeft, Edit, VideoPlay, MagicStick, Grid } from '@element-plus/icons-vue'
 import { useAppStore } from '../stores/app'
 import { useStudioStore } from '../stores/studio'
 import { projectApi } from '../api/project'
@@ -407,16 +411,22 @@ import { refUrl } from '../utils/refImage'
 import { OFFLINE } from '../utils/offline'
 import IntentEditor from '../components/studio/IntentEditor.vue'
 import MarkdownView from '../components/MarkdownView.vue'
+import FreeCanvas from '../components/studio/FreeCanvas.vue'
 
 defineOptions({ name: 'ArtStudioView' })
 
 const store = useAppStore()
 const studio = useStudioStore()
 const route = useRoute()
-const page = ref<'single' | 'comic'>(String(route.query.tab || '') === 'comic' ? 'comic' : 'single')
+const initialTab = String(route.query.tab || '')
+const page = ref<'single' | 'comic' | 'canvas'>(
+  initialTab === 'comic' ? 'comic' : initialTab === 'canvas' ? 'canvas' : 'single',
+)
 watch(() => route.query.tab, (tab) => {
-  if (String(tab || '') === 'comic') page.value = 'comic'
-  else if (String(tab || '') === 'single') page.value = 'single'
+  const t = String(tab || '')
+  if (t === 'comic') page.value = 'comic'
+  else if (t === 'canvas') page.value = 'canvas'
+  else if (t === 'single') page.value = 'single'
 })
 const rightTab = ref<'outline' | 'image' | 'prompts' | 'production'>('outline')
 const editingName = ref(false)
@@ -591,6 +601,7 @@ function projectName(pid: string) {
   return ((store.projects || []).find((p: any) => p.id === pid) as any)?.name || pid
 }
 function onPageChange() {
+  if (page.value === 'canvas') return
   if (OFFLINE && rightTab.value === 'production') rightTab.value = 'outline'
   if (page.value === 'comic' && rightTab.value === 'production') rightTab.value = 'outline'
   if (page.value === 'single' && currentSingleId.value) syncSingleToAgent()
@@ -994,7 +1005,8 @@ async function parseOutlineToPrompts(kind: 'single' | 'comic') {
     parseBusy.value = ''
   }
 }
-async function pushPlan(kind: 'single' | 'comic') {
+async function pushPlan(kind: 'single' | 'comic' | 'canvas') {
+  if (kind === 'canvas') return
   if (pushing.value) return
   const box = kind === 'single' ? singleBox.value : comicBox.value
   const pid = kind === 'single' ? currentSingleId.value : currentComicId.value

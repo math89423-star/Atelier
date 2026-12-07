@@ -24,6 +24,7 @@ from .api.settings import bp as settings_bp
 from .api.tools import bp as tools_bp
 from .api.reports import bp as reports_bp
 from .api.creation import bp as creation_bp
+from .api.canvas import bp as canvas_bp
 from .services.container_migration import run_container_migrations
 from .services.lport_a2a import assert_secure_config
 
@@ -69,6 +70,7 @@ def create_app():
     app.register_blueprint(tools_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(creation_bp)
+    app.register_blueprint(canvas_bp)
 
     @app.get("/api/health")
     def health():

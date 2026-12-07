@@ -75,7 +75,10 @@ router.beforeEach(async (to) => {
   }
 
   // 项目内页面必须先有项目；直接打开深链时回到项目大厅，而不是把一个空工作区铺开。
+  // 例外：自由画布是独立创作空间，不挂项目。
   if (to.meta.projectScoped) {
+    const isFreeCanvas = to.path === '/studio' && String(to.query.tab || '') === 'canvas'
+    if (isFreeCanvas) return true
     try {
       if (!localStorage.getItem('suli.projectId')) return { path: '/lobby' }
     } catch {}

@@ -58,7 +58,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  House, Document, User, Film, VideoPlay, Picture, MagicStick, Setting, Compass, ChatDotRound,
+  House, Document, User, Film, VideoPlay, Picture, MagicStick, Setting, Compass, ChatDotRound, Grid,
 } from '@element-plus/icons-vue'
 import { useAppStore } from '../stores/app'
 import { useAuthStore } from '../stores/auth'
@@ -113,6 +113,7 @@ const projectPath = computed(() => (store.projectId ? `/project/${store.projectI
 const insideProject = computed(() => route.path !== '/settings' && !!store.projectId)
 const activeMenu = computed(() => {
   if (route.path === '/novel') return '/room'
+  if (route.path === '/studio' && String(route.query.tab || '') === 'canvas') return '/studio?tab=canvas'
   return route.path.startsWith('/script/') ? '/script' : route.path
 })
 const currentProjectName = computed(() => {
@@ -123,6 +124,7 @@ const currentProjectName = computed(() => {
 const groups = computed(() => {
   const projectItems = [
     { path: '/lobby', label: '项目大厅', icon: House },
+    { path: '/studio?tab=canvas', label: '自由画布', icon: Grid },
   ]
   if (insideProject.value && projectPath.value) {
     projectItems.push({ path: projectPath.value, label: '项目扉页', icon: Document })
