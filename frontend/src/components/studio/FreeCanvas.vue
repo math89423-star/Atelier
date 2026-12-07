@@ -365,11 +365,12 @@ async function backToList() {
 
 function addTextNode() {
   const p = centerWorld()
+  const i = nodes.value.length % 6
   nodes.value.push({
     id: uid('n'),
     type: 'text',
-    x: p.x - 160,
-    y: p.y - 100,
+    x: p.x - 160 + i * 26,
+    y: p.y - 100 + i * 26,
     w: 320,
     h: 220,
     text: '',
@@ -380,7 +381,8 @@ function addTextNode() {
 
 function addImageNode() {
   const p = centerWorld()
-  nodes.value.push(newImageNode(p.x - 180, p.y - 180))
+  const i = nodes.value.length % 6
+  nodes.value.push(newImageNode(p.x - 180 + i * 26, p.y - 180 + i * 26))
   scheduleSave()
 }
 
