@@ -5,7 +5,7 @@ description: 代码编写与自审查总纲，规定动手前取证、最小 dif
 
 # Code Programming Review（代码编程与自审查）
 
-> 职责边界：本文件管「取证 → 审查维度 → 收尾门禁」。REST 形态与蓝图拆分归 `backend/restful-modular`；前端主题与性能归 `frontend/frontend-aesthetics`。
+> 职责边界：本文件管「取证 → 审查维度 → 收尾门禁」。REST 形态与蓝图拆分归 `backend/coding-backend`；前端主题与性能归 `frontend/coding-frontend`。
 > 依据：[Google What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html)、[How to do a code review](https://google.github.io/eng-practices/review/reviewer/)、[PEP 8](https://peps.python.org/pep-0008/)。
 
 ## 激活条件

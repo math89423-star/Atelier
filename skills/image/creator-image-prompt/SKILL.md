@@ -1,17 +1,17 @@
 ---
 name: creator-image-prompt
-description: prompt 组装 canonical，把已完成的画面语义编译成可直出的英文提示词，覆盖 8-block、双轨输出、Vague ban、Scene Bible、云端大场面母版、四类引擎族提示词、人体完整性/防崩坏与二次元立绘发散。Atelier 默认 anime-cel 二次元平涂；当用户提供结构化画面描述、要求 prompt 设计或评审、点名 STEP 2、选/写 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系，或需要参考图感知的提示词结构时使用。口语化 idea 或缺少主体、动作、场景、光线的输入先走 image/visual-brief。
+description: prompt 组装 canonical，把已完成的画面语义编译成可直出的英文提示词，覆盖 8-block、双轨输出、Vague ban、Scene Bible、云端大场面母版、四类引擎族提示词、人体完整性/防崩坏与二次元立绘发散。Atelier 默认 anime-cel 二次元平涂；当用户提供结构化画面描述、要求 prompt 设计或评审、点名 STEP 2、选/写 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系，或需要参考图感知的提示词结构时使用。口语化 idea 或缺少主体、动作、场景、光线的输入先走 image/creator-image-brief。
 ---
 
 # Illustration Prompt（prompt 组装 canonical）
 
-> 职责边界：8-block、双轨输出、风格头、Vague ban、tag 转译、MCP prompt 检索以本文件为准。口语化需求的理解、默认补全、待定项和画面语义卡归 `image/visual-brief`，本文件接收已完成画面语义并编译为目标引擎提示词。**Atelier 默认 `anime-cel` 二次元平涂**；未指定画风时直接按默认写，不改写实/厚涂，也不先反问。人体完整性、肢体归属、手/脚检查与防崩坏修复归 `references/anatomy-integrity.md`；机位/构图/透视词表归 `creator-image-composition`，只引用不重定；SVG 图层归 `creator-image-svg`；整页漫画版面归 `creator-image-manga`；Scene Bible 只写 prompt 措辞，空间覆盖表归 composition。项目方向/画风矩阵/跨图一致性/后期/透明立绘分别走 `creator-image-art` / `creator-image-style` / `creator-image-consistency` / `creator-image-editing` / `creator-image-standee`。四类引擎族与二次元发散是分支：见 `references/models/production-models.md` 与 `references/anime-divergence.md`。
+> 职责边界：8-block、双轨输出、风格头、Vague ban、tag 转译、MCP prompt 检索以本文件为准。口语化需求的理解、默认补全、待定项和画面语义卡归 `image/creator-image-brief`，本文件接收已完成画面语义并编译为目标引擎提示词。**Atelier 默认 `anime-cel` 二次元平涂**；未指定画风时直接按默认写，不改写实/厚涂，也不先反问。人体完整性、肢体归属、手/脚检查与防崩坏修复归 `references/anatomy-integrity.md`；机位/构图/透视词表归 `creator-image-composition`，只引用不重定；SVG 图层归 `creator-image-svg`；整页漫画版面归 `creator-image-manga`；Scene Bible 只写 prompt 措辞，空间覆盖表归 composition。项目方向/画风矩阵/跨图一致性/后期/透明立绘分别走 `creator-image-art` / `creator-image-style` / `creator-image-consistency` / `creator-image-editing` / `creator-image-standee`。四类引擎族与二次元发散是分支：见 `references/models/production-models.md` 与 `references/anime-divergence.md`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
-| 用户提供口语化 idea、模糊中文创意，或缺少主体/动作/场景/光线 | 先走 `image/visual-brief`，完成画面语义后再回本文件 |
+| 用户提供口语化 idea、模糊中文创意，或缺少主体/动作/场景/光线 | 先走 `image/creator-image-brief`，完成画面语义后再回本文件 |
 | 用户提供结构化画面描述或 `creator-image-brief` 场景卡 | 按「8-block」编译出稿 |
 | 用户说 STEP 2 | 按「8-block」出稿，并查 `creator-image-composition` |
 | 任务是 prompt 设计、发散、评审 | 按本文件执行，不生成图片 |
@@ -21,9 +21,9 @@ description: prompt 组装 canonical，把已完成的画面语义编译成可�
 | 目标引擎是 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系 / 第四类 | 读 `references/models/production-models.md`，再读对应 `references/models/<family>.md` |
 | 画面出现可见人体、手、脚、双人接触、复杂姿势、低机位全身或动作镜 | 先读 `references/anatomy-integrity.md`，过「四个预算」与「风险矩阵」，再写 prompt |
 | 要做二次元立绘、动态壁纸母图或主视觉发散 | 读 `references/anime-divergence.md`；基础 8-block 仍按本文件 |
-| 用户要写整页漫画 | 走 `image/full-page-manga` |
-| 用户要做项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/art-direction` / `image/style-lab` / `image/character-consistency`；本文件只做单图 prompt |
-| 用户要做生成后修图 / 透明立绘 | 走 `image/image-editing` / `image/standee-cutout`；本文件不写后期流程 |
+| 用户要写整页漫画 | 走 `image/creator-image-manga` |
+| 用户要做项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/creator-image-art` / `image/creator-image-style` / `image/creator-image-consistency`；本文件只做单图 prompt |
+| 用户要做生成后修图 / 透明立绘 | 走 `image/creator-image-editing` / `image/creator-image-standee`；本文件不写后期流程 |
 
 ## 硬规则（IF → THEN）
 
@@ -218,7 +218,7 @@ Vague ban 表（自然语言正文禁用）：`cinematic / epic / masterpiece / 
 | 要做 IP 角色换装防污染 | `references/models/ip-anti-bleed.md` |
 | 要做二次元立绘、动态壁纸母图或主视觉发散 | `references/anime-divergence.md` |
 | 要画可见人体、手、脚、双人接触、复杂姿势、低机位全身或动作镜 | `references/anatomy-integrity.md` |
-| 要写整页漫画 | `image/full-page-manga` |
+| 要写整页漫画 | `image/creator-image-manga` |
 | 要定机位/景别/透视 | `creator-image-composition` |
 
 ## 执行流程

@@ -5,17 +5,17 @@ description: 二次元插画的创意发散、视觉蓝图与双轨提示词编�
 
 # Anime Illust Divergent Director（二次元插画发散导演）
 
-> 职责边界：本文件只做**二次元插画层的三向发散 + 视觉蓝图 + 双轨编译 + 壁纸分层**；主体类型/年龄/成年锚/体型归 `character/subject-identity`，本文件不另造；通用发散方法归 `story/story-development`（本文件只用其异质检验，不重定方法），跨品类美学口径归 `image/visual-aesthetics`，机位词表/透视底归 `image/composition-camera`（此处只引用不重定），8-block（八段画面描述顺序）/tag转译/风格头/Vague ban 与 MCP tag 检索归 `image/illustration-prompt`，四家生产引擎写法归 `references/models/production-models.md`，角色身份层归 `creator-character-design`。
+> 职责边界：本文件只做**二次元插画层的三向发散 + 视觉蓝图 + 双轨编译 + 壁纸分层**；主体类型/年龄/成年锚/体型归 `character/creator-character-identity`，本文件不另造；通用发散方法归 `story/creator-story-development`（本文件只用其异质检验，不重定方法），跨品类美学口径归 `image/creator-image-aesthetics`，机位词表/透视底归 `image/creator-image-composition`（此处只引用不重定），8-block（八段画面描述顺序）/tag转译/风格头/Vague ban 与 MCP tag 检索归 `image/creator-image-prompt`，四家生产引擎写法归 `references/models/production-models.md`，角色身份层归 `creator-character-design`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
 | 用户要求二次元角色立绘、动态壁纸母图或主视觉发散 | 读本文件，先做三向方案再收敛 |
-| 用户点名男性 / 非二元 / 不同年龄 / 不同体型 / 非人类 | 先读 `character/subject-identity` 定主体块，再回本文件发散 |
+| 用户点名男性 / 非二元 / 不同年龄 / 不同体型 / 非人类 | 先读 `character/creator-character-identity` 定主体块，再回本文件发散 |
 | 用户给热门 IP 角色同人需求 | 先走「热门 IP 前置检索」，再写提示词 |
-| 只要机位/景别/透视词 | 改读 `image/composition-camera`，本文件不重定词表 |
-| 只要 8-block 或 tag 转译 | 改读 `image/illustration-prompt` |
+| 只要机位/景别/透视词 | 改读 `image/creator-image-composition`，本文件不重定词表 |
+| 只要 8-block 或 tag 转译 | 改读 `image/creator-image-prompt` |
 
 ## 硬规则（IF → THEN）
 
@@ -55,7 +55,7 @@ description: 二次元插画的创意发散、视觉蓝图与双轨提示词编�
 3. **【方案 C：超现实意象与符号解构 (Surreal Symbolism & Avant-Garde)】**
    - 侧重心理空间外化、不合理的几何构图、漂浮的叙事道具（如破碎的镜面、缠绕的胶片、几何光环、液态金属/水体交融）、强烈的平面构成设计感（Graphic Design Elements）。
 
-异质检验（借 `story/story-development/references/divergence.md`）：三套能否用同一句话概括？能 = 没发散开，重做。收敛给 Top1 + 可选加戏（被否方案的可回收元素）。
+异质检验（借 `story/creator-story-development/references/divergence.md`）：三套能否用同一句话概括？能 = 没发散开，重做。收敛给 Top1 + 可选加戏（被否方案的可回收元素）。
 
 ### Step 2: 视觉要素精细化拆解 (Visual Blueprint)
 针对选定（或默认最强）的方案，锁定 5 大视觉支柱：

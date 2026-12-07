@@ -4,7 +4,7 @@
 > - `62656456/ai-film-skills/skills/ai-storyboard-director/SKILL.md`（v5.8.3）+ `references/production-contract.md、shot-design-engine.md、framing-and-axis.md`
 > - `skills/produce-ai-video/SKILL.md + references/autonomous-production-workflow.md`（DIRECTOR_SHOT_PACKAGE）
 > - `skills/ai-short-drama-production/references/production-handoff.md、control-contracts.md`
-> 本文件只借导演判断层与编译纪律，不改变本项目 `story/short-drama/stages/storyboard` / `video/video-prompting` 的 canonical 归属。
+> 本文件只借导演判断层与编译纪律，不改变本项目 `story/creator-story-short-drama/stages/storyboard` / `video/creator-video-prompt` 的 canonical 归属。
 
 ## 1. 铁律：先导演判断，再写 Prompt
 

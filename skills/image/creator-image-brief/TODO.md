@@ -38,7 +38,7 @@
 ## 专项 TODO：IP 角色精准
 
 - [x] `creator-image-brief` 只提取“用户要画某个 IP 角色”的原始意图，不查字典、不拼 tag、不判断模型是否认识。
-- [x] 在 `character/subject-identity` 增加 IP 解析职责：规范名 → 别名 → canonical tag → 模型覆盖状态 → 来源 → 验证时间。
+- [x] 在 `character/creator-character-identity` 增加 IP 解析职责：规范名 → 别名 → canonical tag → 模型覆盖状态 → 来源 → 验证时间。
 - [x] 定义 `identity_resolution` 交接块：`raw_name` / `canonical_tag` / `aliases` / `lookup_status` / `model_coverage` / `source` / `last_verified`。
 - [x] 定义 `likeness_fidelity`：`recognizable` / `high` / `exact`；`high` 以上必须挂参考图或角色参考通道。
 - [x] 未收录或模型不认识时：不写 tag，要求用户提供参考图并转 `ref`。

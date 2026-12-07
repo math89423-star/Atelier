@@ -9,12 +9,12 @@
 
 - IF 用户要求“把这个想法整理成画面” THEN 先读本文件。
 - IF 用户提供一句口语化图像需求，且还没有完整画面描述 THEN 先读本文件。
-- IF 用户直接要求生成 NovelAI V5、Tsubaki.3 或本地 SDXL prompt，且输入缺少主体、动作、场景或光线 THEN 先读本文件，再交给 `image/illustration-prompt`。
-- IF 用户要给角色设计专属皮肤 / 换装 THEN 先走 `character/character-skin-design`，再把 skin brief 作为画面需求输入。
-- IF 用户只要求项目级风格、画册方向或主视觉方案 THEN 走 `image/art-direction`。
+- IF 用户直接要求生成 NovelAI V5、Tsubaki.3 或本地 SDXL prompt，且输入缺少主体、动作、场景或光线 THEN 先读本文件，再交给 `image/creator-image-prompt`。
+- IF 用户要给角色设计专属皮肤 / 换装 THEN 先走 `character/creator-character-skin`，再把 skin brief 作为画面需求输入。
+- IF 用户只要求项目级风格、画册方向或主视觉方案 THEN 走 `image/creator-image-art`。
 - IF 用户只要求角色身份、人设、脸发或服装设计 THEN 走对应的 `character/*` 技能。
-- IF 用户只要求精确机位、景别、焦段或透视 THEN 走 `image/composition-camera`。
-- IF 用户要求 Scene Bible、地点资产或道具资产 THEN 走 `image/environment-prop-design`。
+- IF 用户只要求精确机位、景别、焦段或透视 THEN 走 `image/creator-image-composition`。
+- IF 用户要求 Scene Bible、地点资产或道具资产 THEN 走 `image/creator-image-environment`。
 
 ## 硬规则（IF → THEN）
 
@@ -99,7 +99,7 @@ must_avoid: []
 - costume: <需要读取的服装来源>
 - environment: <需要读取的场景或道具来源>
 - composition: <需要读取的机位与构图来源>
-- prompt_compiler: image/illustration-prompt
+- prompt_compiler: image/creator-image-prompt
 ```
 
 - IF `待定项` 中存在严重影响构图成立的缺口 THEN 将补充问题放在完整输出的最后一行。
@@ -188,8 +188,8 @@ must_avoid:
 
 ## 依据
 
-- 单图 prompt 组装与引擎语法遵循 `image/illustration-prompt`。
-- 机位、景别、焦段、透视和裁切遵循 `image/composition-camera`。
-- 角色主体与成年锚遵循 `character/subject-identity`。
-- 场景锚点、尺度、道具状态和复用遵循 `image/environment-prop-design`。
+- 单图 prompt 组装与引擎语法遵循 `image/creator-image-prompt`。
+- 机位、景别、焦段、透视和裁切遵循 `image/creator-image-composition`。
+- 角色主体与成年锚遵循 `character/creator-character-identity`。
+- 场景锚点、尺度、道具状态和复用遵循 `image/creator-image-environment`。
 - 技能文件结构遵循 `skills/README.md` 的《SKILL.md 文档规范》。

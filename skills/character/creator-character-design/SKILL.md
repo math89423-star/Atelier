@@ -6,7 +6,7 @@ description: STEP 1 角色身份层设计，从一句话母题到性格视觉化
 # Character Design（STEP 1 角色设定）
 
 > 职责边界：本文件管**身份层**：母题 → 性格视觉化 → 脸/发/体型 → 脸标 → 三锚 → 形状母题 → 视觉焦点 → 配色三层 → 服装语言初定 → `character.md`。
-> 主体类型、年龄带、成年锚、性别呈现、体型/物种轴归 `character/subject-identity`，本文件只引用其 identity block；非人类身体结构归 `creator-character-creature`；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/character-skin-design`；服装加饰定样归 `creator-character-costume`；画前方向与品类几何归 `creator-character-costume/references/aesthetic-fashion.md`；flat 代码落盘归 `creator-character-garment`；出图 prompt 归 `creator-image-prompt`；机位归 `creator-image-composition`。
+> 主体类型、年龄带、成年锚、性别呈现、体型/物种轴归 `character/creator-character-identity`，本文件只引用其 identity block；非人类身体结构归 `creator-character-creature`；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/creator-character-skin`；服装加饰定样归 `creator-character-costume`；画前方向与品类几何归 `creator-character-costume/references/aesthetic-fashion.md`；flat 代码落盘归 `creator-character-garment`；出图 prompt 归 `creator-image-prompt`；机位归 `creator-image-composition`。
 > 默认视觉：Atelier 二次元；脸/发/体型按 `anime-cel` 的可读性设计，不默认写实人脸。
 > canonical：三锚、三色、选型单、对标规则以本文件为准，其余 skill 只引用不重定。
 

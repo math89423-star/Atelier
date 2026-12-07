@@ -1,6 +1,6 @@
 # Tsubaki 镜头语法
 
-> 通用景别定义、焦段透视、机位高度、运镜动机归 `image/composition-camera`；本文件只写 Tsubaki Video 的时长节拍、稳定性约束与镜头表拆法。
+> 通用景别定义、焦段透视、机位高度、运镜动机归 `image/creator-image-composition`；本文件只写 Tsubaki Video 的时长节拍、稳定性约束与镜头表拆法。
 
 ## 5 秒：一个节拍
 

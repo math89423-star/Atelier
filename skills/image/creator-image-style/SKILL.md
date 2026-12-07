@@ -5,7 +5,7 @@ description: 画风矩阵 canonical，定义二次元平涂、厚涂、半写实
 
 # Style Lab（画风矩阵）
 
-> 职责边界：本文件只管**画风类型与风格参数**。项目级方向归 `image/art-direction`；配色/光影/材质细目归 `image/visual-aesthetics`；单图 prompt 组装归 `image/illustration-prompt`；引擎语法归 `creator-image-prompt/references/models/`。
+> 职责边界：本文件只管**画风类型与风格参数**。项目级方向归 `image/creator-image-art`；配色/光影/材质细目归 `image/creator-image-aesthetics`；单图 prompt 组装归 `image/creator-image-prompt`；引擎语法归 `creator-image-prompt/references/models/`。
 
 ## 激活条件
 

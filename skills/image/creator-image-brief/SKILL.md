@@ -18,11 +18,11 @@ description: 将图像需求整理为可核对的画面 brief，覆盖 create（
 | 输入有参考图，但没有要修改的底图，且用户要生成新图 | `mode=ref`，读 `references/modes/ref.md` |
 | 输入有底图，用户要求修改、修图、换背景、去物、扩图、合成、换装 | `mode=edit`，读 `references/modes/edit.md` |
 | 输入有多张图，但无法判断底图与参考图 | 先按「模式判定」分类；仍无法判定时只问一句“这张图是底图还是参考？”并暂停 |
-| 用户只要求项目级风格、画册方向或主视觉方案 | 不用本文件，走 `image/art-direction` |
-| 用户只要求精确机位、景别、焦段或透视 | 不用本文件，走 `image/composition-camera` |
+| 用户只要求项目级风格、画册方向或主视觉方案 | 不用本文件，走 `image/creator-image-art` |
+| 用户只要求精确机位、景别、焦段或透视 | 不用本文件，走 `image/creator-image-composition` |
 | 用户只要求角色身份、人设、脸发或服装设计 | 不用本文件，走对应的 `character/*` 技能 |
-| 用户只要求生成后执行编辑、mask、denoise 或引擎参数 | 不用本文件，走 `image/image-editing` |
-| 用户只要求把已完成 brief 编译成 prompt | 不用本文件，走 `image/illustration-prompt` |
+| 用户只要求生成后执行编辑、mask、denoise 或引擎参数 | 不用本文件，走 `image/creator-image-editing` |
+| 用户只要求把已完成 brief 编译成 prompt | 不用本文件，走 `image/creator-image-prompt` |
 
 ### 模式判定
 
@@ -93,7 +93,7 @@ ip_identity: none | <点名 IP 角色时展开为下块>
 - `genre_anchor` 写具体体裁：手游抽卡立绘、Galgame 过场 CG、官方设定集插图、屏幕壁纸。
 - `render_facts` 只写可见事实：轮廓光、金属/饰件环境反射、硬边赛璐璐暗部、局部高光密度；不写“画质好 / 现代 / 极繁”。
 - `detail_density_map` 写高频细节落在哪些区域、背景/暗部保留多少低频；不写“全图都极繁”。
-- 项目级风格归 `image/art-direction`，风格矩阵归 `image/style-lab`；单图体裁与可见事实归本文件，不在这里选引擎。
+- 项目级风格归 `image/creator-image-art`，风格矩阵归 `image/creator-image-style`；单图体裁与可见事实归本文件，不在这里选引擎。
 - 画质不由 brief 单独保证；分辨率、refiner、upscale、采样参数归下游与后期。
 
 IP 角色追加：
@@ -226,4 +226,4 @@ ip_identity: none
 - `create` 模式沿用原 `creator-image-brief` 的画面理解与场景卡规则，见 `references/modes/create.md`。
 - `ref` 模式的参考图角色与账本规则见 `references/modes/ref.md`。
 - `edit` 模式的底图/change/keep 规则见 `references/modes/edit.md`。
-- 单图 prompt 组装与引擎语法遵循 `image/illustration-prompt`。
+- 单图 prompt 组装与引擎语法遵循 `image/creator-image-prompt`。

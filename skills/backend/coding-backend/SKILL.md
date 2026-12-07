@@ -5,7 +5,7 @@ description: 后端模块化与 RESTful 接口总纲，规定 Flask Blueprint �
 
 # RESTful Modular（后端模块化与接口）
 
-> 职责边界：本文件管后端分层与接口形态。代码审查与收尾门禁归 `engineering/code-programming-review`；前端契约写法归 `frontend/frontend-aesthetics`。
+> 职责边界：本文件管后端分层与接口形态。代码审查与收尾门禁归 `engineering/coding-self-review`；前端契约写法归 `frontend/coding-frontend`。
 > 依据：[Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/)、[How to Design a REST API](https://restfulapi.net/rest-api-design-tutorial-with-example/)。
 
 ## 激活条件

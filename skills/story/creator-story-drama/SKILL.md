@@ -15,7 +15,7 @@ description: 外部 Atlas/Seedance 的短剧/漫剧导演适配器，借九宫�
 | 用户在本仓做 Atelier 短剧/漫剧（默认） | 不用本文件，走 `creator-story-short-drama` |
 | 用户要在本仓产出外部适配方案 | 只出 `image_prompt` / `motion_prompt` / 导演判断；不执行生成 |
 | 用户要求实际生成九宫格或视频 | 说明生成在外部 Atlas 侧，本仓不跑脚本、不持 key |
-| 用户要写单集剧本或分镜 | 不用本文件，走 `story/short-drama/stages/write` / `story/short-drama/stages/storyboard` |
+| 用户要写单集剧本或分镜 | 不用本文件，走 `story/creator-story-short-drama/stages/write` / `story/creator-story-short-drama/stages/storyboard` |
 
 ## 硬规则（IF → THEN）
 

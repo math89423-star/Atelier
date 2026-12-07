@@ -19,35 +19,35 @@
 
 | 路径 | 用途 |
 |---|---|
-| `backend/restful-modular` | 后端模块化 + RESTful 总纲（Blueprint 拆分 / 资源四步 / 统一信封 / 落盘位置） |
-| `engineering/code-programming-review` | 代码编写与自审查总纲（动手前取证 / 最小 diff / 审查维度 / 收尾门禁） |
-| `frontend/frontend-aesthetics` | 前端设计与工程总纲（tokens / 三栏布局 / 三态 / 懒加载 / 性能） |
-| `character/subject-identity` | 主体轴 canonical：主体数量/类型/年龄带/体型/性别呈现/物种 + IP 角色解析（`canonical_tag` 两段式）；所有下游 identity block 的唯一来源 |
-| `character/character-design` | STEP 1 身份层：引用 creator-character-identity 的主体块 → 脸/发/三锚/选型单 → `character.md` |
-| `character/creature-mecha-design` | 非人类身体结构：生物/机械/人形混合的 body plan、附肢、关节、尺度、材质、运动与跨图锚点 |
-| `character/costume-design` | S1-3b 个性层服装与配饰细化、双层设计、换装素体；画前检查见 `references/aesthetic-fashion.md`；素体 clinical negative 只限换装底图 |
-| `character/character-skin-design` | 角色专属皮肤概念：皮肤命题 / 锚点守恒 / 换装联动（发型 / 配饰 / 妆容 / 姿态）/ OC 最小身份块 / 视觉焦点与配色重排 / 换角测试；部位细化仍走 `creator-character-costume` |
-| `character/garment-flat` | flat 设定执行器：SVG 款式图 + 引线编号 + 工艺表 + 局部详图 |
-| `image/art-direction` | 项目级视觉方向：默认 anime-cel（二次元平涂）→ 3 方向 → style bible 九件 → 参考三层 → 资产/镜头清单 → 美术验收六项 |
-| `image/style-lab` | 画风矩阵与引擎倾向：默认 anime-cel（二次元平涂）；只有明确换风格才走 painterly / semi-real / ink / watercolor / pixel / 3D / vector / collage；1 主 + 最多 1 辅 |
-| `image/composition-camera` | STEP 2 机位与构图 canonical（景别 / 高度 / 焦段透视 / 镜头语法 / 静帧防崩坏 / 运镜预算） |
-| `image/visual-brief` | 图像需求理解与 brief 路由：create（无参考）/ ref（参考图创作）/ edit（按图编辑）三模式；输出场景卡、参考图账本或 Edit Brief |
-| `image/illustration-prompt` | prompt 组装 canonical（默认 anime-cel / 8-block / 双轨输出 / Vague ban / Scene Bible / 人体完整性防崩坏）；四类引擎族与二次元分支在其 references |
-| `image/character-consistency` | 同角色跨图一致：neutral master → 正/侧/背/表情/outfit 参考包 → 角度/光/表情/换装/场景矩阵 → 一致性清单 |
-| `image/image-editing` | 生成后编辑：局部重绘 / 去物 / 换背景 / 扩图 / 合成 / 换装残留 / 放大；结构错回 anatomy |
-| `image/environment-prop-design` | 场景/地点/道具/武器/载具/建筑：身份锚点、Scene Bible、视图覆盖、尺度、材质、状态与跨图复用 |
-| `image/graphic-design` | 平面版式：海报/封面/标题字/字体层级/Logo/社媒图/信息图的网格、对齐、留白与导出 |
-| `image/standee-cutout` | 透明立绘/立牌：去背景、alpha 蒙版、发丝/薄纱边缘、接触阴影、9:16 与 1:1 导出 |
-| `image/full-page-manga` | 整页漫画方案（版面网格 / 阅读顺序 / Panel 模板 / 引擎叠加） |
-| `image/visual-aesthetics` | 跨品类视觉美学（色彩三层 / 光影三要素 / 材质语言 / 风格分级） |
-| `image/svg-illustration-craft` | 通用 SVG 插画（图层层级 / 路径纪律 / resvg 回看 / 控制图） |
-| `story/story-development` | 故事开发层：3-5 个异质方向发散、长篇大纲、分集细纲 |
-| `story/novel-typesetting` | 小说正文排版与剧本阅读稿（全角标点 / 对白引号 / 段首两字 / 场景分隔 / 阅读页契约） |
-| `story/short-drama` | 短剧四阶段生产线入口：write / assets / storyboard / review，阶段文档在 `stages/` |
-| `story/drama-director` | 外部 Atlas/Seedance 适配器（九宫格节拍 / Archetype / 镜头语言）；外部合规只在本适配器内，不回流 Atelier 核心 |
-| `video/deep-teardown` | 深度拉片（复刻级逐镜拆解 → 详细设计报告） |
-| `video/video-prompting` | 视频提示词唯一入口：H3 与 PixAI 双分支（`references/h3` / `references/pixai`），交付前先定引擎 |
-| `video/tsubaki-video-director` | Tsubaki Video 镜头导演：5/10/15 秒节拍、首帧策略、运动预算、多镜连续性、剪辑验收；提示词字段回 creator-video-prompt |
+| `backend/coding-backend` | 后端模块化 + RESTful 总纲（Blueprint 拆分 / 资源四步 / 统一信封 / 落盘位置） |
+| `engineering/coding-self-review` | 代码编写与自审查总纲（动手前取证 / 最小 diff / 审查维度 / 收尾门禁） |
+| `frontend/coding-frontend` | 前端设计与工程总纲（tokens / 三栏布局 / 三态 / 懒加载 / 性能） |
+| `character/creator-character-identity` | 主体轴 canonical：主体数量/类型/年龄带/体型/性别呈现/物种 + IP 角色解析（`canonical_tag` 两段式）；所有下游 identity block 的唯一来源 |
+| `character/creator-character-design` | STEP 1 身份层：引用 creator-character-identity 的主体块 → 脸/发/三锚/选型单 → `character.md` |
+| `character/creator-character-creature` | 非人类身体结构：生物/机械/人形混合的 body plan、附肢、关节、尺度、材质、运动与跨图锚点 |
+| `character/creator-character-costume` | S1-3b 个性层服装与配饰细化、双层设计、换装素体；画前检查见 `references/aesthetic-fashion.md`；素体 clinical negative 只限换装底图 |
+| `character/creator-character-skin` | 角色专属皮肤概念：皮肤命题 / 锚点守恒 / 换装联动（发型 / 配饰 / 妆容 / 姿态）/ OC 最小身份块 / 视觉焦点与配色重排 / 换角测试；部位细化仍走 `creator-character-costume` |
+| `character/creator-character-garment` | flat 设定执行器：SVG 款式图 + 引线编号 + 工艺表 + 局部详图 |
+| `image/creator-image-art` | 项目级视觉方向：默认 anime-cel（二次元平涂）→ 3 方向 → style bible 九件 → 参考三层 → 资产/镜头清单 → 美术验收六项 |
+| `image/creator-image-style` | 画风矩阵与引擎倾向：默认 anime-cel（二次元平涂）；只有明确换风格才走 painterly / semi-real / ink / watercolor / pixel / 3D / vector / collage；1 主 + 最多 1 辅 |
+| `image/creator-image-composition` | STEP 2 机位与构图 canonical（景别 / 高度 / 焦段透视 / 镜头语法 / 静帧防崩坏 / 运镜预算） |
+| `image/creator-image-brief` | 图像需求理解与 brief 路由：create（无参考）/ ref（参考图创作）/ edit（按图编辑）三模式；输出场景卡、参考图账本或 Edit Brief |
+| `image/creator-image-prompt` | prompt 组装 canonical（默认 anime-cel / 8-block / 双轨输出 / Vague ban / Scene Bible / 人体完整性防崩坏）；四类引擎族与二次元分支在其 references |
+| `image/creator-image-consistency` | 同角色跨图一致：neutral master → 正/侧/背/表情/outfit 参考包 → 角度/光/表情/换装/场景矩阵 → 一致性清单 |
+| `image/creator-image-editing` | 生成后编辑：局部重绘 / 去物 / 换背景 / 扩图 / 合成 / 换装残留 / 放大；结构错回 anatomy |
+| `image/creator-image-environment` | 场景/地点/道具/武器/载具/建筑：身份锚点、Scene Bible、视图覆盖、尺度、材质、状态与跨图复用 |
+| `image/creator-image-graphic` | 平面版式：海报/封面/标题字/字体层级/Logo/社媒图/信息图的网格、对齐、留白与导出 |
+| `image/creator-image-standee` | 透明立绘/立牌：去背景、alpha 蒙版、发丝/薄纱边缘、接触阴影、9:16 与 1:1 导出 |
+| `image/creator-image-manga` | 整页漫画方案（版面网格 / 阅读顺序 / Panel 模板 / 引擎叠加） |
+| `image/creator-image-aesthetics` | 跨品类视觉美学（色彩三层 / 光影三要素 / 材质语言 / 风格分级） |
+| `image/creator-image-svg` | 通用 SVG 插画（图层层级 / 路径纪律 / resvg 回看 / 控制图） |
+| `story/creator-story-development` | 故事开发层：3-5 个异质方向发散、长篇大纲、分集细纲 |
+| `story/creator-story-typesetting` | 小说正文排版与剧本阅读稿（全角标点 / 对白引号 / 段首两字 / 场景分隔 / 阅读页契约） |
+| `story/creator-story-short-drama` | 短剧四阶段生产线入口：write / assets / storyboard / review，阶段文档在 `stages/` |
+| `story/creator-story-drama` | 外部 Atlas/Seedance 适配器（九宫格节拍 / Archetype / 镜头语言）；外部合规只在本适配器内，不回流 Atelier 核心 |
+| `video/creator-video-teardown` | 深度拉片（复刻级逐镜拆解 → 详细设计报告） |
+| `video/creator-video-prompt` | 视频提示词唯一入口：H3 与 PixAI 双分支（`references/h3` / `references/pixai`），交付前先定引擎 |
+| `video/creator-video-tsubaki` | Tsubaki Video 镜头导演：5/10/15 秒节拍、首帧策略、运动预算、多镜连续性、剪辑验收；提示词字段回 creator-video-prompt |
 
 来源与依据写在各自 SKILL.md 的「依据」段或同目录 `PROVENANCE.md`，本表不再重复。
 
@@ -70,16 +70,16 @@
 
 | 路径 | 联网依据 |
 |---|---|
-| `engineering/code-programming-review` | [Google looking-for](https://google.github.io/eng-practices/review/reviewer/looking-for.html) + [How to review](https://google.github.io/eng-practices/review/reviewer/) + [PEP 8](https://peps.python.org/pep-0008/) |
-| `frontend/frontend-aesthetics` | [Element Plus Design](https://element-plus.org/en-US/guide/design.html) + [Vue Production](https://vuejs.org/guide/best-practices/production-deployment) + [Vue Performance](https://vuejs.org/guide/best-practices/performance) |
-| `backend/restful-modular` | [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) + [REST design tutorial](https://restfulapi.net/rest-api-design-tutorial-with-example/) |
+| `engineering/coding-self-review` | [Google looking-for](https://google.github.io/eng-practices/review/reviewer/looking-for.html) + [How to review](https://google.github.io/eng-practices/review/reviewer/) + [PEP 8](https://peps.python.org/pep-0008/) |
+| `frontend/coding-frontend` | [Element Plus Design](https://element-plus.org/en-US/guide/design.html) + [Vue Production](https://vuejs.org/guide/best-practices/production-deployment) + [Vue Performance](https://vuejs.org/guide/best-practices/performance) |
+| `backend/coding-backend` | [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) + [REST design tutorial](https://restfulapi.net/rest-api-design-tutorial-with-example/) |
 
 ## 命名铁律
 1. 目录名 = skill 名 = `SKILL.md` 内 `name:`，三处一致，不一致拒绝落库。
 2. 只允许 `a-z0-9-`，不许大写/空格/中文。
 3. 每个 skill 必有 `SKILL.md`，配套按需 `references/ scripts/ templates/ agents/ assets/ examples/`，不另起名字。
 4. 新增 skill 先定领域再定名，正文按本文件「SKILL.md 文档规范」的骨架写。
-5. 运行期 `backend/app/skills/drama-director` 是 `skills/story/drama-director` 的同内容副本（docker context 内要用），改完记得同步。
+5. 运行期 `backend/app/skills/creator-story-drama` 是 `skills/story/creator-story-drama` 的同内容副本（docker context 内要用），改完记得同步。
 6. 聚合技能用顶层 `SKILL.md` 做入口，阶段文档放 `stages/<stage>/index.md`，不再各自算顶层 skill；扫描只认 `SKILL.md`。
 
 ## SKILL.md 文档规范（所有技能必须遵守）

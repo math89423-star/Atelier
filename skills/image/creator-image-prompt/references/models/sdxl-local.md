@@ -1,7 +1,7 @@
 # 本地 SDXL 系家族
 
 > 职责边界：本文件只负责本地 SDXL 系的提示词翻译：子家族 / checkpoint 分支判定、tag 串与 8-block 映射、checkpoint 质量词、negative、采样 / 分辨率 / seed / batch 参数意图、LoRA / ControlNet / IP-Adapter / Hires fix / refiner 的提示词层写法与输出契约。
-> 本文件不写 ComfyUI 工作流代码、节点实现、模型下载/安装、LoRA 训练，也不写生成后的修图与放大执行；这些归执行侧或 `image/image-editing`。
+> 本文件不写 ComfyUI 工作流代码、节点实现、模型下载/安装、LoRA 训练，也不写生成后的修图与放大执行；这些归执行侧或 `image/creator-image-editing`。
 >
 > 本文件里的 `8-block` 指 `creator-image-prompt/SKILL.md` 的八段顺序：`subject → appearance → outfit → pose-expression → scene → camera → light-color → quality`；本文件只把它映射为本地 checkpoint 的 tag 串与参数意图。
 

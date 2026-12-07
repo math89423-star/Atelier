@@ -2,7 +2,7 @@
 
 > 本文件是 `creator-image-brief` 的 edit 模式分支：有一张要修改的底图，目标是改变它的局部或整体，同时保留源图中用户指定的部分。底图是事实源，不是参考图。
 >
-> 本文件只产出 Edit Brief（改什么、保留什么、保真到什么程度），不写 mask、denoise、局部 prompt、引擎编辑语法或具体参数。编辑执行归 `image/image-editing`；结构错归 `creator-image-prompt/references/anatomy-integrity.md`；脸/身份漂移归 `image/character-consistency`。
+> 本文件只产出 Edit Brief（改什么、保留什么、保真到什么程度），不写 mask、denoise、局部 prompt、引擎编辑语法或具体参数。编辑执行归 `image/creator-image-editing`；结构错归 `creator-image-prompt/references/anatomy-integrity.md`；脸/身份漂移归 `image/creator-image-consistency`。
 
 ## 输入形态
 

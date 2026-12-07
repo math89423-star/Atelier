@@ -13,9 +13,9 @@ description: Tsubaki Video 镜头导演，把创意、插画或漫画格排成 5
 | --- | --- |
 | 用户点名 Tsubaki Video / Tsubaki Video Flash / 椿视频，且要分镜、镜头表、怎么拍、图生视频、漫画格动画化 | 读本文件，先锁定模式与时长 |
 | 用户要 5 秒 / 10 秒 / 15 秒短片，且目标引擎是 Tsubaki | 读本文件排节拍，再交 `creator-video-prompt` 编译执行句 |
-| 用户只要写提示词、型号参数、参考图语法、音频开关 | 不用本文件，走 `video/video-prompting/references/pixai/pixai.md` |
-| 用户还在剧本、长篇分镜、集/场结构 | 不用本文件，走 `story/short-drama/stages/storyboard` |
-| 用户要通用景别、机位、焦段、运镜词表 | 不用本文件，走 `image/composition-camera` |
+| 用户只要写提示词、型号参数、参考图语法、音频开关 | 不用本文件，走 `video/creator-video-prompt/references/pixai/pixai.md` |
+| 用户还在剧本、长篇分镜、集/场结构 | 不用本文件，走 `story/creator-story-short-drama/stages/storyboard` |
+| 用户要通用景别、机位、焦段、运镜词表 | 不用本文件，走 `image/creator-image-composition` |
 | 目标引擎是 H3 / Seedance / Kling / Veo / Wan | 不用本文件；通用语义写完后回对应适配器 |
 
 ## 硬规则（IF → THEN）
@@ -81,7 +81,7 @@ description: Tsubaki Video 镜头导演，把创意、插画或漫画格排成 5
 | `transition` | 是 | cut / match / fade / wipe / none | 剪辑 |
 | `handoff` | 是 | `creator-video-prompt/pixai` | 交接口 |
 
-> 通用景别定义、焦段、机位高度、运镜动机不在这里重定；需要时读 `image/composition-camera`。本表只写 Tsubaki 镜头表要落的字段。
+> 通用景别定义、焦段、机位高度、运镜动机不在这里重定；需要时读 `image/creator-image-composition`。本表只写 Tsubaki 镜头表要落的字段。
 
 ## 首帧与参考图通道
 
@@ -141,7 +141,7 @@ description: Tsubaki Video 镜头导演，把创意、插画或漫画格排成 5
 3. **拆镜头表**：按 `references/shot-grammar.md` 的时长模板拆镜；每镜填 `no/duration/shot/start_frame/action/camera/end_frame/audio/transition/handoff`。
 4. **定首帧**：I2V 先选/出首帧并验收；漫画格先裁单格；T2V 写清起幅构图。首帧不过关，不进入下一步。
 5. **排运动**：按运动预算表删超载动作；每镜只留一个主动作、一个运镜；标出落幅。
-6. **交接提示词**：把镜头表按 `references/prompt-handoff.md` 整理成 handoff 包，交 `video/video-prompting` 的 PixAI 分支编译执行句；本文件不写 PixAI 字段语法。
+6. **交接提示词**：把镜头表按 `references/prompt-handoff.md` 整理成 handoff 包，交 `video/creator-video-prompt` 的 PixAI 分支编译执行句；本文件不写 PixAI 字段语法。
 7. **生成与挑选**：Flash 跑 2–3 条确认运动方向；Video 出终版；同 prompt 多跑几条挑运动最稳的。
 8. **多镜剪辑**：按 `references/continuity.md` 做首尾帧接力、动作匹配、调色、声音；输出终检表。
 
@@ -205,7 +205,7 @@ shots:
 - IF 让角色正面长段说话、要求精确口型→ THEN 判不可控，改后期配音/侧脸/反应镜头。
 - IF 多人交叉走位、快速打斗塞进 5 秒→ THEN 判不可生成，拆单人中景/快切/降速。
 - IF 用“电影感/高级感/氛围感”代替物理动作与光位→ THEN 判空词，改成可执行的动词与光向。
-- IF 在本文件里写 PixAI 字段名/参数/API 调用→ THEN 判越界，回 `video/video-prompting/references/pixai/pixai.md`。
+- IF 在本文件里写 PixAI 字段名/参数/API 调用→ THEN 判越界，回 `video/creator-video-prompt/references/pixai/pixai.md`。
 
 ## 示例
 
@@ -231,6 +231,6 @@ shots:
 - 外部事实：Tsubaki Video / Tsubaki Video Flash 与 Tsubaki.3 同批发布、定位为参考驱动的动漫视频模型；发布稿见 `https://lifestyle.axcessnews.com/story/367546/`，韩媒发布页见 `https://www.nae.co.kr/news/view.php?idx=42521`。
 - 时长/成本/上手口径：`https://www.synthszr.com/en/rankings/pixai-tsubaki-video`、`https://realsound.jp/tech/2026/10/post-2539179.html`；与“付费档最多 10 秒”的第三方口径存在差异，以当前界面为准。
 - API/参考任务字段：`https://platform.pixai.art/llms-full.txt` 的检索片段；只作网页端参数理解，不是可调用 API 契约。
-- 能力口径（多图参考、音频、5–15 秒、提示词预算、API 不出视频）以 `video/video-prompting/references/pixai/pixai.md` 与 `video/video-prompting/references/pixai/api-status.md` 为准；本文件只引用，不复制字段。
-- 通用景别/机位/焦段/运镜词表以 `image/composition-camera/SKILL.md` 为准。
-- 分镜阶段与剧集资产以 `story/short-drama/stages/storyboard/index.md` 为准。
+- 能力口径（多图参考、音频、5–15 秒、提示词预算、API 不出视频）以 `video/creator-video-prompt/references/pixai/pixai.md` 与 `video/creator-video-prompt/references/pixai/api-status.md` 为准；本文件只引用，不复制字段。
+- 通用景别/机位/焦段/运镜词表以 `image/creator-image-composition/SKILL.md` 为准。
+- 分镜阶段与剧集资产以 `story/creator-story-short-drama/stages/storyboard/index.md` 为准。

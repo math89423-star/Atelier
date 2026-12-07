@@ -5,8 +5,8 @@ description: 同一角色跨图一致性 canonical，覆盖角色三视图、表
 
 # Character Consistency（跨图一致性）
 
-> 职责边界：本文件管**同一角色的跨图身份锁定、参考包、生成顺序与验收**。主体类型/年龄/体型归 `character/subject-identity`；脸/发/性格归 `creator-character-design`；角色专属皮肤概念归 `character/character-skin-design`；服装变体归 `creator-character-costume`；单图 prompt 归 `creator-image-prompt`；后期修补归 `image/image-editing`。
-> 剧集级资产/分集连续性仍以 `story/short-drama/stages/assets` 为准；本文件服务单图、立绘、套图、封面、漫画页等非剧集场景。
+> 职责边界：本文件管**同一角色的跨图身份锁定、参考包、生成顺序与验收**。主体类型/年龄/体型归 `character/creator-character-identity`；脸/发/性格归 `creator-character-design`；角色专属皮肤概念归 `character/creator-character-skin`；服装变体归 `creator-character-costume`；单图 prompt 归 `creator-image-prompt`；后期修补归 `image/creator-image-editing`。
+> 剧集级资产/分集连续性仍以 `story/creator-story-short-drama/stages/assets` 为准；本文件服务单图、立绘、套图、封面、漫画页等非剧集场景。
 > 默认画风：Atelier 主打二次元；套图 style card 默认 `anime-cel`，只有用户明确换风格或单品类例外才切换。
 
 ## 激活条件

@@ -5,7 +5,7 @@ description: 前端设计与工程总纲，规定主题 tokens、三栏布局、
 
 # Frontend Aesthetics（前端美学设计）
 
-> 职责边界：本文件管视觉与工程口径。页面字段与文案规则归根 `AGENTS.md`「前端 UI 纪律」；代码审查门禁归 `engineering/code-programming-review`。
+> 职责边界：本文件管视觉与工程口径。页面字段与文案规则归根 `AGENTS.md`「前端 UI 纪律」；代码审查门禁归 `engineering/coding-self-review`。
 > 依据：[Element Plus Design](https://element-plus.org/en-US/guide/design.html)、[Vue Production](https://vuejs.org/guide/best-practices/production-deployment)、[Vue Performance](https://vuejs.org/guide/best-practices/performance)、[NN/g 十启发式](https://www.nngroup.com/articles/ten-usability-heuristics/)。
 
 ## 激活条件

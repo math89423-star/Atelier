@@ -2,9 +2,9 @@
 
 > 本文件是 `creator-image-brief` 的成人向叠层，不是独立模式。它横切 `create` / `ref` / `edit` 三种模式，只追加成人向 brief 字段。
 >
-> 成人向导演 canonical 是 `image/adult-art-direction`：成年锚、双方自愿、非真人、四档水位、遮挡结构、静图 blocking、解剖与引擎分流都以它为准。本文件只负责把这些规则变成 brief 层可核对的字段，不复制露骨词表，不写引擎语法。
+> 成人向导演 canonical 是 `image/creator-image-adult`：成年锚、双方自愿、非真人、四档水位、遮挡结构、静图 blocking、解剖与引擎分流都以它为准。本文件只负责把这些规则变成 brief 层可核对的字段，不复制露骨词表，不写引擎语法。
 >
-> 读取顺序：先读 `image/adult-art-direction/SKILL.md`，再读本文件。依赖未挂载时暂停成人分支，不套用 SFW 规则。
+> 读取顺序：先读 `image/creator-image-adult/SKILL.md`，再读本文件。依赖未挂载时暂停成人分支，不套用 SFW 规则。
 
 ## 适用与叠层
 
@@ -107,10 +107,10 @@ blocking:
 
 ## 下游交接
 
-- `image/adult-art-direction`：canonical 水位、遮挡、blocking、解剖与引擎分流；本文件只输出 brief 字段，不另定四档。
-- `video/nsfw-directing`：只有视频、时间轴、微动作、动作词表才转；静图不转。
-- `image/illustration-prompt`：按目标引擎语法编译成人向措辞；本文件不复制露骨词表。
-- `image/image-editing`：成人向编辑执行；mask/denoise/局部 prompt 归它，不借编辑绕过审核。
+- `image/creator-image-adult`：canonical 水位、遮挡、blocking、解剖与引擎分流；本文件只输出 brief 字段，不另定四档。
+- `video/creator-video-nsfw`：只有视频、时间轴、微动作、动作词表才转；静图不转。
+- `image/creator-image-prompt`：按目标引擎语法编译成人向措辞；本文件不复制露骨词表。
+- `image/creator-image-editing`：成人向编辑执行；mask/denoise/局部 prompt 归它，不借编辑绕过审核。
 - `creator-image-prompt/references/anatomy-integrity.md`：手/脚/肢体/接触点拓扑验收；高风险构图先降复杂度。
 
 ## 输出格式
@@ -151,7 +151,7 @@ handoff:
 ## 自检
 
 - [ ] 三硬线全部满足。
-- [ ] 已读 `image/adult-art-direction`，没有另造一套成人规则。
+- [ ] 已读 `image/creator-image-adult`，没有另造一套成人规则。
 - [ ] `privacy` 已标；私密创作没有默认公开。
 - [ ] 一图一档，没有混档。
 - [ ] `crop` 与 `tier` 一致。

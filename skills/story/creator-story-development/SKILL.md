@@ -7,7 +7,7 @@ description: 故事开发层唯一入口，先做 3-5 个异质方向发散，�
 
 > 职责边界：本文件是**规划层与发散层的唯一入口**：方向发散、长篇大纲、分集细纲。
 > 方向发散与大纲细节分别读 `references/divergence.md`、`references/outline.md`，本文件只做入口、门禁与交接。
-> 角色身份层发散归 `creator-character-design`；剧本正文归 `story/short-drama/stages/write`；分镜归 `story/short-drama/stages/storyboard`。机位词只借 `creator-image-composition`，不重定。
+> 角色身份层发散归 `creator-character-design`；剧本正文归 `story/creator-story-short-drama/stages/write`；分镜归 `story/creator-story-short-drama/stages/storyboard`。机位词只借 `creator-image-composition`，不重定。
 
 ## 激活条件
 
@@ -16,7 +16,7 @@ description: 故事开发层唯一入口，先做 3-5 个异质方向发散，�
 | 用户说发散、换方向、给我几个方向、多出几个方案 | 读 `references/divergence.md`，出 3-5 个异质方向 |
 | 用户说大纲、十三章、长篇结构 | 读 `references/outline.md`，走「长篇大纲」三步 |
 | 用户说细纲、分集、单集规划 | 读 `references/outline.md`，走「分集细纲」七件 |
-| 用户要直接写剧本 | 不用本文件，走 `story/short-drama/stages/write` |
+| 用户要直接写剧本 | 不用本文件，走 `story/creator-story-short-drama/stages/write` |
 | 角色身份层要发散（性格/属性组合） | 不用本文件，走 `creator-character-design` |
 | 已经锁定单一方向、只需执行 | 不用本文件 |
 
@@ -38,7 +38,7 @@ description: 故事开发层唯一入口，先做 3-5 个异质方向发散，�
 | 存原文 | 用户原话一字不改存档；后续评审对账用它不用转述 |
 | 锁台词 | 关键台词原文锁定，分镜对白照抄不改一字 |
 | 大纲无铁律或无波次 / 章缺钩 | 打回 |
-| 细纲缺四拍依据 / 缺原文存档 / 台词未锁 | 不许进 `story/short-drama/stages/write` |
+| 细纲缺四拍依据 / 缺原文存档 / 台词未锁 | 不许进 `story/creator-story-short-drama/stages/write` |
 
 ## 按需知识
 
@@ -55,7 +55,7 @@ description: 故事开发层唯一入口，先做 3-5 个异质方向发散，�
 3. 长篇：读 `references/outline.md`；先写铁律，再排波次，最后逐章落六件。
 4. 细纲：读 `references/outline.md`；逐集写七件，缺项停下补齐。
 5. 过门禁：铁律/波次/章钩/四拍依据/原文/台词锁逐项检查。
-6. 交接：发散结果进入角色或镜头细化；细纲通过后才交给 `story/short-drama/stages/write`。
+6. 交接：发散结果进入角色或镜头细化；细纲通过后才交给 `story/creator-story-short-drama/stages/write`。
 
 ## 输出格式
 

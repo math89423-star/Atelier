@@ -212,7 +212,7 @@ cd docs && python3 -m http.server 8899
 | 轨道 | 句式 | 说明 |
 | :--- | :--- | :--- |
 | 静帧 | 8-block | 逐镜组装；含 CJK 的英文段整段丢弃，缺啥空啥 |
-| 视频 · H3 | I2VA | 首帧 + 动作 + 运镜，句式归 `skills/video/video-prompting/references/h3/h3.md` |
+| 视频 · H3 | I2VA | 首帧 + 动作 + 运镜，句式归 `skills/video/creator-video-prompt/references/h3/h3.md` |
 | 视频 · PixAI | Tsubaki Video（主力） | @image 语义锚 / 时间分块 / Voice-SFX |
 
 方向由本仓定：镜数 / 时长 / 运镜 / 内容级别 / 着装状态 / `gen_mode`。L-Port 不改方向；方向变更必须回 Atelier。

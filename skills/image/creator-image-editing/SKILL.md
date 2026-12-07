@@ -5,7 +5,7 @@ description: 图像后期与编辑 canonical，覆盖局部重绘、去物、换
 
 # Image Editing（图像后期与编辑）
 
-> 职责边界：本文件管**已生成图像的修改流程**：分类、mask、denoise、局部 prompt、合成、扩图、放大与验收。手/脚/肢体结构错误回 `creator-image-prompt/references/anatomy-integrity.md`；同一角色脸漂移回 `image/character-consistency`；透明立绘去背走 `image/standee-cutout`；引擎编辑语法回 `creator-image-prompt/references/models/`。
+> 职责边界：本文件管**已生成图像的修改流程**：分类、mask、denoise、局部 prompt、合成、扩图、放大与验收。手/脚/肢体结构错误回 `creator-image-prompt/references/anatomy-integrity.md`；同一角色脸漂移回 `image/creator-image-consistency`；透明立绘去背走 `image/creator-image-standee`；引擎编辑语法回 `creator-image-prompt/references/models/`。
 > 本文件不重新设计画面方向；要改方向回 `creator-image-art` / `creator-image-composition`。
 > 默认视觉：Atelier 二次元；修图保持源图的 `anime-cel` 语言，不顺手把二次元图改成写实/厚涂。
 

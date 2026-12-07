@@ -5,7 +5,7 @@ description: creator-story-development 的大纲分支，长篇大纲与分集�
 
 # Story Outline（creator-story-development 的大纲分支）
 
-> 职责边界：本文件是规划层的大纲分支，写完大纲/细纲才进剧本写作；`story/short-drama/stages/write` 只接细纲写剧本，不做大纲。入口与门禁见 `../SKILL.md`。
+> 职责边界：本文件是规划层的大纲分支，写完大纲/细纲才进剧本写作；`story/creator-story-short-drama/stages/write` 只接细纲写剧本，不做大纲。入口与门禁见 `../SKILL.md`。
 > 出处（历史实战）：`SuliComfyUIAgent/project/outline_13.md`（13 谎/四波/章钩）与 `CH01细纲.md`（幕/人物/四拍/分场/视觉三件套/原文存档/台词锁）。
 
 ## 激活条件
@@ -14,7 +14,7 @@ description: creator-story-development 的大纲分支，长篇大纲与分集�
 | --- | --- |
 | 用户说大纲、十三章、长篇结构 | 走「长篇大纲」三步 |
 | 用户说细纲、分集、单集规划 | 走「分集细纲」七件 |
-| 用户要直接写剧本 | 不用本文件，走 `story/short-drama/stages/write` |
+| 用户要直接写剧本 | 不用本文件，走 `story/creator-story-short-drama/stages/write` |
 
 ## 硬规则（IF → THEN）
 
@@ -32,7 +32,7 @@ description: creator-story-development 的大纲分支，长篇大纲与分集�
 | 锁台词 | 关键台词原文锁定（如收愿句），分镜对白照抄不改一字 |
 | 大纲无铁律或无波次 | 打回 |
 | 章缺钩 | 打回 |
-| 细纲缺四拍转折依据 / 缺原文存档 / 台词未锁 | 不许进 `story/short-drama/stages/write` |
+| 细纲缺四拍转折依据 / 缺原文存档 / 台词未锁 | 不许进 `story/creator-story-short-drama/stages/write` |
 
 ## 篇幅 1：长篇大纲
 

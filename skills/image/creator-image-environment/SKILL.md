@@ -5,9 +5,9 @@ description: 场景、地点、道具与载具设计 canonical，覆盖场景 Bi
 
 # Environment & Prop Design（场景与道具）
 
-> 职责边界：本文件管**地点/场景/道具/武器/载具/建筑**的身份、视图、尺度、材质、状态与复用。角色身份归 `character/subject-identity`；角色皮肤概念归 `character/character-skin-design`；服装细化归 `character/costume-design`；单图 prompt 归 `creator-image-prompt`；机位细规归 `creator-image-composition`；跨图一致性归 `creator-image-consistency`（人物）与本文件（场景）。
+> 职责边界：本文件管**地点/场景/道具/武器/载具/建筑**的身份、视图、尺度、材质、状态与复用。角色身份归 `character/creator-character-identity`；角色皮肤概念归 `character/creator-character-skin`；服装细化归 `character/creator-character-costume`；单图 prompt 归 `creator-image-prompt`；机位细规归 `creator-image-composition`；跨图一致性归 `creator-image-consistency`（人物）与本文件（场景）。
 > Scene Bible 三拆：场景身份/锚点/尺度/视图覆盖归本文件；prompt 措辞归 `creator-image-prompt`；空间覆盖表/机位归 `creator-image-composition`。
-> 剧集级场景资产仍可引用 `story/short-drama/stages/assets` 的 location/prop 方法；本文件服务单图、套图、封面与非剧集项目。
+> 剧集级场景资产仍可引用 `story/creator-story-short-drama/stages/assets` 的 location/prop 方法；本文件服务单图、套图、封面与非剧集项目。
 > 默认视觉：场景/道具按 Atelier 二次元语境设计，默认 `anime-cel`；只有用户明确要写实项目才改。
 
 ## 激活条件

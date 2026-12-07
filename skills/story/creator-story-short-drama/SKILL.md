@@ -6,7 +6,7 @@ description: 中文短剧/漫剧四阶段生产线唯一入口：写剧本、拆
 # Short Drama（短剧四阶段生产线）
 
 > 职责边界：本文件只做**阶段路由、门禁与交接**；四阶段各自保留 canonical，放在 `stages/<stage>/index.md`，不再作为顶层技能计数。
-> 阶段边界：write 只写剧本；assets 只写视觉设定；storyboard 只写分镜与冻结关键帧；review 只判不改。上游故事规划归 `story/story-development`；视频提示词归 `video/video-prompting`；图像提示词归 `image/illustration-prompt`；机位语法归 `creator-image-composition`。
+> 阶段边界：write 只写剧本；assets 只写视觉设定；storyboard 只写分镜与冻结关键帧；review 只判不改。上游故事规划归 `story/creator-story-development`；视频提示词归 `video/creator-video-prompt`；图像提示词归 `image/creator-image-prompt`；机位语法归 `creator-image-composition`。
 > 默认视觉：短剧/漫剧默认二次元 `anime-cel`；真人向短剧/写实项目需用户明确，不默认改实拍。
 
 ## 激活条件
@@ -17,8 +17,8 @@ description: 中文短剧/漫剧四阶段生产线唯一入口：写剧本、拆
 | 要拆角色/场景/道具、做资产设定、判断复用或新变体 | 读 `stages/assets/index.md`，走 assets |
 | 要拆分镜、做镜头表、写冻结关键帧、比较导演方案 | 读 `stages/storyboard/index.md`，走 storyboard |
 | 要审稿、查剧本/资产/连续性/提示词、做项目校准 | 读 `stages/review/index.md`，走 review |
-| 要写故事方向/大纲/细纲，还没到剧本 | 不用本文件，走 `story/story-development` |
-| 要写视频提示词或图像提示词 | 不用本文件，走 `video/video-prompting` / `image/illustration-prompt` |
+| 要写故事方向/大纲/细纲，还没到剧本 | 不用本文件，走 `story/creator-story-development` |
+| 要写视频提示词或图像提示词 | 不用本文件，走 `video/creator-video-prompt` / `image/creator-image-prompt` |
 
 ## 硬规则（IF → THEN）
 

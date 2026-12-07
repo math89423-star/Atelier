@@ -14,7 +14,7 @@ description: creator-video-prompt 的 PixAI 分支，写 PixAI 视频生成提�
 | 目标引擎是 PixAI 视频 / PixAI I2V | 按本文件出稿 |
 | 用户提「椿 / Tsubaki 视频 / PixAI 视频模型」 | 按本文件出稿，先按 §1 命名澄清确认是视频线而非图像线 |
 | 目标引擎是 MiniMax H3 | 不用本文件，走 `references/h3/h3.md` |
-| 要写图像提示词（Tsubaki.1/.2/.3） | 走 `image/illustration-prompt` 的引擎分支 |
+| 要写图像提示词（Tsubaki.1/.2/.3） | 走 `image/creator-image-prompt` 的引擎分支 |
 | API 自动化出视频 | 本文件不支持：PixAI API 不提供视频生成 |
 
 ## 命名澄清

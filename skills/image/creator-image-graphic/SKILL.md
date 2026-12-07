@@ -5,7 +5,7 @@ description: 平面设计 canonical，覆盖海报、封面、标题字、版式
 
 # Graphic Design（平面与版式）
 
-> 职责边界：本文件管**平面设计的网格、层级、字体、图像文字关系、导出规格**。色彩/光/材质口径归 `image/visual-aesthetics`；项目视觉方向归 `image/art-direction`；插画本体归 `image/illustration-prompt`；漫画分格/气泡归 `image/full-page-manga`。
+> 职责边界：本文件管**平面设计的网格、层级、字体、图像文字关系、导出规格**。色彩/光/材质口径归 `image/creator-image-aesthetics`；项目视觉方向归 `image/creator-image-art`；插画本体归 `image/creator-image-prompt`；漫画分格/气泡归 `image/creator-image-manga`。
 > 本文件不生成插画，不替代 Logo 的矢量绘制；需要矢量落盘时走 `creator-image-svg`。
 > 默认视觉：Atelier 主打二次元；海报/封面里的插画与图形语言默认 `anime-cel`；纯 Logo/信息图可走 `vector`，属于单品类例外，不把整张海报改写实。
 

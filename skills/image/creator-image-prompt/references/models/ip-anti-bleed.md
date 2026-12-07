@@ -1,6 +1,6 @@
 # IP Anti-Bleed（IP 角色换装防污染）
 
-> 本文件是 `creator-image-prompt` 的跨引擎 IP 换装策略，不负责 IP 查证、角色 tag 规范化或模型覆盖判断。IP 解析归 `character/subject-identity` 的 IP resolver；brief 归 `creator-image-brief`。
+> 本文件是 `creator-image-prompt` 的跨引擎 IP 换装策略，不负责 IP 查证、角色 tag 规范化或模型覆盖判断。IP 解析归 `character/creator-character-identity` 的 IP resolver；brief 归 `creator-image-brief`。
 
 ## 输入
 
@@ -161,7 +161,7 @@ trial:
 - [x] 补默认服装上位词冲突表：V5 的 UC preset 与 `-1::tag::` / `-3::tag::` 分别怎么用。
 - [x] 补 negative 冲突检查表：默认件 vs 新服装同属性词。
 - [x] 与 `creator-image-brief` 的 `ip_identity` 字段对齐：见 `creator-image-brief/SKILL.md` 的 IP Identity 块。
-- [x] 与 `creator-character-identity` 的 IP resolver 对齐字段：`identity_resolution` 已在 `character/subject-identity/SKILL.md` 定义。
+- [x] 与 `creator-character-identity` 的 IP resolver 对齐字段：`identity_resolution` 已在 `character/creator-character-identity/SKILL.md` 定义。
 - [x] 补 `likeness_fidelity` 三档的可观察判据：见本文件 `likeness_fidelity` 表。
 - [x] 补“丢 tag 后靠生物特征”的最小字段集：发/眼/肤色标记/体型/标志配饰/outfit。
 - [x] 建模型试错记档模板：见本文件“试错记档模板”。

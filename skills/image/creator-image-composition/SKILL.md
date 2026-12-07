@@ -14,9 +14,9 @@ description: STEP2 机位与构图 canonical，规定景别、机位高度、焦
 | 用户说 STEP 2、姿态、机位、构图 | 按本文件出「姿态镜头 prompt × N + 透视明暗底」 |
 | 用户说透视底、明暗底、机位底 | 读 `references/camera-grammar.md` 的「透视底分级」L1/L2 |
 | 需要查机位词、高度阶梯、易混辨析、构图法、静帧裁切或透视底 | 读 `references/camera-grammar.md` |
-| 要写 H3 视频句、对齐行 | 不用本文件，走 `video/video-prompting` 的 H3 分支，只回来查机位词与落幅 |
+| 要写 H3 视频句、对齐行 | 不用本文件，走 `video/creator-video-prompt` 的 H3 分支，只回来查机位词与落幅 |
 | 只写 prompt 结构 | 不用本文件，走 `creator-image-prompt` |
-| 用户要项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/art-direction` / `image/style-lab` / `image/character-consistency`；本文件只定机位 |
+| 用户要项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/creator-image-art` / `image/creator-image-style` / `image/creator-image-consistency`；本文件只定机位 |
 
 ## 硬规则（IF → THEN）
 
@@ -88,7 +88,7 @@ negative 常驻：`empty room without figure, wrong camera angle, color, detaile
 | 落幅 | 终帧锐利定住（settle sharp），不许落在运动模糊里 |
 | 落幅信息 | 三选一：脸/手/物（十字架/信/门/窗/字）；落空=白推，判废 |
 | 动笔前 | 先答「这镜的落幅是哪件东西」；答不上来不许写运镜句 |
-| 写 H3 句 | 对齐行/四步路径/锚点 carry/时间预算回 `video/video-prompting` 的 H3 分支，本文件只定落幅是什么 |
+| 写 H3 句 | 对齐行/四步路径/锚点 carry/时间预算回 `video/creator-video-prompt` 的 H3 分支，本文件只定落幅是什么 |
 
 ## 镜头语法（双人/多图必守）
 

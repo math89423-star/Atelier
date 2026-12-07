@@ -143,5 +143,5 @@ description: creator-character-skin 的换装联动与焦点配色分支，管�
 ## 依据
 
 - 技能结构遵循 `skills/README.md` 的《SKILL.md 文档规范》。
-- 视觉焦点 / 三色 canonical 在 `character/character-design`；本文件只做皮肤层重排。
-- 服装部位矩阵 / 素体 / 工艺归 `character/costume-design` 与 `creator-character-garment`，本文件不重复。
+- 视觉焦点 / 三色 canonical 在 `character/creator-character-design`；本文件只做皮肤层重排。
+- 服装部位矩阵 / 素体 / 工艺归 `character/creator-character-costume` 与 `creator-character-garment`，本文件不重复。

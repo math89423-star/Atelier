@@ -5,14 +5,14 @@ description: S1-3b 服装细化唯一入口，做个性层服装与配饰设计�
 
 # Costume Design（S1-3b 服装细化）
 
-> 职责边界：本文件只做**个性层服装细化**：通用层复用 + 个性层 push 版 + 分层定级 + 换装素体。身份层（三锚/三色/选型单）归 `creator-character-design`，只引用不重定；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/character-skin-design`，本文件只接已定的 skin brief 做部位细化；画前几何/纹样/工艺检查读 `references/aesthetic-fashion.md`；代码落盘归 `creator-character-garment`；出图 prompt 归 `creator-image-prompt`。
+> 职责边界：本文件只做**个性层服装细化**：通用层复用 + 个性层 push 版 + 分层定级 + 换装素体。身份层（三锚/三色/选型单）归 `creator-character-design`，只引用不重定；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/creator-character-skin`，本文件只接已定的 skin brief 做部位细化；画前几何/纹样/工艺检查读 `references/aesthetic-fashion.md`；代码落盘归 `creator-character-garment`；出图 prompt 归 `creator-image-prompt`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
 | 用户要求细化服装、加配饰、做 S1-3b | 先读 `references/aesthetic-fashion.md` 锁方向，再从「执行流程」第 1 步开始 |
-| 用户要设计角色专属皮肤 / 换装皮肤 / 限定服 / 跑换角测试 | 不用本文件，先走 `character/character-skin-design` |
+| 用户要设计角色专属皮肤 / 换装皮肤 / 限定服 / 跑换角测试 | 不用本文件，先走 `character/creator-character-skin` |
 | 用户要求定妆、换装、出素体 | 走「换装素体」+「素体三母版」 |
 | 只定脸/发/体型/锚点 | 不用本文件，走 `creator-character-design` |
 | 只做画前几何、纹样、工艺检查 | 读 `references/aesthetic-fashion.md`，不单独展开服装细化 |

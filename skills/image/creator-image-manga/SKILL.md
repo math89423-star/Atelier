@@ -5,7 +5,7 @@ description: 整页漫画方案写法，把一页多格写成可直投 L-Port �
 
 # 整页漫画方案（Full-Page Manga）
 
-> 职责边界：本文件管整页多格的方案写法与版面。各家提示词形态仍按 `image/illustration-prompt/references/models/production-models.md` 对应轨道；本仓只起草方案，不直连生成，成品在 L-Port。
+> 职责边界：本文件管整页多格的方案写法与版面。各家提示词形态仍按 `image/creator-image-prompt/references/models/production-models.md` 对应轨道；本仓只起草方案，不直连生成，成品在 L-Port。
 > 默认视觉：Atelier 二次元漫剧页，默认 `anime-cel`。
 
 ## 激活条件
@@ -52,7 +52,7 @@ description: 整页漫画方案写法，把一页多格写成可直投 L-Port �
 | `B-bleed` 满版单格 | 不留 gutter，整页一张图，气泡沿留白区竖排 | 1 | 情绪转折与收束；一话最多 2 次 |
 | `C-split2` 上下双格 | 一条横切或斜切 gutter，上格特写、下格中景 | 2 | 呼吸节拍、时间跨度 |
 | `D-strip3` 三等分 | 横向三条等高 | 3 | 连续动作三阶段 |
-| `cover` 封面 | 满版插画 + 竖排标题字 + 角标 | 1 | 封面页；标题字走 `image/graphic-design` |
+| `cover` 封面 | 满版插画 + 竖排标题字 + 角标 | 1 | 封面页；标题字走 `image/creator-image-graphic` |
 
 - 页尺寸写死 `1664×2432`（2:3）；gutter 白线取页宽 1.5–2%，外框留白 2%。
 - `splash+insets` 属于页型 A 的变体：主格占 2×2，反应脸用 inset 小格贴角，一格干两件事。
@@ -118,7 +118,7 @@ SFX：Panel X「拟声词」
 | 引擎 | 写法 |
 | --- | --- |
 | Tsubaki.3（首选） | 按模板直接写 `Panel N: ...`，自然语言，禁 tag 堆；黑白页加 `black-and-white manga page`；气泡三件事全写；参考图用 `@imageN` |
-| NovelAI V5 | **混合输入，不是纯 tag 轨**：角色名 / 服装 / 发型用 tag 锚，版面与格位用句子写（「本页分四格；右上格…」逐格一句），再叠 `manga page, N panels, [layout], bold panel borders, gutters` 这类 composition tag 打底；写法细则读 `image/illustration-prompt/references/models/novelai-v5.md §4.5`；整页优先 Tsubaki，NAI 作备选 |
+| NovelAI V5 | **混合输入，不是纯 tag 轨**：角色名 / 服装 / 发型用 tag 锚，版面与格位用句子写（「本页分四格；右上格…」逐格一句），再叠 `manga page, N panels, [layout], bold panel borders, gutters` 这类 composition tag 打底；写法细则读 `image/creator-image-prompt/references/models/novelai-v5.md §4.5`；整页优先 Tsubaki，NAI 作备选 |
 | 本地 SDXL 系 | 每格一条 tag prompt + `panel layout` / `multiple panels` 构图 tag；按 `sdxl-local.md` 的 checkpoint 分支写；参考图用 IP-Adapter / ControlNet |
 | 第四类 | 确认后补；当前不写死引擎语法 |
 

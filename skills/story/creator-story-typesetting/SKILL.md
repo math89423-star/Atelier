@@ -5,7 +5,7 @@ description: 中文小说正文的标点、段落、对白、场景分隔与阅�
 
 # Novel Typesetting（小说正文排版）
 
-> 职责边界：本文件管小说正文的标点、段落、对白、场景分隔与阅读稿转换。剧情结构归 `story/story-development`；单集剧本生产归 `story/short-drama/stages/write`；前端通用布局与主题归 `frontend/frontend-aesthetics`。本文件只定义小说正文排版和 `/room` 阅读页正文契约，不重写剧情、不替代导演判断。
+> 职责边界：本文件管小说正文的标点、段落、对白、场景分隔与阅读稿转换。剧情结构归 `story/creator-story-development`；单集剧本生产归 `story/creator-story-short-drama/stages/write`；前端通用布局与主题归 `frontend/coding-frontend`。本文件只定义小说正文排版和 `/room` 阅读页正文契约，不重写剧情、不替代导演判断。
 
 ## 激活条件
 
@@ -43,7 +43,7 @@ description: 中文小说正文的标点、段落、对白、场景分隔与阅�
 3. 运行确定性清洗：
 
    ```bash
-   python skills/story/novel-typesetting/scripts/novelize.py --in draft.md --out draft.novel.md
+   python skills/story/creator-story-typesetting/scripts/novelize.py --in draft.md --out draft.novel.md
    ```
 
 4. 对清洗结果做人工校对，重点查说话人误判、嵌套引号、音效残句和转场语义。

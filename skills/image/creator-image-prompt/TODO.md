@@ -5,7 +5,7 @@
 ## 目标结构
 
 ```text
-skills/image/illustration-prompt/
+skills/image/creator-image-prompt/
 ├── SKILL.md                         # 共享 8-block、输出、自检、反模式
 ├── TODO.md
 └── references/
