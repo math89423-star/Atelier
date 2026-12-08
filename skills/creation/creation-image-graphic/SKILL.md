@@ -5,7 +5,7 @@ description: 平面设计 canonical，覆盖海报、封面、标题字、版式
 
 # Graphic Design（平面与版式）
 
-> 职责边界：本文件管**平面设计的网格、层级、字体、图像文字关系、导出规格**。色彩/光/材质口径归 `image/creation-image-aesthetics`；项目视觉方向归 `image/creation-image-art`；插画本体归 `image/creation-image-prompt`；漫画分格/气泡归 `image/creation-image-manga`。
+> 职责边界：本文件管**平面设计的网格、层级、字体、图像文字关系、导出规格**。色彩/光/材质口径归 `creation/creation-image-aesthetics`；项目视觉方向归 `creation/creation-image-art`；插画本体归 `creation/creation-image-prompt`；漫画分格/气泡归 `creation/creation-image-manga`。
 > 本文件不生成插画，不替代 Logo 的矢量绘制；需要矢量落盘时走 `creation-image-svg`。
 > 默认视觉：Atelier 主打二次元；海报/封面里的插画与图形语言默认 `anime-cel`；纯 Logo/信息图可走 `vector`，属于单品类例外，不把整张海报改写实。
 
@@ -39,6 +39,7 @@ description: 平面设计 canonical，覆盖海报、封面、标题字、版式
 | 信息图 | 一个图一个主张；数据/单位/来源三件齐全；不造数据 |
 | 导出 | 写 PNG/JPG/PDF/SVG 用途、尺寸、出血/边距；社媒写平台比例 |
 | 文案 | 标题 ≤2 行；副标题 ≤1 行；正文按版式给字数上限 |
+| 成人向 | 只做版式与遮挡，不写 tier；tier 回 `creation-image-adult` |
 
 ## 执行流程
 

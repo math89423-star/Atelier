@@ -5,7 +5,7 @@ description: 中文小说正文的标点、段落、对白、场景分隔与阅�
 
 # Novel Typesetting（小说正文排版）
 
-> 职责边界：本文件管小说正文的标点、段落、对白、场景分隔与阅读稿转换。剧情结构归 `story/creation-story-development`；单集剧本生产归 `story/creation-story-short-drama/stages/write`；前端通用布局与主题归 `frontend/coding-frontend`。本文件只定义小说正文排版和 `/room` 阅读页正文契约，不重写剧情、不替代导演判断。
+> 职责边界：本文件管小说正文的标点、段落、对白、场景分隔与阅读稿转换。剧情结构归 `skills/creation/creation-story-development/SKILL.md`；单集剧本生产归 `skills/creation/creation-story-short-drama/stages/write/index.md`；前端通用布局与主题归 `skills/coding/coding-frontend/SKILL.md`。本文件只定义小说正文排版和 `/room` 阅读页正文契约，不重写剧情、不替代导演判断。
 
 ## 激活条件
 
@@ -15,7 +15,7 @@ description: 中文小说正文的标点、段落、对白、场景分隔与阅�
 | 输入是 `screenplay_md`，含 `[SFX]`、`[连续性]`、`[转场]`、`角色（动作）：台词` | 读本文件 + `references/screenplay-to-prose.md`，先转阅读稿，不改源稿 |
 | 用户要求审查标点、对白、段首缩进、场景分隔 | 读本文件 + `references/typography.md`，只报问题与改法 |
 | 要改 `/room` 阅读页正文样式 | 读本文件 + `references/reader-ui.md`，遵守 CSS 契约并截图验收 |
-| 只写大纲、分镜、镜头或角色设定 | 不走本文件；按对应 `story/*`、`image/*` skill 执行 |
+| 只写大纲、分镜、机位或角色设定 | 不走本文件；分别转 `creation-story-development`、`creation-story-short-drama` 的分镜阶段、`creation-image-composition` 或 `creation-character-design` |
 
 ## 硬规则（IF → THEN）
 
@@ -43,7 +43,7 @@ description: 中文小说正文的标点、段落、对白、场景分隔与阅�
 3. 运行确定性清洗：
 
    ```bash
-   python skills/story/creation-story-typesetting/scripts/novelize.py --in draft.md --out draft.novel.md
+   python skills/creation/creation-story-typesetting/scripts/novelize.py --in draft.md --out draft.novel.md
    ```
 
 4. 对清洗结果做人工校对，重点查说话人误判、嵌套引号、音效残句和转场语义。

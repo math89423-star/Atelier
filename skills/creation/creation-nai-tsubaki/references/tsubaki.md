@@ -1,8 +1,8 @@
-# Tsubaki.3（PixAI）· 独立手册
+# Tsubaki.3（PixAI）· 与 NovelAI 通道的差异
 
-> **这份文件与 NAI 规则卡互不通用。** Tsubaki.3 是 DiT.3，不暴露 steps / CFG / sampler，吃连贯描述句，画风走 Style Recipe 与 Color Palette。
+> **本文件只放 NovelAI 通道视角下必须知道的 Tsubaki.3 差异**；Tsubaki.3 的提示词写法、五槽结构、参考图通道、Style Recipe / LoRA / 调色盘配置、面板参数、防崩坏细则，全部归 `creation/creation-model-tsubaki3`。
 > 拿 NAI 的「28 步 + 权重串 + Heavy 负面」去调它，等于用错工具。
-> 来源：PixAI 官方 docs / blog / 技术报告，2026-12 检索核过；社区口径标 C。明细见 `state` 之外的研究档（`/sdcard/粟萤/研究/2026-12-tsubaki3.md`、`2026-12-r2-tsubaki-styles.md`）。
+> 来源：PixAI 官方 docs / blog / 技术报告，2026-12 检索核过；社区口径标 C。
 
 ## T01 · 它是另一个模型，参数不通用
 
@@ -14,39 +14,6 @@ THEN 不要套 NAI 的 steps / CFG / sampler / UC 预设——它没有这些旋
 IF   想用 Tsubaki 救 NovelAI 的短板
 THEN 先明确救的是什么：参考图锁角色、还是画风更厚
 META Source: docs.pixai.art · pixai.art/tsubaki-3/report · 状态: Active
-```
-
-## T02 · 官方五槽：机位与光是「完成品」与「草图」的分界
-
-```
-槽 1  Subject       谁
-槽 2  Details       穿什么 / 做什么 / 什么表情
-槽 3  Framing & Camera  什么角度 / 多近
-槽 4  Light         从哪来 / 什么氛围
-槽 5  Style         插画 / 漫画 / 动画静帧 / 写实
-
-IF   画面像草图、没质感
-THEN 先补第 3、4 槽——官方点名这两槽最常被跳过，也正是成品的差别
-IF   写槽位
-THEN 成句，不成 tag 串；官方口号 "Describe It, Don't Tag It"，真正起作用的是介词与动词（谁在谁后面、什么照亮什么、谁看着谁）
-     专有名词与技术词（bokeh / rim light / wide-angle）留英文更准，其余可用中文写
-META Source: blog.pixai.art/en/tsubaki-3-prompt-guide/ · 状态: Active
-```
-
-## T03 · 商用工作流的另一套五段
-
-```
-① Style and effects   画风 / 光感 / 对比 / 机位 / 光圈 / 虚化
-② Content summary     一句话说清画面在发生什么
-③ Character description  每人外貌 + 姿态 + 位置（多角色必须逐个点名分配）
-④ Text design         图上文字
-⑤ Layout description  版式
-
-IF   做海报、封图、整页漫画
-THEN 用这一套（重排版与多角色）；单图插画用 T02 那套
-IF   画面有两个以上角色
-THEN 每人一段，位置与朝向写死；它不像 NAI 会自己分槽
-META Source: docs.pixai.art/docs/models/tsubaki3-workflow · 状态: Active
 ```
 
 ## T04 · 画师与风格串：能用，但没有官方语义
@@ -74,18 +41,6 @@ THEN 日常开（它把请求改写成训练时的方言，并补上你留空的
 META Source: blog.pixai.art/en/tsubaki-3-prompt-guide/ · docs.pixai.art · 状态: Active
 ```
 
-## T06 · 参考图两条通道
-
-```
-IF   要借姿势 / 摆放 / 氛围
-THEN 用 Base image——但角色也会被一起换掉
-IF   只想改一处、其余保留
-THEN 用提示框内的 reference slot，写清「改什么、保留什么」：
-     Change her hair color from black to pale silver, keeping her hairstyle, expression, outfit, and the background unchanged.
-     调用写 @image1；Smart Reference 最多 3 张
-META Source: 官方提示词指南 ch.02 + 发布公告 · 状态: Active
-```
-
 ## T07 · 已知短板
 
 - 手部与手指
@@ -108,3 +63,13 @@ META Source: 官方提示词指南 ch.02 + 发布公告 · 状态: Active
 | 要 2048 原生分辨率、要版式/嵌字、要参考图锁角色 | Tsubaki.3 |
 | 要画风实验（Style Recipe + Palette） | Tsubaki.3 |
 | 要成人向且要精细人体控制 | 先 NAI，崩了再换 Tsubaki |
+
+## 已归模型技能的内容
+
+| 原卡 | 去处 |
+| --- | --- |
+| T02 官方五槽 | `creation/creation-model-tsubaki3/references/tsubaki3-handbook.md` §2 |
+| T03 商用工作流五段 | 同上 §2 与 §6 |
+| T06 参考图两条通道 | 同上 §4 |
+| 五槽 / 语言 / 图上文字 / 漫画面板 / 防崩坏 | 同上 §2–§12 |
+| Style Recipe / LoRA / 调色盘 / 面板参数 | 同上 §0–§0.2 |

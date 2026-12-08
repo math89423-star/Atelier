@@ -5,14 +5,14 @@ description: S1-3b 服装细化唯一入口，做个性层服装与配饰设计�
 
 # Costume Design（S1-3b 服装细化）
 
-> 职责边界：本文件只做**个性层服装细化**：通用层复用 + 个性层 push 版 + 分层定级 + 换装素体。身份层（三锚/三色/选型单）归 `creation-character-design`，只引用不重定；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/creation-character-skin`，本文件只接已定的 skin brief 做部位细化；画前几何/纹样/工艺检查读 `references/aesthetic-fashion.md`；代码落盘归 `creation-character-garment`；出图 prompt 归 `creation-image-prompt`。
+> 职责边界：本文件只做**个性层服装细化**：通用层复用 + 个性层 push 版 + 分层定级 + 换装素体。身份层（三锚/三色/选型单）归 `creation-character-design`，只引用不重定；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `creation/creation-character-skin`，本文件只接已定的 skin brief 做部位细化；画前几何/纹样/工艺检查读 `references/aesthetic-fashion.md`；代码落盘归 `creation-character-garment`；出图 prompt 归 `creation-image-prompt`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
 | 用户要求细化服装、加配饰、做 S1-3b | 先读 `references/aesthetic-fashion.md` 锁方向，再从「执行流程」第 1 步开始 |
-| 用户要设计角色专属皮肤 / 换装皮肤 / 限定服 / 跑换角测试 | 不用本文件，先走 `character/creation-character-skin` |
+| 用户要设计角色专属皮肤 / 换装皮肤 / 限定服 / 跑换角测试 | 不用本文件，先走 `creation/creation-character-skin` |
 | 用户要求定妆、换装、出素体 | 走「换装素体」+「素体三母版」 |
 | 只定脸/发/体型/锚点 | 不用本文件，走 `creation-character-design` |
 | 只做画前几何、纹样、工艺检查 | 读 `references/aesthetic-fashion.md`，不单独展开服装细化 |
@@ -36,6 +36,7 @@ description: S1-3b 服装细化唯一入口，做个性层服装与配饰设计�
 | 评审 | 通用层只查一致性（与库存规格一字不差）；个性层才查大胆度与 signature 唯一性 |
 | 写现实词（毛混纺/贝壳扣/明线） | 只进结构位（S1-3a），味道位不给 |
 | 要出二次元味道 | 用形状词 + 点缀色：不对称、撞色、混材质三招优先 |
+| 构思夸张设计 | 从剪裁（偏移或放大一个轮廓）、疏密（一处集中、其余留白）、材质（对比反光或垂坠）中选抓手；定稿把感受词换成可画的结构、落点与材质，不增加素体或交付要求 |
 | 出现细链条/小字/多小物 | 降级为粗带/无字/少件；文字图案一律不写 |
 | 中文元素词要转 tag | 先查 `booru-pictag-get.autocomplete_tags`；`costume.html` 有校对 tag 与搭配台，优先查它 |
 | 需要同类画法例文 | `civitai.search_images`（withMeta=true 拿 prompt/negative/steps） |

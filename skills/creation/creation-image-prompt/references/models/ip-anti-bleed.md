@@ -1,6 +1,6 @@
 # IP Anti-Bleed（IP 角色换装防污染）
 
-> 本文件是 `creation-image-prompt` 的跨引擎 IP 换装策略，不负责 IP 查证、角色 tag 规范化或模型覆盖判断。IP 解析归 `character/creation-character-identity` 的 IP resolver；brief 归 `creation-image-brief`。
+> 本文件是 `creation-image-prompt` 的跨引擎 IP 换装策略，不负责 IP 查证、角色 tag 规范化或模型覆盖判断。IP 解析归 `creation/creation-character-identity` 的 IP resolver；brief 归 `creation-image-brief`。
 
 ## 输入
 
@@ -65,7 +65,8 @@
 | Tsubaki.3 | 自然语言强调新服装 | 短 negative；正向描述优先 | reference slot / base image | 不用 tag 权重语法 |
 | NovelAI V5 | 数值/括号权重 | Undesired Content + 权重 | Precise Reference | 注意 token 与多角色上限 |
 | 本地 SDXL 系 | tag 权重 | negative + 局部重绘/ControlNet | IP-Adapter / ControlNet | 取决于 checkpoint 与工作流 |
-| 第四类 | 待定 | 待定 | 待定 | 确认后填 |
+| Seedream 5.5 | 无权重机制；靠提示词正向描述 | 无 negative prompt | 多参考图（最多 10 张，prompt 里用「图1」「图2」引用） | 不支持 negative；参考图无需带透明通道 |
+| MiniMax H3 Image | 无权重机制；靠提示词正向描述 | 无 negative prompt | 图片编辑 1~16 张参考图，prompt 里用「图1」「图2」引用 | 不支持 negative、mask、透明背景 |
 
 ### NovelAI V5 专用交接
 
@@ -161,7 +162,7 @@ trial:
 - [x] 补默认服装上位词冲突表：V5 的 UC preset 与 `-1::tag::` / `-3::tag::` 分别怎么用。
 - [x] 补 negative 冲突检查表：默认件 vs 新服装同属性词。
 - [x] 与 `creation-image-brief` 的 `ip_identity` 字段对齐：见 `creation-image-brief/SKILL.md` 的 IP Identity 块。
-- [x] 与 `creation-character-identity` 的 IP resolver 对齐字段：`identity_resolution` 已在 `character/creation-character-identity/SKILL.md` 定义。
+- [x] 与 `creation-character-identity` 的 IP resolver 对齐字段：`identity_resolution` 已在 `creation/creation-character-identity/SKILL.md` 定义。
 - [x] 补 `likeness_fidelity` 三档的可观察判据：见本文件 `likeness_fidelity` 表。
 - [x] 补“丢 tag 后靠生物特征”的最小字段集：发/眼/肤色标记/体型/标志配饰/outfit。
 - [x] 建模型试错记档模板：见本文件“试错记档模板”。

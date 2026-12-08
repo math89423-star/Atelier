@@ -136,3 +136,4 @@ SFX: quiet room tone — fabric rustle — a single slow exhale
 
 - 分镜页"首帧"：构图要锁 → Start Frame（Keyframe）；只要身份 → `@image1`（Multi-Reference）。二者互斥，交付时标注。
 - 组装引擎选 `pixai` 时，本项目按本文件格式出稿：`@image1` 行 + `[0-Xs]` beat + 相机动词 + `SFX:` 行。
+- 交付前核对所选模型与内容模式，见 `model-lineup.md`。仅当选定模式不支持原内容、且任务需要另出兼容版本时，按 `creation-video-nsfw` 第 7 节另出等时长合规版；不默认增加交付件，也不把不支持的内容改词后重投。

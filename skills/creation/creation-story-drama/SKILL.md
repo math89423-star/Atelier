@@ -15,7 +15,7 @@ description: 外部 Atlas/Seedance 的短剧/漫剧导演适配器，借九宫�
 | 用户在本仓做 Atelier 短剧/漫剧（默认） | 不用本文件，走 `creation-story-short-drama` |
 | 用户要在本仓产出外部适配方案 | 只出 `image_prompt` / `motion_prompt` / 导演判断；不执行生成 |
 | 用户要求实际生成九宫格或视频 | 说明生成在外部 Atlas 侧，本仓不跑脚本、不持 key |
-| 用户要写单集剧本或分镜 | 不用本文件，走 `story/creation-story-short-drama/stages/write` / `story/creation-story-short-drama/stages/storyboard` |
+| 用户要写单集剧本或分镜 | 不用本文件，走 `creation/creation-story-short-drama/stages/write` / `creation/creation-story-short-drama/stages/storyboard` |
 
 ## 硬规则（IF → THEN）
 
@@ -169,3 +169,39 @@ Static Description: Panama Canal at midnight, concrete walls, still black water,
 - IF 外部适配器出现 boy/girl/child/少年/孩子 THEN 判不合格；Atelier 本仓按 `creation-character-identity` 走。
 - IF 外部适配器写镜面/水面反射镜头 THEN 判不合格；Atelier 本仓不套这条。
 - IF 声称 Atlas 唯一/第一家 THEN 判不合格。
+
+## 示例
+
+输入：用户说「用 Atlas 给我做一条 15 秒的雨夜追车短剧，九宫格先给我看」。
+
+决策：命中「明确要走外部 Atlas/Seedance」→ 读本文件。选 Archetype = Pursuit（距离拉近/拉开）。
+本仓不跑生成脚本、不持 key，只出方案；外部平台的年龄词与真人脸限制只在本适配器内生效。
+
+输出：
+
+```text
+【导演判断】九宫格节拍 9 格 / Archetype = Pursuit / 镜头语言：距离由远拉近，最后一格拉开留白
+【提示词方向】
+image_prompt 要点：
+  A 3x3 comic book page with 9 panels depicting a rainy-night car chase through narrow alleys.
+  Read order: left-to-right, top-to-bottom.
+  Panel 1: 一辆白色轿车冲进雨夜窄巷，尾灯拉出红色光带
+  Panel 2: 司机的手在方向盘上收紧，指节发白
+  Panel 3: 后视镜里出现两束远光
+  Panel 4: 车身擦过巷墙，溅起水花
+  Panel 5: 副驾的人回头看了一眼，雨水糊在车窗上
+  Panel 6: 巷口出现，远处是亮着灯的码头
+  Panel 7: 白色轿车猛地左转，车身侧滑
+  Panel 8: 两束远光在巷口停住，没有跟出来
+  Panel 9: 码头空地上只剩一道湿车辙，雨还在下
+  Style: cinematic comic panel, high contrast, cold blue palette with red tail-light accents,
+         bold black panel borders with thin white gutters.
+  Consistent character appearance across all panels.
+motion_prompt 方向：三段式（Style & Mood → Dynamic Description → Static Description），
+  写场景里真实发生的追车动作，不写「镜头扫过漫画页」；cut 之间用 Hard cut to ...
+【边界】只做导演判断，不执行生成；生成在外部 Atlas 侧，本仓不跑脚本、不持 key。
+```
+
+反例（判不合格）：把外部平台的「不用 boy/girl/child」当成 Atelier 全仓规则，
+写进 `creation-character-identity` 的年龄轴 → 外部合规只在本适配器内有效，不得回流。
+

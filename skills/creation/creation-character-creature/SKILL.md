@@ -5,8 +5,8 @@ description: 非人类角色设计 canonical，覆盖生物、怪物、兽人、
 
 # Creature & Mecha Design（非人类角色设计）
 
-> 职责边界：本文件只管**非人类身体结构、物种逻辑、机械结构、尺度与剪影**。人类主体类型/年龄/身份块归 `character/creation-character-identity`；脸/发/性格归 `creation-character-design`；角色皮肤概念归 `creation-character-skin`；服装细化归 `creation-character-costume`；场景尺度归 `image/creation-image-environment`；跨图一致性归 `image/creation-image-consistency`。
-> 人形角色的手/脚/肢体完整性仍读 `image/creation-image-prompt/references/anatomy-integrity.md`；本文件只补非人类增量。
+> 职责边界：本文件只管**非人类身体结构、物种逻辑、机械结构、尺度与剪影**。人类主体类型/年龄/身份块归 `creation/creation-character-identity`；脸/发/性格归 `creation-character-design`；角色皮肤概念归 `creation-character-skin`；服装细化归 `creation-character-costume`；场景尺度归 `creation/creation-image-environment`；跨图一致性归 `creation/creation-image-consistency`。
+> 人形角色的手/脚/肢体完整性仍读 `creation/creation-image-prompt/references/anatomy-integrity.md`；本文件只补非人类增量。
 > 默认视觉：Atelier 二次元；非人类/机甲按 `anime-cel` 的剪影可读性设计，不默认照片写实或 3D 渲染。
 
 ## 激活条件

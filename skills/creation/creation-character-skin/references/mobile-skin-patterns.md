@@ -112,6 +112,7 @@ description: creation-character-skin 的手游皮肤模式分支，提供七种�
 | 锚点过载 | 五类锚点全锁 + 多个新钩子 | 删到 3 类锚点 + 1 个钩子 |
 | 钩子无来源 | 物件好看，但说不出她为什么带 | 写 `origin`：来自哪段性格 / 经历 |
 | 通用高定 | 衣服很完整，但换角测试两个目标都通过 | 判“谁穿都对”，回炉重做 |
+| 换装改身份 | 改动角色年龄、体型或脸部身份特征 | 保持已定身份；年龄和体型回 `creation-character-identity`，脸部锚点回 `creation-character-design`，成人向构图与遮挡回 `creation-image-adult` |
 
 ## 快速选型
 

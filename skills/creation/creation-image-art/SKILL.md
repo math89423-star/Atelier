@@ -5,6 +5,7 @@ description: 项目级美术方向 canonical，从 brief 到 moodboard、style b
 
 # Art Direction（项目美术方向）
 
+> 本文件负责项目级视觉命题、形状语言、参考与反参考、资产清单和镜头清单；角色身份归 `creation-character-identity`，单图提示词归 `creation-image-prompt`，静图分级及遮挡归 `creation-image-adult`。
 > 本文件不写引擎字段，不生成图，不替代 `creation-image-composition` 的单镜机位规则。
 > 默认风格：Atelier 主打二次元，未指定画风时一律以 `anime-cel` 二次元平涂为项目主风格；只有用户明确要求其他画风，或单品类例外（Logo/信息图/3D 资产）才切换。
 

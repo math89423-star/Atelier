@@ -5,7 +5,7 @@ description: 跨品类视觉美学组件，统一色彩三层、光影三要素�
 
 # Visual Aesthetics（通用视觉美学）
 
-> 职责边界：本文件只定跨品类美学口径（色彩/光影/材质/风格分级组件）。项目级方向、Style Bible、moodboard 归 `image/creation-image-art`；画风矩阵与引擎风格选择归 `image/creation-image-style`；服饰美学归 `character/creation-character-costume/references/aesthetic-fashion.md`；角色转译归 `creation-character-design`；机位归 `creation-image-composition`；prompt 组装归 `creation-image-prompt`。
+> 职责边界：本文件只定跨品类美学口径（色彩/光影/材质/风格分级组件）。项目级方向、Style Bible、moodboard 归 `creation/creation-image-art`；画风矩阵与引擎风格选择归 `creation/creation-image-style`；服饰美学归 `creation/creation-character-costume/references/aesthetic-fashion.md`；角色转译归 `creation-character-design`；机位归 `creation-image-composition`；prompt 组装归 `creation-image-prompt`。
 > 每条有出处（历史沉淀 / Mage / booru），出处总表见 `memory/reference/prompt-provenance.md`。
 > 默认项目主风格由 `creation-image-art` / `creation-image-style` 决定，Atelier 默认 `anime-cel`；本文件只提供色彩/光/材质/风格分级组件，不改主风格。
 
@@ -14,12 +14,12 @@ description: 跨品类视觉美学组件，统一色彩三层、光影三要素�
 | IF | THEN |
 | --- | --- |
 | 用户说配色、光影、材质、质感、风格分级 | 按本文件四节给组件口径 |
-| 用户说定调、美术指导、视觉方向 | 不用本文件，走 `image/creation-image-art` |
+| 用户说定调、美术指导、视觉方向 | 不用本文件，走 `creation/creation-image-art` |
 | 故事/剧本需要视觉基调 | 先定风格分级与色彩三层，再进写作 |
 | 要画具体款式 | 不用本文件，走 `creation-character-costume` / `creation-character-garment` |
 | 要定机位/景别/透视 | 不用本文件，走 `creation-image-composition` |
-| 用户要项目级方向 / Style Bible / moodboard / 资产清单 | 不用本文件，走 `image/creation-image-art` |
-| 用户要画风矩阵 / 多种画风对比 / 引擎风格选择 | 不用本文件，走 `image/creation-image-style` |
+| 用户要项目级方向 / Style Bible / moodboard / 资产清单 | 不用本文件，走 `creation/creation-image-art` |
+| 用户要画风矩阵 / 多种画风对比 / 引擎风格选择 | 不用本文件，走 `creation/creation-image-style` |
 
 ## 硬规则（IF → THEN）
 

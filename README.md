@@ -313,7 +313,7 @@ dsh 版本异常时先 `./cmd.bash dsh status` 核对版本与挂载路径。
 Atelier/
 ├── frontend/        Vue 3 三栏壳：LeftNav / 工作区 / RightChat
 ├── backend/         Flask 14 蓝图 + 服务层 + JSON 真源
-├── skills/          7 域 28 份 SKILL.md（单一源头；加载规范 LOADING.md）
+├── skills/          3 大类 61 份 SKILL.md（源头 Agent-Skills；加载规范 LOADING.md）
 ├── character/       角色设定与回执
 ├── memory/          蓝图 / 计划 / 契约 / 参考 / 踩坑
 ├── test/            纯标准库集成测试

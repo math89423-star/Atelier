@@ -5,6 +5,7 @@ description: 角色专属服饰/皮肤概念设计入口，从角色锚点、母
 
 # Character Skin Design（角色专属服饰设计）
 
+> 职责边界：本文件管**角色专属皮肤概念**：皮肤命题、锚点守恒、主题轴、换装联动（服装 / 发型 / 配饰 / 妆容 / 姿态）、剪影 / 焦点 / 配色方向、叙事钩子、换角测试。身份层（母题 / 三锚 / 三色 / 视觉焦点 / 配色三层）归 `creation-character-design`，只引用不重定；发型身份点与单改发型归 `creation-character-design`；具体服装部位矩阵、配饰细化、换装素体归 `creation-character-costume`；画前几何 / 纹样 / 工艺归 `creation/creation-character-costume/references/aesthetic-fashion.md`；flat 落盘归 `creation-character-garment`；跨图一致性归 `creation-image-consistency`；出图 prompt 归 `creation-image-prompt`；成人向 tier / 遮挡归 `creation-image-adult`。
 
 ## 激活条件
 
@@ -45,6 +46,7 @@ description: 角色专属服饰/皮肤概念设计入口，从角色锚点、母
 | 细链条 / 小字 / 多小物 | 降级为粗带 / 无字 / 少件 |
 | 输出交付 | 必带 `anchor_lock` 与 `swap_test`，不能只给情绪描述 |
 | 需要选皮肤类型 | 读 `references/mobile-skin-patterns.md` 的七型表，选 1 主型 + 最多 1 辅型 |
+| 成人向皮肤 | 先读 `creation-image-adult` 定 tier / 遮挡，再回本文件；本文件只做服装概念 |
 
 ## 皮肤命题（先写这一句）
 

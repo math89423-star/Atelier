@@ -6,7 +6,7 @@ description: STEP 1 角色身份层设计，从一句话母题到性格视觉化
 # Character Design（STEP 1 角色设定）
 
 > 职责边界：本文件管**身份层**：母题 → 性格视觉化 → 脸/发/体型 → 脸标 → 三锚 → 形状母题 → 视觉焦点 → 配色三层 → 服装语言初定 → `character.md`。
-> 主体类型、年龄带、成年锚、性别呈现、体型/物种轴归 `character/creation-character-identity`，本文件只引用其 identity block；非人类身体结构归 `creation-character-creature`；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `character/creation-character-skin`；服装加饰定样归 `creation-character-costume`；画前方向与品类几何归 `creation-character-costume/references/aesthetic-fashion.md`；flat 代码落盘归 `creation-character-garment`；出图 prompt 归 `creation-image-prompt`；机位归 `creation-image-composition`。
+> 主体类型、年龄带、成年锚、性别呈现、体型/物种轴归 `creation/creation-character-identity`，本文件只引用其 identity block；非人类身体结构归 `creation-character-creature`；角色专属皮肤命题 / 锚点守恒 / 换角测试归 `creation/creation-character-skin`；服装加饰定样归 `creation-character-costume`；画前方向与品类几何归 `creation/creation-character-costume/references/aesthetic-fashion.md`；flat 代码落盘归 `creation-character-garment`；出图 prompt 归 `creation-image-prompt`；机位归 `creation-image-composition`。
 > 默认视觉：Atelier 二次元；脸/发/体型按 `anime-cel` 的可读性设计，不默认写实人脸。
 > canonical：三锚、三色、选型单、对标规则以本文件为准，其余 skill 只引用不重定。
 
@@ -20,7 +20,7 @@ description: STEP 1 角色身份层设计，从一句话母题到性格视觉化
 | 用户要写或改 `character.md` | 先过「身份评审清单」，再按「输出格式」落盘 |
 | 用户要做角色专属皮肤 / 换装皮肤 | 不用本文件；身份未冻结先回本文件，冻结后走 `creation-character-skin` |
 | 只做服装细化或换装 | 不用本文件，走 `creation-character-costume` |
-| 只做画前几何/纹样检查 | 不用本文件，走 `creation-character-costume/references/aesthetic-fashion.md` |
+| 只做画前几何/纹样检查 | 不用本文件，走 `creation/creation-character-costume/references/aesthetic-fashion.md` |
 
 ## 硬规则（IF → THEN）
 
@@ -117,7 +117,7 @@ description: STEP 1 角色身份层设计，从一句话母题到性格视觉化
 | 出方案前要对标 | 次数限 1-3 次；优先级：同气质 > 同身份 > 同配色；三项全中只借 1 件，避免仿作 |
 | 查同类角色 | 用 `booru-pictag-get.danbooru_get_character_profile`，产出「借/不借」清单 |
 | 找同类画法例文 | 用 `civitai.search_images`（withMeta=true） |
-| 对标有结论 | 注明来源；沉淀为 tag/结论，不预拉全量 |
+| 对标有结论 | 记录可核验的作品、页面或图例及其支持的观察；区分官方设定、可复核的资料、社区样例和项目经验。无法追溯的观察只作发散线索，不写成通用定律；沉淀为 tag/结论，不预拉全量 |
 
 ## 改动量级（动手前先声明，量级外不讨论）
 

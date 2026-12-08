@@ -36,6 +36,7 @@ description: 透明立绘与立牌 canonical，覆盖去背景、alpha 蒙版、
 | 裁切 | 头顶/脚底留安全边；9:16 全身不切脚，1:1 半身不切头 |
 | 导出 | PNG RGBA；分辨率按用途；文件名标 `transparent` / `standee` |
 | 批量 | 同一角色多姿态共用同一套边缘标准；逐张过三底检查 |
+| 成人向 | 只做透明化，不改 tier；tier 回 `creation-image-adult` |
 
 ## 执行流程
 

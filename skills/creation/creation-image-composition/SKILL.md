@@ -5,6 +5,8 @@ description: STEP2 机位与构图 canonical，规定景别、机位高度、焦
 
 # Composition Camera（STEP2 机位构图）
 
+> 职责边界：机位词表、构图法、透视底、镜头语法、Scene Bible 空间覆盖以本文件为准。prompt 八段画面描述顺序（8-block）与 Vague ban 归 `creation-image-prompt`；人体完整性、肢体归属、手/脚检查与防崩坏修复归 `creation/creation-image-prompt/references/anatomy-integrity.md`；项目方向/画风矩阵/跨图一致性分别归 `creation-image-art` / `creation-image-style` / `creation-image-consistency`；静图成人向 tier/遮挡/裁切归 `creation-image-adult`；SVG 图层归 `creation-image-svg`；H3 句式、对齐行、时间预算归 `creation-video-prompt` 的 H3 分支（本文件只定落幅是什么、运镜动因，不写 H3 句）。
+> 姿势本身（躯干朝向 / 重心 / 四肢落点 / 接触点 / 支撑面 / 视线）的定义处是 `creation-image-brief` 的姿势规格与确认闸门；本文件只管机位与落幅，不另造姿势确认流程。
 > 默认视觉：Atelier 二次元；本文件只定机位与落幅，不写风格头；风格头默认 `anime-cel`，交给 `creation-image-prompt` 编译。
 
 ## 激活条件
@@ -14,9 +16,10 @@ description: STEP2 机位与构图 canonical，规定景别、机位高度、焦
 | 用户说 STEP 2、姿态、机位、构图 | 按本文件出「姿态镜头 prompt × N + 透视明暗底」 |
 | 用户说透视底、明暗底、机位底 | 读 `references/camera-grammar.md` 的「透视底分级」L1/L2 |
 | 需要查机位词、高度阶梯、易混辨析、构图法、静帧裁切或透视底 | 读 `references/camera-grammar.md` |
-| 要写 H3 视频句、对齐行 | 不用本文件，走 `video/creation-video-prompt` 的 H3 分支，只回来查机位词与落幅 |
+| 要写 H3 视频句、对齐行 | 不用本文件，走 `creation-video-prompt` 的 H3 分支，只回来查机位词与落幅 |
 | 只写 prompt 结构 | 不用本文件，走 `creation-image-prompt` |
-| 用户要项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/creation-image-art` / `image/creation-image-style` / `image/creation-image-consistency`；本文件只定机位 |
+| 用户要项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `creation-image-art` / `creation-image-style` / `creation-image-consistency`；本文件只定机位 |
+| 画面是成人向静图 | 先读 `creation-image-adult` 定 tier/遮挡/裁切；本文件只定机位与落幅 |
 
 ## 硬规则（IF → THEN）
 
@@ -88,7 +91,7 @@ negative 常驻：`empty room without figure, wrong camera angle, color, detaile
 | 落幅 | 终帧锐利定住（settle sharp），不许落在运动模糊里 |
 | 落幅信息 | 三选一：脸/手/物（十字架/信/门/窗/字）；落空=白推，判废 |
 | 动笔前 | 先答「这镜的落幅是哪件东西」；答不上来不许写运镜句 |
-| 写 H3 句 | 对齐行/四步路径/锚点 carry/时间预算回 `video/creation-video-prompt` 的 H3 分支，本文件只定落幅是什么 |
+| 写 H3 句 | 对齐行/四步路径/锚点 carry/时间预算回 `creation-video-prompt` 的 H3 分支，本文件只定落幅是什么 |
 
 ## 镜头语法（双人/多图必守）
 

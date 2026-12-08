@@ -121,19 +121,16 @@ Atelier/                  # ~/projects/Atelier
 
 ## 6. 技能说明（skills/）
 
-- canonical 路径：`skills/<领域>/<名称>/SKILL.md`，目录名 = `name` = 正文英文名，全小写 kebab-case。
-- 7 个领域：`backend` / `engineering` / `frontend` / `character` / `image` / `story` / `video`。
-- 30 份技能一览在 `skills/README.md`，加载顺序与触发矩阵在 `skills/LOADING.md`；**写 skill 前先读那里的《SKILL.md 文档规范》**。
+- canonical 路径：`skills/<大类>/<名称>/SKILL.md`，目录名 = `name` = 正文英文名，全小写 kebab-case。
+- 3 大类：`coding`（8）/ `creation`（36）/ `tool`（17）；源头是 Agent-Skills，Atelier 只做部署副本，不再维护第二套 canonical。
+- 份数与加载顺序见 `skills/README.md`、`skills/LOADING.md`；**写 skill 前先读那里的《SKILL.md 文档规范》**。
+- 受限创作能力不进公开仓：`creation-image-adult` / `creation-video-nsfw` 放在 `local-modules/skills/nsfw/`（gitignore），运行期经 `/root/.dsh/skills-imported` 挂载。
 
-| 领域 | 份数 | 什么时候读 |
+| 大类 | 份数 | 什么时候读 |
 | --- | --- | --- |
-| `backend/coding-backend` | 1 | 加蓝图 / 资源建模 / 统一信封 / 落盘位置 |
-| `engineering/coding-self-review` | 1 | 动手前取证 / 最小 diff / 自审 / 收尾门禁 |
-| `frontend/coding-frontend` | 1 | tokens / 三栏布局 / 三态 / 懒加载 / 性能 |
-| `creation/creation-character-*` | 6 | 主体轴（creator-character-identity）、人设（creator-character-design）、非人类（creator-character-creature）、皮肤概念（creator-character-skin）、服装细化（creator-character-costume）、款式图（creator-character-garment） |
-| `image/*` | 13 | 项目方向、画风矩阵、机位构图、需求 brief、prompt 组装（四家引擎/二次元分支）、一致性、后期、场景道具、平面版式、透明立绘、整页漫画、视觉美学、SVG |
-| `creation/creation-story-*` | 4 | 故事开发（发散/大纲/细纲）、短剧四阶段（creator-story-short-drama）、小说正文排版、外部 Atlas/Seedance 适配器 |
-| `video/*` | 3 | 深度拉片、视频提示词（H3/PixAI 双分支） |
+| `coding/*` | 8 | 代码实现、方案、审查、Git、运维；Atelier 自有工程的自查仍走 `coding-self-review` |
+| `creation/*` | 36 | 角色、图像、故事、视频、语音、UI；入口与旁路见 `skills/LOADING.md` |
+| `tool/*` | 17 | Agent 编排、记忆、工作区、Bot 调试、运维、检索、人格与专项工具 |
 
 硬规则：
 

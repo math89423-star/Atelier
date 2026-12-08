@@ -6,6 +6,7 @@ description: 角色主体轴 canonical，定义 subject_type / age_band / body_t
 # Subject Identity（主体轴与身份块）
 
 > canonical：`subject_type` / `age_band` / `subject_tag` / `identity block` 以本文件为准，下游只引用不重定。
+> 职责边界：本文件确认主体身份，不定内容档位。静图分级、遮挡与裁切归 `creation-image-adult`；视频或单图动画分级归 `creation-video-nsfw`。下游各自应用媒介规则，不改写身份块。
 
 ## 激活条件
 
@@ -15,7 +16,7 @@ description: 角色主体轴 canonical，定义 subject_type / age_band / body_t
 | 用户点名男性 / 女性 / 非二元 / 非人类 / 群体角色 | 先读本文件，确定 `subject_type` 与 `subject_tag` |
 | 用户要求统一年龄锚，或同一角色在不同图里年龄感漂移 | 读本文件 `age_band` 与 `adult_anchor` 规则 |
 | 用户要不同体型、不同剪影、不同身高 | 读本文件 `body_type` 规则 |
-| 用户要同一角色多图 / 三视图 / 跨集连续性 | 本文件出 identity block，再进 `image/creation-image-consistency` |
+| 用户要同一角色多图 / 三视图 / 跨集连续性 | 本文件出 identity block，再进 `creation/creation-image-consistency` |
 | 用户点名已有 IP 角色 / 问“模型认不认识这个角色” | 先解析 IP，输出 `identity_resolution`；再进 `creation-image-brief` / `creation-image-prompt` |
 | 只改服装 / 只改脸发 / 只写 prompt | 不用本文件；皮肤概念走 `creation-character-skin`，服装细化走 `creation-character-costume`，脸发走 `creation-character-design`，prompt 走 `creation-image-prompt` |
 | 只做非人类生物/机甲结构 | 先读本文件定 species，再进 `creation-character-creature` |

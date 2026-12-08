@@ -1,6 +1,6 @@
 # 交接到 creation-video-prompt
 
-> 本文件只把**镜头表**整理成 handoff 包，不定义 PixAI 字段、参考图语法、音频开关或提示词模板。执行句编译一律回 `video/creation-video-prompt/references/pixai/pixai.md`。本文件不写 API。
+> 本文件只把**镜头表**整理成 handoff 包，不定义 PixAI 字段、参考图语法、音频开关或提示词模板。执行句编译一律回 `creation/creation-video-prompt/references/pixai/pixai.md`。本文件不写 API。
 
 ## Handoff 包字段
 
@@ -78,7 +78,7 @@ negative_notes: colorization, extra panels, bubble distortion, text change, flic
 | PixAI 字段名/JSON | 本文件不定义 | `creation-video-prompt/references/pixai/pixai.md` |
 | API endpoint / 轮询 | 官方 API 不出视频 | 不写；人工网页/App 生成 |
 | 长台词/口型指令 | 模型不保证 | 后期配音/贴字 |
-| 通用景别定义/焦段 | 不是本层 canonical | `image/creation-image-composition` |
+| 通用景别定义/焦段 | 不是本层 canonical | `creation/creation-image-composition` |
 
 ## 交接回执
 

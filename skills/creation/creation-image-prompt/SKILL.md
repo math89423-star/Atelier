@@ -1,29 +1,30 @@
 ---
 name: creation-image-prompt
-description: prompt 组装 canonical，把已完成的画面语义编译成可直出的英文提示词，覆盖 8-block、双轨输出、Vague ban、Scene Bible、云端大场面母版、四类引擎族提示词、人体完整性/防崩坏与二次元立绘发散。Atelier 默认 anime-cel 二次元平涂；当用户提供结构化画面描述、要求 prompt 设计或评审、点名 STEP 2、选/写 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系，或需要参考图感知的提示词结构时使用。口语化 idea 或缺少主体、动作、场景、光线的输入先走 image/creation-image-brief。
+description: prompt 组装 canonical，把已完成的画面语义编译成可直出的英文提示词，覆盖 8-block、双轨输出、Vague ban、Scene Bible、云端大场面母版、模型路由与分流、人体完整性/防崩坏与二次元立绘发散；具体模型的写法与参数归各 creation-model-* 技能。Atelier 默认 anime-cel 二次元平涂；当用户提供结构化画面描述、要求 prompt 设计或评审、点名 STEP 2、选模型或要写 Tsubaki.3 / NovelAI V5 / 本地 SDXL / Seedream / MiniMax H3 Image 的提示词，或需要参考图感知的提示词结构时使用。口语化 idea 或缺少主体、动作、场景、光线的输入先走 creation/creation-image-brief。
 ---
 
 # Illustration Prompt（prompt 组装 canonical）
 
-> 职责边界：8-block、双轨输出、风格头、Vague ban、tag 转译、MCP prompt 检索以本文件为准。口语化需求的理解、默认补全、待定项和画面语义卡归 `image/creation-image-brief`，本文件接收已完成画面语义并编译为目标引擎提示词。**Atelier 默认 `anime-cel` 二次元平涂**；未指定画风时直接按默认写，不改写实/厚涂，也不先反问。人体完整性、肢体归属、手/脚检查与防崩坏修复归 `references/anatomy-integrity.md`；机位/构图/透视词表归 `creation-image-composition`，只引用不重定；SVG 图层归 `creation-image-svg`；整页漫画版面归 `creation-image-manga`；Scene Bible 只写 prompt 措辞，空间覆盖表归 composition。项目方向/画风矩阵/跨图一致性/后期/透明立绘分别走 `creation-image-art` / `creation-image-style` / `creation-image-consistency` / `creation-image-editing` / `creation-image-standee`。四类引擎族与二次元发散是分支：见 `references/models/production-models.md` 与 `references/anime-divergence.md`。
+> 职责边界：8-block、双轨输出、风格头、Vague ban、tag 转译、MCP prompt 检索以本文件为准。口语化需求的理解、默认补全、待定项和画面语义卡归 `creation/creation-image-brief`，本文件接收已完成画面语义并编译为目标引擎提示词。**Atelier 默认 `anime-cel` 二次元平涂**；未指定画风时直接按默认写，不改写实/厚涂，也不先反问。人体完整性、肢体归属、手/脚检查与防崩坏修复归 `references/anatomy-integrity.md`；机位/构图/透视词表归 `creation-image-composition`，只引用不重定；SVG 图层归 `creation-image-svg`；整页漫画版面归 `creation-image-manga`；Scene Bible 只写 prompt 措辞，空间覆盖表归 composition。项目方向/画风矩阵/跨图一致性/后期/透明立绘分别走 `creation-image-art` / `creation-image-style` / `creation-image-consistency` / `creation-image-editing` / `creation-image-standee`。五个模型技能与二次元发散是分支：见 `references/models/production-models.md` 与 `references/anime-divergence.md`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
-| 用户提供口语化 idea、模糊中文创意，或缺少主体/动作/场景/光线 | 先走 `image/creation-image-brief`，完成画面语义后再回本文件 |
+| 用户提供口语化 idea、模糊中文创意，或缺少主体/动作/场景/光线 | 先走 `creation/creation-image-brief`，完成画面语义后再回本文件 |
 | 用户提供结构化画面描述或 `creation-image-brief` 场景卡 | 按「8-block」编译出稿 |
 | 用户说 STEP 2 | 按「8-block」出稿，并查 `creation-image-composition` |
 | 任务是 prompt 设计、发散、评审 | 按本文件执行，不生成图片 |
 | 用户还在 STEP 1（母题/身份/配色/选型） | 先走 `creation-character-design`，再回本文件 |
 | 要定机位词、景别、透视 | 查 `creation-image-composition`，不在此重定 |
 | 用户没指定画风 / 只要二次元 | 直接按 `anime-cel` 默认写，不读 `creation-image-style`、不反问 |
-| 目标引擎是 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系 / 第四类 | 读 `references/models/production-models.md`，再读对应 `references/models/<family>.md` |
+| 目标引擎是 Tsubaki.3 / NovelAI V5 / 本地 SDXL 系 / Seedream / MiniMax H3 Image | 读 `references/models/production-models.md` 选模型，再进对应 `skills/creation/creation-model-<名>/SKILL.md` |
+| 要写某个模型的具体提示词、参数、参考图通道 | 不用本文件，直接进对应 `creation-model-*` 技能 |
 | 画面出现可见人体、手、脚、双人接触、复杂姿势、低机位全身或动作镜 | 先读 `references/anatomy-integrity.md`，过「四个预算」与「风险矩阵」，再写 prompt |
 | 要做二次元立绘、动态壁纸母图或主视觉发散 | 读 `references/anime-divergence.md`；基础 8-block 仍按本文件 |
-| 用户要写整页漫画 | 走 `image/creation-image-manga` |
-| 用户要做项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `image/creation-image-art` / `image/creation-image-style` / `image/creation-image-consistency`；本文件只做单图 prompt |
-| 用户要做生成后修图 / 透明立绘 | 走 `image/creation-image-editing` / `image/creation-image-standee`；本文件不写后期流程 |
+| 用户要写整页漫画 | 走 `creation/creation-image-manga` |
+| 用户要做项目级视觉方向 / 画风矩阵 / 跨图一致性 | 分别走 `creation/creation-image-art` / `creation/creation-image-style` / `creation/creation-image-consistency`；本文件只做单图 prompt |
+| 用户要做生成后修图 / 透明立绘 | 走 `creation/creation-image-editing` / `creation/creation-image-standee`；本文件不写后期流程 |
 
 ## 硬规则（IF → THEN）
 
@@ -51,7 +52,7 @@ description: prompt 组装 canonical，把已完成的画面语义编译成可�
 | 留白 | 必须带位置：`negative space on the upper third for text` |
 | 要器材感（仅自然语言轨） | 用具体器材字符串：`shot on Sony A7R V, 35mm f/1.4, Fujifilm Classic Negative film simulation`；tag 轨写不出来，写了等于无效词 |
 | 写摄影/镜头/影调词 | 先分轨。自然语言轨（Tsubaki.3 / Seedream / 云端）吃 `35mm`、`f/1.8`、`backlighting`、`rim light`、影调分析；tag 轨（SDXL）只写 booru 有锚的等效词：`depth of field` / `blurry background` / `bokeh` / `backlighting` / `rim lighting` / `lens flare` / `light rays` / `matte` / `glossy`；NovelAI 是混合轨，句子可用但器材词同样无锚。禁照抄 `35mm`、`f/1.8`、`middle values`、`blown out`、`hard specular against ...`——无锚无效，堆多还会把画面推向半写实 |
-| 写 NovelAI prompt | 混合型输入：命名项（角色名 / 服装 / 发型 / 瞳色）用 tag，关系项（主体在画面哪侧、留白在哪、手往哪举、道具在谁手上、谁挡住谁）必须用句子；结构细则读 `references/models/novelai-v5.md §4.5` |
+| 写 NovelAI prompt | 混合型输入：命名项（角色名 / 服装 / 发型 / 瞳色）用 tag，关系项（主体在画面哪侧、留白在哪、手往哪举、道具在谁手上、谁挡住谁）必须用句子；结构细则读 `skills/creation/creation-model-novelai-v5/references/novelai-v5-handbook.md §4.5` |
 | 写 negative | 每镜现配，只点名本镜真实风险；禁通用长单 |
 | 正文已写明的风险 | 不重复进 negative（正负同词正文赢） |
 | 目标模型无 negative 栏（按对应家族文档确认） | 不写 negative，不填“有框就填” |
@@ -129,6 +130,9 @@ description: prompt 组装 canonical，把已完成的画面语义编译成可�
 | 要留白 | 写位置 |
 | 要器材感（仅自然语言轨） | 写具体机身/镜头/胶片模拟；tag 轨不写 |
 | 抽检形容词 | 随机抽 3 个，形不成画面的删 |
+| 核对主焦点 | 从成稿回读第一眼看谁、在做什么；无主次的装饰降为背景，不另造焦点 |
+| 写服装与布景 | 只描述本景别可见的剪裁、层叠和材质；有空间层次时用可见遮挡和相对位置区分前、中、后景 |
+| 写多光源 | 说明谁是主光、谁是环境光，反光来自哪个可见表面；核对阴影方向与主光位置一致 |
 
 Vague ban 表（自然语言正文禁用）：`cinematic / epic / masterpiece / stunning / spectacular / perfect / premium / 4K / 8K / HD / high quality / texture-rich`。
 - 替换示例：`史诗感`→`IMAX + 35mm f/4 + 低饱和灰蓝`；`精致`→`film grain + 金属拉丝 + 布面纹`。
@@ -204,21 +208,21 @@ Vague ban 表（自然语言正文禁用）：`cinematic / epic / masterpiece / 
 | 引擎族 | 规则 |
 | --- | --- |
 | NovelAI V5 | 质量尾由 `Add Quality Tags` 档位决定：Standard = `very aesthetic, masterpiece, no text`；Light = `very aesthetic, amazing quality, no text`；复杂度另加 `high complexity`；保留 `depthness` / `location`；已追加的不重复；权重 `1.3::tag::`，无位置衰减 |
-| PixAI Tsubaki.3 | 质量段写本镜可见的线条、上色和材质特征。按 `references/models/tsubaki3.md` §0.1 从收藏夹选风格 Recipe、配色板并定 Helper 状态；LoRA 由操作者自挂。 |
+| PixAI Tsubaki.3 | 质量段写本镜可见的线条、上色和材质特征。按 `skills/creation/creation-model-tsubaki3/references/tsubaki3-handbook.md` §0.1 从收藏夹选风格 Recipe、配色板并定 Helper 状态；LoRA 由操作者自挂。 |
 | 本地 SDXL 系 | 按 checkpoint 子家族取质量词；Pony/Illustrious/Anima 不互相硬套；TODO 补实测 profile |
-| 第四类 | TODO：确认引擎族后补 |
+| Seedream / MiniMax H3 Image | TODO：确认引擎族后补 |
 
 ## 按需知识（先读再写）
 
 | IF 出现信号 | THEN 读 |
 | --- | --- |
-| 要选/写四类引擎族的提示词 | `references/models/production-models.md`；再按家族读 `tsubaki3.md`、`novelai-v5.md`、`sdxl-local.md`、`fourth-family.md` |
-| 要写 NovelAI V5 的 PR / IP 换装 / Effort / Opus 成本 | 读 `references/models/novelai-v5-reference.md` |
+| 要选/写五个模型技能的提示词 | `references/models/production-models.md`；再按家族读 `skills/creation/creation-model-tsubaki3/references/tsubaki3-handbook.md`、`skills/creation/creation-model-novelai-v5/references/novelai-v5-handbook.md`、`skills/creation/creation-model-sdxl-local/references/sdxl-local-handbook.md`、`skills/creation/creation-model-seedream/SKILL.md`、`skills/creation/creation-model-h3-image/SKILL.md` |
+| 要写 NovelAI V5 的 PR / IP 换装 / Effort / Opus 成本 | 读 `skills/creation/creation-model-novelai-v5/references/novelai-v5-reference.md` |
 | 要定画质目标 / 引擎质量词 | `references/models/quality-profiles.md` |
 | 要做 IP 角色换装防污染 | `references/models/ip-anti-bleed.md` |
 | 要做二次元立绘、动态壁纸母图或主视觉发散 | `references/anime-divergence.md` |
 | 要画可见人体、手、脚、双人接触、复杂姿势、低机位全身或动作镜 | `references/anatomy-integrity.md` |
-| 要写整页漫画 | `image/creation-image-manga` |
+| 要写整页漫画 | `creation/creation-image-manga` |
 | 要定机位/景别/透视 | `creation-image-composition` |
 
 ## 执行流程
@@ -235,7 +239,7 @@ Vague ban 表（自然语言正文禁用）：`cinematic / epic / masterpiece / 
 
 ```text
 【Prompt Pack】
-engine: <Tsubaki.3 / NovelAI V5 / SDXL / 第四类>
+engine: <Tsubaki.3 / NovelAI V5 / SDXL / Seedream / MiniMax H3 Image>
 branch: <Standard / Flash / Full / Curated / 子家族>
 quality_profile: <来自 quality-profiles.md>
 reference_policy: <借什么 / 不借什么>
@@ -247,7 +251,7 @@ risk: <最可能崩坏的点>
 - 画质目标与质量 profile 来自 `references/models/quality-profiles.md`，不即兴写质量词。
 - IP 换装时标 `Anti-Bleed` 策略层级；无 IP 时省略。
 - 可选给 kebab-case 文件名建议。
-- Tsubaki.3 按 `references/models/tsubaki3.md` §0.2 交付配置单，`raw_prompt` 填五槽自然语言成稿。单独要求提示词时只交付成稿。
+- Tsubaki.3 按 `skills/creation/creation-model-tsubaki3/references/tsubaki3-handbook.md` §0.2 交付配置单，`raw_prompt` 填五槽自然语言成稿。单独要求提示词时只交付成稿。
 
 ## 自检
 
@@ -298,3 +302,38 @@ risk: <最可能崩坏的点>
 - IF Tsubaki.3 Flash 直接当最终稿 THEN 判不合格：重点图回 Standard，Flash 只作草稿。
 - IF IP 换装只写“角色名 + 新衣服”，不拆生物特征与默认服装 THEN 判不合格：走 `ip-anti-bleed.md`。
 - IF 默认服装 negative 压到新服装目标词 THEN 判不合格：只压具体默认件，不用上位词。
+
+## 本机口径（主人当面定，覆盖上文默认）
+
+> 这一节是这台机器上的既定要求，不是建议。与上文默认冲突时，以本节为准。
+
+### T0 商用级画质档（默认）
+
+默认 T0：Pixiv 单图那档精度。T1（番剧平涂）只在明确要番剧截帧感时使用；两档风格词互斥，混写会被拽回 T1——「不够精细」的第一因通常是档位选错，不是细节写少了。
+
+| IF | THEN |
+| --- | --- |
+| 出单图成品 | **T0**：风格头用官方可核词 `official art, game cg, painterly` + `high contrast` + `year 2025`，细节交给特效词与负权重，不靠形容词 |
+| 要番剧截帧、漫剧分镜 | **T1**：`anime key visual, cel shaded anime` + 平涂／两级阴影／干净线稿；不得用于单图成品 |
+| 写 T0 风格头 | 禁 `cel shading` / `flat colours` / `thick lineart` / `clean lineart` / `anime screencap` / `2D tv anime`——这些在语料里全是低精度触发器 |
+| 写 T0 光影 | 只用实存特效词：`backlighting` / `sidelighting` / `light rays` / `sunbeam` / `spotlight` / `window light` / `bloom` / `lens flare` / `bokeh` / `depth of field` / `diffraction spikes`；阴影深度用 `depthness`（NovelAI V5 专有） |
+| 写 T0 服装段 | 每件至少一个可画的物理事实：面料、褶的走向与压痕、金属件、缝线、纽扣、袖口卷起的厚度；只写款式名判不合格 |
+| 判断「画面太素」 | 依次查三处：前景是否空、光是否有质感、背景是否只有一面墙；不靠加质量词解决 |
+
+### 交付格式（F08）
+
+```
+IF   把提示词交给主人
+THEN ✅ 整段放进 ``` 代码块（他那边能一键复制）
+     ✅ 末尾只加一条「图像分辨率比例建议」：尺寸 + 比例 + 一句理由
+     ❌ 不写机位／表情三块／不该出现那三行自检
+```
+
+### 四条实战铁律
+
+1. **亮度抢焦。** 画面里最亮的东西一定抢焦点；主体要看向某处，那条路径上不能有更亮的物体。
+2. **视线必须给落点。** `not looking at anything` 等于没写，默认值是看镜头；必须写"看哪里"并配负面 `looking at viewer, eye contact`。
+3. **裁切边界用肯定句。** `legs not visible` 拦不住；改成 `the frame ends at her waist, nothing below her waist is shown`。
+4. **名词要能画出形状。** `doorway` 会被画成窗；写成 `an open door with a white door frame, the corridor beyond it pitch dark` 才画对。
+
+同源两条：情绪类图景别下限收到腰上；部位不许计数（用 `curled toes` 这类状态词）。

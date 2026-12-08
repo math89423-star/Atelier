@@ -1,6 +1,6 @@
 # Tsubaki Video 能力与限制
 
-> 只服务 `creation-video-tsubaki` 的镜头设计判断；型号参数、参考图语法、音频开关与提示词字段以 `video/creation-video-prompt/references/pixai/pixai.md` 为准。本文件不写可调用 API。
+> 只服务 `creation-video-tsubaki` 的镜头设计判断；型号参数、参考图语法、音频开关与提示词字段以 `creation/creation-video-prompt/references/pixai/pixai.md` 为准。本文件不写可调用 API。
 
 ## 型号
 

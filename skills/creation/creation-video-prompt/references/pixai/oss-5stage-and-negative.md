@@ -3,7 +3,7 @@
 > 来源（MIT）：
 > - `jnMetaCode/ai-shortfilm-prompts/methodology.md`（5-stage，Mx-Shell 体系）
 > - `templates/project-planner.md`、`multi-shot-narrative.md`、`genre-camera-sop.md`、`camera-move-library.md`、`negative-prompts.md`
-> 本文件只借结构与措辞纪律，不改变 `video/creation-video-prompt` 的 PixAI 分支口径；
+> 本文件只借结构与措辞纪律，不改变 `creation/creation-video-prompt` 的 PixAI 分支口径；
 > 与 H3 格式互不通用，交付前先确认目标引擎。
 
 ## 1. 5-Stage（顺序不乱）

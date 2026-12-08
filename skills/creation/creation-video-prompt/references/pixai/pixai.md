@@ -5,6 +5,8 @@ description: creation-video-prompt 的 PixAI 分支，写 PixAI 视频生成提�
 
 # PixAI Video Prompting（creation-video-prompt 的 PixAI 分支）
 
+> 职责边界：本文件只编译 PixAI 视频的参考素材、时间分块、运镜与声音字段，不与 MiniMax H3 格式混用。内容分级归 `creation-video-nsfw`；静图提示词归 `creation-image-prompt`。
+>
 > 兼容性：纯本地文件，无需 API。来源见文末「依据」。
 
 ## 激活条件
@@ -14,7 +16,7 @@ description: creation-video-prompt 的 PixAI 分支，写 PixAI 视频生成提�
 | 目标引擎是 PixAI 视频 / PixAI I2V | 按本文件出稿 |
 | 用户提「椿 / Tsubaki 视频 / PixAI 视频模型」 | 按本文件出稿，先按 §1 命名澄清确认是视频线而非图像线 |
 | 目标引擎是 MiniMax H3 | 不用本文件，走 `references/h3/h3.md` |
-| 要写图像提示词（Tsubaki.1/.2/.3） | 走 `image/creation-image-prompt` 的引擎分支 |
+| 要写图像提示词（Tsubaki.1/.2/.3） | 走 `creation-image-prompt` 的引擎分支 |
 | API 自动化出视频 | 本文件不支持：PixAI API 不提供视频生成 |
 
 ## 命名澄清
@@ -155,11 +157,14 @@ Add special sound effects for scene transitions.
 | 模型自造物理（凭空出现水池） | 没点明超现实 | 直说 `this is a dream, no physical realism needed` |
 | 要溶解却每次硬切 | 过渡没给桥 | 给可动画物理介质（镜子/帘子/花瓣） |
 
+## 内容模式与素材限制
 
 | IF | THEN |
 | --- | --- |
-| 走 `Normal` 档 | 仅 SFW；直白内容必被挡 |
-| `V4.0 Preview` 被挡 | 先降级或换素材，不死磕（Preview 模型部分内容类型暂不支持） |
+| 选择内容模式 | 核对当前账户与模型的实际选项，以 `references/pixai/model-lineup.md` 的模式与模型区分为准；输入参考图也须符合所选模式的限制 |
+| 走 `Normal` 档 | 仅限 SFW（适合公开场合的内容） |
+| 需要判定视频内容分级 | 转 `creation-video-nsfw`，本分支不定义分级 |
+| `V4.0 Preview` 不支持该内容 | 采用所选模型和模式明确支持的内容及素材；仍不支持则停止该版本 |
 
 ## 硬限制
 

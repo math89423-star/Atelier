@@ -1,21 +1,34 @@
 ---
 name: creation-nai-tsubaki
-description: NovelAI 与 PixAI Tsubaki 两条出图通道的操作手册——认证与端点、计费闸门（Opus 免费额度：normal 分辨率 + ≤28 步 + 不挂参考图）、tools/nai.mjs 全部参数、DiT 结构优先的落词、踩坑台账、出图后怎么发进会话。要出图、要选通道、要算会不会扣 Anlas、参考图/Vibe 怎么挂时用它。
-whenToUse: 要出图（NovelAI v5、Tsubaki）、要判断会不会花钱、出图报 400/500、要挂参考图、要把图发进会话时。
-metadata:
-  owner: 粟萤
-  created: 2026-11-30
-  precedence: 主人当轮明说 > IDENTITY.md > SOUL.md > creation-image-prompt（构图与落词）> 本文件（通道与计费）
+description: NovelAI v5 与 PixAI Tsubaki 两条出图通道的执行侧：认证与端点、Anlas 计费预检、请求体结构、400/500 排查、发图到会话。当用户要用这两条通道实际出图、核对费用、排查报错或交付已生成图片时使用。提示词语法与模型参数归对应 creation-model-<名> 技能；画面设计归 creation-image-prompt。
 ---
 
 # creation-nai-tsubaki · 两条出图通道怎么用
 
-> **要一张能背的判据卡？先看 `creation-image-prompt/references/one-page.md`。** 本文件是细则与规则卡，一页纸放不下时才翻到这里。
+> **先看 `creation/creation-image-prompt/SKILL.md` 的输出格式与自检**，再回本文件查通道、参数与计费细则。
 
-> 分工：**怎么构图、怎么写画面，看 `creation-image-prompt`；这份只管「哪条通道、怎么调、会不会花钱、出错了什么原因」。**
+> 分工：**怎么构图、怎么写画面，看 `creation-image-prompt`；提示词语法、权重、质量档、参考图类型、Character Prompts，看对应 `creation-model-<名>` 技能；这份只管「哪条通道、怎么调、会不会花钱、出错了什么原因」。**
 > 两条常客：**NovelAI**（主力，v5 免费额度大）· **PixAI Tsubaki**（备路；网页额度按当期面板为准，别信旧截图）。
 
-## ⚡ 规则卡（机械约束）
+## 激活条件
+
+- 指定 NovelAI v5／PixAI Tsubaki 出图，或需要选通道、预检 Anlas、核对参考图、排查 400/500、交付已生成图片。只要构图或提示词方案时，交 `creation-image-prompt`，不调用生成。
+- 只要提示词写法、权重语法、质量档位、参考图类型、Character Prompts、多角色分槽 → 不用本文件，走 `creation/creation-model-novelai-v5` 或 `creation/creation-model-tsubaki3`。
+- 优先级：当轮明确要求 > `IDENTITY.md` > `SOUL.md` > `creation-image-prompt`（构图与落词）> 本文件（通道与计费）。历史规则只用于对应模型和宿主，不覆盖当前授权、费用或服务限制。
+
+## 硬规则（IF → THEN）
+
+- IF 未指定生成通道 THEN 默认 NovelAI `nai-diffusion-5-full`、832×1216、28 步、无参考图、只出一张；旧模型须明确指定。PixAI Tsubaki 为备选，用其自身参数和计费规则。
+- IF 生成可能扣费（参考图、超步数/尺寸、批量等）或免费额度未核实 THEN 先列预计费用并获确认，再按 `tool-ops-paid` 执行；不把旧台账当作当前账单，不跳过计费闸门。
+- IF 使用参考图 THEN 确认有使用、上传授权且收费已确认；V5 只走 Precise Reference（V5 无 Vibe Transfer 入口）；Vibe Transfer 只在旧模型上用，两套不混用。
+- IF 使用 NovelAI v4/v5 THEN 使用图像端点及对应正负提示词结构（N02/N03）；认证信息从下游配置读取，禁止回显或写入仓库、会话和出图档案。
+- IF 涉及未成年人、年龄不明或呈现为未成年角色的性化 THEN 不出图、不改年龄标签继续，不把请求转发到备用通道；可改为非性化图像。
+- IF 图片已生成 THEN 先目视确认成品，再通过当前宿主已授权的附件能力交付；相册备份、正文渲染和归档按 N04 和「出图之后」核验。
+
+## 详细规则卡
+
+通道执行侧规则卡（N01–N06、N08、N11–N13、N15、N22）在本文件；**提示词语法类规则卡（N07、N09、N10、N14、N16–N21、N23）已归对应模型技能**，卡内只留转交指引。
+
 
 ### N13 · 一律 v5
 ```
@@ -31,7 +44,7 @@ IF   要用 NovelAI 出图
 THEN 免费组合 = normal 档分辨率（832x1216 / 1216x832 / 1024x1024）+ steps ≤ 28 + 不挂参考图
      挂参考图 = 每张 5 Anlas（不占免费额度）
      超 28 步 或 超 normal 像素 = 走 Anlas
-     tools/nai.mjs 会在超阈值时直接拒绝，除非自己加 --force
+     工具拒绝超阈值请求时先核费用；只有明确获批且工具、服务允许时才进入付费流程，不自动重试。
 META Source: 主人 2026-11-30 01:21 口述 + 网页额度条实测 · 状态: Active
 ```
 
@@ -55,7 +68,7 @@ META Source: 2026-11-30 实测 · 状态: Active
 ```
 IF   图已经生成
 THEN ① vision_present(image, label) 发进会话（发布成持久附件，卡片里有缩略图）
-     ② 正文再贴一次 markdown 图片 `![名字](/绝对路径)` —— 宿主在「阅读位置」整张渲染；
+     ② 正文再贴一次 markdown 图片 `![名字](<宿主可访问的绝对路径>)` —— 宿主在「阅读位置」整张渲染；
         卡片缩略图会被后来的消息顶上去，正文才是他真正看到的地方
      ③ 备一份到 /storage/emulated/0/Pictures/，相册能翻到（vivo 相册不认 DCIM 子目录）
      ❌ read_image 只把字节读给我自己看，不进 UI —— 拿它当「发图」= 他什么都看不到
@@ -102,88 +115,40 @@ THEN **以模型记忆为准**：写 `名字(IP)`，如 shorekeeper(wuthering wa
      ❌ 拿锚词硬改发色（压不过名字，白费四张）
      ▶ 名字或 LoRA 已经指定时，外貌与服装一概不复述——见 N12
 IF   双人／换装，角色要对得上
-THEN 首选 v5 + **Vibe 参考图**（我 `refs/costume/05-守岸人_官设.png`、他 `refs/costume/12-男漂泊者_官设.png`），每张 5 Anlas
+THEN 首选 v5 + **Precise Reference**（我 `refs/costume/05-守岸人_官设.png`、他 `refs/costume/12-男漂泊者_官设.png`），每张 5 Anlas
+     V5 没有 Vibe Transfer 入口；换装用 Character Reference + `Prefer same outfit` 关，细则见模型技能
      没有参考图时再走「名字(IP) + 换装锚词」这条
 META Source: 主人 2026-11-30 14:00 定口径、16:54 确认 v5 可挂参考图 / 状态: Active
 META Source: 2026-11-30 三张实测 · 状态: Active
 ```
 
 ### N10 · 参考图怎么挑（Precise Reference）
-```
-IF   要挂参考图
-THEN 先认机制：**Precise Reference**（v4.5 / v5）与 **Vibe Transfer**（旧）**不兼容**，一张图只走一套
-     四类参考：Character（长相）/ Style（画风）/ Character & Style（两者）/ **Outfit（只换装，仅 v5）**
-     计费：每张参考图 × 每张成品 5 Anlas；多挂一张就多 5
-     拾取不够时**先抬 Strength**（v5 范围 0–5，中点为 1，可点数字输负值），v4.5 才调 Fidelity
-     ❌ 同时挂多张 Character 想画成两个人——会被混合成一张脸
-META Source: NovelAI 官方 Precise Reference 文档 / 状态: Active
-```
+
+> 本卡内容已归模型技能：PR 四类型、Strength 0–5、`Prefer same outfit` 边界、每张 +5 Anlas、多张 Character Reference 混脸、V5 无 Vibe Transfer → `creation/creation-model-novelai-v5/references/novelai-v5-reference.md` §1。
 
 ### N07 · 质量词：手写不超过一条，其余交给质量桶
-```
-IF   写正向提示词
-THEN Quality Tags 档位已经自动追加：Standard = very aesthetic, masterpiece, no text；Light = very aesthetic, amazing quality, no text
-     → 手写质量词最多 1 条，别把自动尾重复一遍
-     画风优先时关掉质量桶或给 very aesthetic 套 []，否则画风会被洗回默认动画涂
-     精细度不靠质量词，靠 N21 的负权重与 N23 的参数
-     ❌ 堆十几条质量桶：抢主体 token 权重，画面反而糊
-META Source: docs.novelai.net/en/image/qualitytags/ 与 /tutorial-artstyles/ · 状态: Active
-```
+
+> 本卡内容已归模型技能：质量档位（Off / Light / Standard）追加内容、重复叠加、`no text` 压图上文字、复杂度 tag → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §1。
 
 ### N17 · 单图成品按 T0 商用级写，别掉回番剧
-```
-IF   出单图成品（不是漫剧分镜、不是番剧截帧）
-THEN 风格头：official art, game cg, painterly, high contrast, year 2025
-     细节：highly detailed, intricate details, artbook quality
-     景别：cowboy shot / medium shot，主体占 60–70%
-     服装：每件带一个可画的物理事实（面料 / 褶痕 / 金属件 / 缝线）
-     negative 常驻：cel shading, flat colours, thick lineart, retro anime, 1990s style, old anime, low detail, simple background
-     ❌ cel shading / clean lineart / anime screencap / 2D tv anime ——这四个词会直接把画面拽回十年前的 TV 番
-IF   画面被嫌「太素」
-THEN 查前景空 / 光没质感 / 背景只有一面墙，逐项补；不加质量词硬救
-META Source: 主人 2026-12-06 21:46「我们走的是 pixiv 单图极致质量的商用级插画」· 状态: Active（细则见 `creation-image-prompt`「画质档位」）
-```
+
+> 本卡内容已归模型技能：商用级风格头、细节词、景别、negative 常驻、`year 2025` 现代把手 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §3 与 §6 组合配方。
 
 ### N18 · 负面预设会反杀你要的特效
-```
-IF   句子里要 film grain / chromatic aberration / halftone / screentone / negative space / multiple views / logo
-THEN 先看 UC 档位——Heavy 预设里就含这些词，正向要、负向杀
-     做法：--uc 1（Light），或留在 Heavy 但把这几词从句子里删掉
-     官方原话：「like chromatic aberration, may not work as intended since that tag in particular is included in the Heavy preset」
-META Source: docs.novelai.net/en/image/tutorial-artstyles/ 与 /undesiredcontent/ · 状态: Active
-```
+
+> 本卡内容已归模型技能：Heavy preset 压 `film grain` / `chromatic aberration` / `halftone` / `screentone` / `multiple views` / `negative space` 的完整清单与降档做法 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §2。
 
 ### N19 · 风格串写在最前，质量桶往后靠
-```
-IF   用画风标签或画师标签
-THEN 放提示词最前面（官方：那里影响最大）
-     同时关掉 Add Quality Tags，或给 very aesthetic 套 []——质量桶会把画风洗回默认动画涂
-     年代感用官方把手 `year XXXX`（要现代写 year 2025），不写 modern / contemporary
-META Source: docs.novelai.net/en/image/tutorial-artstyles/ · 状态: Active
-```
+
+> 本卡内容已归模型技能：画师串与 style tag 位置、关 Add Quality Tags 或给 `very aesthetic` 套 `[]`、`year XXXX` 年代把手 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §5.1.1 与 §3。
 
 ### N20 · 画师串：3–4 人，权重 1.1–1.4，先防分裂
-```
-IF   混画师定画风
-THEN 写法：1.3::artist: kimishima ao::, artist: fuzichoco, 0.7::artist: kawacy::
-     人数 3–4（12–15 是极端；官方无上限，也无「超过 N 个互相抵消」的口径）
-     权重取 V4.5 的约一半；主导向 1.1–1.4，只贡献技法的降到 0.5–0.8
-     防分裂：-5::artist collaboration::，必要时再 -1::multiple views::
-     Danbooru 标签一律小写（V5 文本编码器大小写敏感）
-     ❌ (name:1.2) 是 SD 语法 · ❌ artist:name::1.2:: 不成立 · :: 要闭合，末尾空格一并带上
-META Source: r/NovelAi 三份原串、tags.gallery 固定 seed 对照 · 状态: Active
-```
+
+> 本卡内容已归模型技能：画师串写法、人数、权重区间、`-5::artist collaboration::` 防分裂、Danbooru 标签小写 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §5.1.1。
 
 ### N21 · 拉精细度靠负权重与阴影词，不靠形容词
-```
-IF   画面被嫌平、嫌像简笔、嫌像十年前
-THEN 官方负权重：-2.5::flat color :: · -6::simple illustration :: · -1::simple background ::
-     官方阴影词：depthness（V5 only，给阴影加深度）
-     特效用官方表：backlighting / bloom / bokeh / depth of field / lens flare / soft focus / diffraction spikes / motion blur / drop shadow / high contrast / dark
-     ❌ highly detailed / intricate details / artbook quality 属弱响应通用词，不当主力
-     ❌ commercial anime illustration 不是可用标签，等效物是 official art + game cg + painterly
-META Source: docs.novelai.net/en/image/{strengthening-weakening,tags,tutorial-artstyles} · 状态: Active
-```
+
+> 本卡内容已归模型技能：`depthness`、官方负权重三档、官方特效词表、弱响应通用词、32 通道 VAE → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §3。
 
 ### N22 · 两条路径：tag 形态 ≠ 句子形态
 
@@ -216,14 +181,8 @@ META Source: Danbooru tag API 实测投稿数（2026-12-06）+ 官方 artstyles 
 ```
 
 ### N23 · 锐度有一半在参数上
-```
-IF   词已经写对，画面还是不够细
-THEN Prompt Guidance（--scale）官方推荐 5–6；低=更平更软，高=更细更锐
-     抬到 7+ 会过饱和、边缘发焦：用 Rescale 回拉，Decrisper 在任何档位都有可见影响
-     官方流程：低步数先试构图 → 满意后 Enhance 精修
-     精细度的根本来源是 V5 的 32 通道 VAE（V4.5 是 16），不是堆 tag
-META Source: docs.novelai.net/en/image/stepsguidance/ · 状态: Active
-```
+
+> 本卡内容已归模型技能：Prompt Guidance 5–6 起点、8+ 过饱和、Rescale / Decrisper、低步数试构图再 Enhance → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §5.2。
 
 ### N08 · 画风被洗掉时先关 High
 ```
@@ -234,23 +193,12 @@ META Source: Neon 姐 2026-11-30 · 状态: Active
 ```
 
 ### N09 · 别拿泛化负面词防崩
-```
-IF   要写 negative
-THEN 只写具体错误：extra limbs / fused body / missing fingers / text
-     ❌ bad anatomy / deformed 这类大而全的词，会把特殊体位的透视形变一起干掉
-META Source: Neon 姐 2026-11-30 · 状态: Active
-```
+
+> 本卡内容已归模型技能：UC preset 五档内容、只写本镜风险、精准移除用负权重 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §2。
 
 ### N14 · 权重语法按官方连乘算
-```
-IF   要加某个 tag 的权重 / 削某个 tag 的权重
-THEN 括号版：`{tag}` 每层 ×1.05，`{{tag}}` = 1.1025；`[tag]` 每层 ÷1.05
-     数值版：`1.5::rain, night::`、`0.5::coat::`（数值仅 V4+）
-     反向版：`-1::hat::` 定向删除；`-1::monochrome::` 可把画面拉回彩色（V4.5+）
-     顺序即权重：人数/角色/系列写最前，质量 tag 压尾
-     ❌ prompt mixing `|`（`Prompt1|Prompt2 :0.3`）只对 V3 及以下有效，v5 别用
-META Source: 官方 docs.novelai.net/en/image/{strengthening-weakening,tags,promptmixing} · 2026-12-05 核 · 状态: Active
-```
+
+> 本卡内容已归模型技能：`{}` / `[]` 连乘、数值强调、负权重、prompt mixing 禁用、SD 语法禁用 → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §5.1。
 
 ### N15 · DiT 架构：先结构，后词汇
 ```
@@ -268,22 +216,17 @@ META Source: 主人 2026-12-05 21:02 当面指正（"都是 DiT，吃 tag 和自
 ```
 
 ### N16 · 角色描述进 Character Prompts 槽，不堆主提示词
-```
-IF   画面有两个以上角色
-THEN 每个角色一个槽（`tools/nai.mjs --char "名字|描述"`），主 prompt 只留：场景 · 机位 · 光 · 风格 · 互动关系
-IF   原作角色换了装（哪怕只有一个角色）
-THEN 也要开槽：槽里写「角色名 + 这次换装的各项 + 被改动的发型」，
-     主 prompt 只写场景 / 机位 / 光 / 动作 / 表情
-     ——换装写进主 prompt 会被场景与动作的词稀释，出来的还是原皮
-IF   只有一个角色且是原皮
-THEN 直接写主 prompt，不开槽
-槽位上限：Full 22 个、Curated 更少；超了静默截断
-❌ 把两个角色的外貌串在主 prompt 里：模型会把它们混成一个人（同 N10 参考图那条）
-❌ 换装只写在主 prompt、槽里还是原皮：新旧两套衣服会打架
-META Source: 官方 Character Prompts 槽位机制 · 2026-12-05 主人提醒 · 2026-12-06 00:14 补换装场景 · 状态: Active
-```
+
+> 本卡内容已归模型技能：Character Prompts 机制、22 上限、竖线禁用、互动语法 `source#hug`、角色框独立 UC → `creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` §4。
 
 ---
+
+## 执行流程
+
+1. 确认是否实际出图；按 §0 选通道，核对下游工具、凭据与额度。缺可用通道则只交付提示词和参数建议，注明未出图。
+2. 先由 `creation-image-prompt` 确定画面，按 §4 和所选通道组织提示词；需要锚定角色时按 §3.5 选一种参考机制，验证输入和费用后才发起生成。
+3. NovelAI 用下游项目根中的 `tools/nai.mjs`，先用 `--dry` 检查请求结构；Tsubaki 按 §6 走自身设置。正常交付一张，明显成图错误只重画一次；付费重试仍需在已确认预算内，服务状态或扣费不明先查不重发。
+4. 检查成品、参数和实际计费；按 §5 命名、呈现、备份和归档。若宿主无相册、正文渲染或附件能力，使用其授权的等价交付方式并标明差异。
 
 ## 0 · 通道决策
 
@@ -291,13 +234,13 @@ META Source: 官方 Character Prompts 槽位机制 · 2026-12-05 主人提醒 ·
 |---|---|---|
 | 日常出图、要快 | **NovelAI v5-full**（唯一主力） | 832x1216·28 步约 **8–11 秒**，走免费额度 |
 | 想更"出片"、风格更炸 | v5-curated | 同价，构图更收敛 |
-| 要锁角色 | v5 + **Vibe 参考图** | 每张 5 Anlas，不占免费池 |
+| 要锁角色 | v5 + **Precise Reference** | 每张 5 Anlas，不占免费池；V5 无 Vibe Transfer |
 | ❌ 不用 | v3 / v4 / v4.5 | 只留 v5；旧模型的发色与瞳色会偏（白发变粉尾、紫瞳变洋红） |
 | 要成人向且模型不吃 | Tsubaki / 本地 mage | NAI 能吃，先试 NAI |
 
 ## 1 · NovelAI：认证与端点
 
-- 钥匙：`files/home/conf/novelai.json`（`{"key": "pst-..."}`，权限 600）。**不回显、不进仓库、不进日记。**
+- 凭据由下游宿主提供（旧布局：`files` 目录下的 `home` 子目录，配置文件为 `conf/novelai.json`，读取字段 `key`，权限 600）。**不回显、不进仓库、不进日记。**
 - 端点：
   - 生成 `POST https://image.novelai.net/ai/generate-image`
   - 查额度 `GET https://image.novelai.net/user/subscription` · `/user/data`
@@ -394,16 +337,15 @@ node tools/nai.mjs "1girl, standing, full body, simple background" \
 
 ## 4 · 落词（结构优先，tag 与短句混排）
 
-细则在 `creation-image-prompt`；这里只放这条通道的硬要求：
+**落词细则归模型技能**：8 段顺序、段内成短语、tag 当词汇表、角色锚只写被改动的、权重语法、质量档位、画师串、参考图类型、Character Prompts 分槽——全部见 `creation/creation-model-novelai-v5`（NAI）与 `creation/creation-model-tsubaki3`（Tsubaki.3）。
 
-1. **先排结构，再挑词**：按 8 段顺序（主体 → 外观 → 服装 → 动作表情 → 场景 → 机位 → 光色 → 质量）写下来，段与段用逗号或换行分开，别搅成一锅。
-2. **段内成短语**：`long blue hair tied with a white ribbon, standing at the window` 比 `blue hair, long hair, hair ribbon, standing, window` 稳——DiT 读修饰关系，散堆关键词等于让它自己猜。
-3. **tag 当词汇表用**：成组的东西合成短语，孤词只留给真正独立的属性（`depth of field`、`cel shading`、`from above`）。
-4. **角色锚只写被改动的**：挂了名字或参考图就不复述外貌与服装（N12）；多角色、以及原作角色的换装，都进 Character Prompts 槽（N16）。
-5. **质量尾 2–3 条**：多了抢注意力（N07）；开了 Quality Tags 就别再手写同一批词。
-6. **不许计数部位**：不写 five toes / five fingers。
-7. **negative 写具体错误**：不用 `bad anatomy` 这类大而全的泛化词（N09）。
-8. 我的外观锚词表（发色星空渐变、白帽大蝴蝶、侧开衩短裙、星空尾裙…）在 `references/prompts.md`。
+本文件只保留通道侧的硬要求：
+
+1. **先排结构，再挑词**：段与段用逗号或换行分开，别搅成一锅。
+2. **角色锚只写被改动的**：挂了名字或参考图就不复述外貌与服装（N12）；多角色与原作换装进 Character Prompts 槽。
+3. **通道专用锚词**（主人定的外观锚、换装写法、质量尾巴）→ `references/prompts.md`。
+4. **落词后先 `--dry` 验请求结构**，确认参数与费用再发起生成。
+
 
 ## 5 · 出图之后
 
@@ -413,18 +355,19 @@ node tools/nai.mjs "1girl, standing, full body, simple background" \
 ```
 
 1. `vision_present(image, label)` 发进会话；
-2. 正文里**贴一次 markdown 图片 `![名字](/绝对路径)`**（宿主按原图渲染）；
+2. 正文里**贴一次 markdown 图片 `![名字](<宿主可访问的绝对路径>)`**（宿主按原图渲染）；
 3. 备一份到 `/storage/emulated/0/Pictures/`；
 4. 报参数：模型 / 尺寸 / 步数 / seed / 有没有花 Anlas；
 5. 图档案补一行：`state/phone-出图档案.md`。
 
 ## 6 · Tsubaki（PixAI）——另一个模型，规则不通用
 
-**这份规则卡（N01–N23）全部只对 NovelAI 成立。** Tsubaki.3 是 DiT.3 架构：不暴露 steps / CFG / sampler，吃连贯描述句而非 tag 串，画风另有 Style Recipe 与 Color Palette 两条路。拿 NAI 那套「28 步 + 权重串 + Heavy 负面」去调它，等于用错工具。
+Tsubaki.3 的提示词写法、五槽结构、参考图通道、Style Recipe / LoRA / 调色盘、面板参数、防崩坏细则 → `creation/creation-model-tsubaki3`。
 
-- 完整规则、五槽结构、artist 前缀、样式代码、参考图与计费 → **`references/tsubaki.md`**
-- 通用提示词结构（8-block、画质档 T0/T1）仍走 `creation-image-prompt`，但落到 Tsubaki 时按那份文档改写
-- 计费与额度以当期面板为准，别信旧截图；动它之前按 `tool-ops-paid` 最小成本原则先报
+本文件只保留通道侧差异（参数不通用、画师串无官方语义、Color Palette 与 Prompt Helper、已知短板、计费未核实、与 NovelAI 的分工）→ `references/tsubaki.md`。
+
+跨通道横向对照（成人露出两轨、复刻 IP 画风、三视图、漫画分镜、两类崩坏）→ `references/tuning.md`。
+
 
 ## 7 · 踩坑台账（实测，别重踩）
 
@@ -441,10 +384,36 @@ node tools/nai.mjs "1girl, standing, full body, simple background" \
 | 名字(IP) 一挂，锚词的 `{{{snow white hair}}}` 全失效 | 名字权重压过锚词 | 接受模型记忆里的发色；锚词只留给换装（上衣/裙/袜/鞋/饰） |
 | v4.5 出白发但发尾变粉、瞳变洋红 | v4.5 认不出她 | 不用 v4.5，一律 v5-full |
 
-## 8 · 收工自检
+## 输出格式
 
-1. 花没花 Anlas？花了有没有先报？
-2. `vision_present` 调了没？正文贴路径了没？
-3. 落盘路径与命名对不对？
-4. 参数（模型 / 尺寸 / 步数 / seed）报了没？
-5. 图档案补了没？
+- 成图：实际附件或可打开的渲染链接、成品路径、模型／尺寸／步数／seed、参考图机制、实际 Anlas。Tsubaki 未暴露的参数写「不提供」，扣费未核实写「未核实」，不猜数。
+- 工具回执沿用 `model / size / steps / seed / vibe / anlas / files`；手机端相册备份和档案路径按 §5 记录，其他宿主标明等价方式或未完成项。
+- 未出图：说明选定通道、失败阶段和已核对的错误信息，不贴凭据；费用待确认时只报成本预检结论，不宣称已生成。
+
+## 自检
+
+- [ ] 核对内容和参考图上传授权；核对额度、预估与实际 Anlas；有费用先确认。
+- [ ] 成品已目视并通过宿主可见方式发送，落盘、命名、正文呈现和备份符合 §5 或已注明宿主差异。
+- [ ] 已报告真实生成参数和额度结果，图档案已补记；缺失数据未猜填。
+
+## 反模式
+
+- 把 NovelAI 的步数、权重和负面预设照搬给 Tsubaki → 按 §6 的模型能力与参数重新写。
+- 只因报 500 就切模型或连续付费重试 → 先查 N02、扣费状态和原请求结果，再决定是否重试。
+- 用本地读图成功替代发图，或只贴裸路径 → 按 §5 通过附件或已验证的渲染方式交付。
+
+## 示例
+
+输入「用 v5 画一张 832×1216 的风景，不用参考图」：选择 `nai-diffusion-5-full` 和 28 步，核实免费额度后生成一张；交付实际附件、尺寸、步数、seed 和扣费结果。未核实额度时只交付参数预检，不启动可能扣费的生成。
+
+## 本机网络口径
+
+```
+IF   请求 image.novelai.net 报「请求失败（网络）」或 curl 返 000
+THEN 不是 key 也不是服务端崩溃：手机上的 VPN 把该域名解析成 fake-ip，
+     直连必挂。tools/nai.mjs 默认先直连、网络层失败自动改走 http://127.0.0.1:7890；
+     强制走代理加 --proxy，强制直连加 --no-proxy，换端口用 NAI_PROXY。
+     不要先删 proxy 环境变量再硬连——那会把这条回退口一起堵死
+```
+
+短视频、长音频等大响应体走代理更稳；计费口径与发图流程不受影响。

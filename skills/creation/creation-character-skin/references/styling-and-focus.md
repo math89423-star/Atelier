@@ -66,6 +66,7 @@ description: creation-character-skin 的换装联动与焦点配色分支，管�
 | 想更冷 / 更硬 | 眼线拉锐角、唇色降饱和；不靠改瞳色 |
 | 想更柔 / 更暖 | 眼线放平、唇色提暖；不靠改脸型 |
 | 脸标存在 | 妆容不得遮脸标；遮了判“换脸” |
+| 成人向造型 | 在已确认的成年身份上调整妆容；不改年龄、体型、脸部锚点。身份回 `creation-character-identity` / `creation-character-design`，静图分级与遮挡回 `creation-image-adult` |
 
 - IF 妆容让角色像另一个人 THEN 判“换脸”：回退到身份层。
 - IF 妆容成为最高对比点 THEN 降唇 / 眼强度，把对比让给主焦点。
@@ -143,5 +144,5 @@ description: creation-character-skin 的换装联动与焦点配色分支，管�
 ## 依据
 
 - 技能结构遵循 `skills/README.md` 的《SKILL.md 文档规范》。
-- 视觉焦点 / 三色 canonical 在 `character/creation-character-design`；本文件只做皮肤层重排。
-- 服装部位矩阵 / 素体 / 工艺归 `character/creation-character-costume` 与 `creation-character-garment`，本文件不重复。
+- 视觉焦点 / 三色 canonical 在 `creation/creation-character-design`；本文件只做皮肤层重排。
+- 服装部位矩阵 / 素体 / 工艺归 `creation/creation-character-costume` 与 `creation-character-garment`，本文件不重复。

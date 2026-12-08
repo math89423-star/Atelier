@@ -18,14 +18,15 @@
 
 | 引擎族 | 质量 profile | 分支 | 状态 |
 |---|---|---|---|
-| Tsubaki.3 | `tsubaki3.md §13.1` 的自然语言质量段（不套 SD 质量词） | Standard / Flash | 质量段已写；`quality_target` 映射待补 |
-| NovelAI V5 | `novelai-v5.md §1` 的 `Add Quality Tags` 档（Off/Light/Standard）+ `high complexity` | Full / Curated | 参数层 + v0 映射已写；实测待补 |
-| 本地 SDXL 系 | `sdxl-local.md §2` 的子家族质量词 / negative 基线 | Pony / Illustrious / Anima / 通用 | v0 基线已写；逐 checkpoint 实测待补 |
-| 第四类 | `fourth-family.md` | 待定 | TODO |
+| Tsubaki.3 | `creation-model-tsubaki3/references/tsubaki3-handbook.md §13.1` 的自然语言质量段（不套 SD 质量词） | Standard / Flash | 质量段已写；`quality_target` 映射待补 |
+| NovelAI V5 | `creation-model-novelai-v5/references/novelai-v5-handbook.md §1` 的 `Add Quality Tags` 档（Off/Light/Standard）+ `high complexity` | Full / Curated | 参数层 + v0 映射已写；实测待补 |
+| 本地 SDXL 系 | `creation-model-sdxl-local/references/sdxl-local-handbook.md §2` 的子家族质量词 / negative 基线 | Pony / Illustrious / Anima / 通用 | v0 基线已写；逐 checkpoint 实测待补 |
+| Seedream 5.5 | 无独立质量词字段；画质靠提示词描述与 `size` 档位 | 单分支 | 无质量开关；`quality_target` 映射不适用 |
+| MiniMax H3 Image | 无独立质量词字段；画质靠提示词描述与 `area` 档位 | 单分支 + Highspeed | 无质量开关；prompt 增强会改写质量描述 |
 
 ## NovelAI V5 映射（项目 v0）
 
-这是项目默认，不是 NovelAI 官方 `quality_target`；所有映射都要按 `novelai-v5.md` 的 Quality Tags / complexity / Steps / Guidance 执行。
+这是项目默认，不是 NovelAI 官方 `quality_target`；所有映射都要按 `skills/creation/creation-model-novelai-v5/references/novelai-v5-handbook.md` 的 Quality Tags / complexity / Steps / Guidance 执行。
 
 | `quality_target` | V5 Quality | complexity | Steps / Guidance | 备注 |
 |---|---|---|---|---|
@@ -40,7 +41,7 @@
 - 水彩、油画、厚涂、漫画网点、复古动画：Quality 优先 `Off` 或 `Light`，不要用 Standard 把画面拉回精致 anime。
 - 图上短文字：Quality 切 `Off`，否则 `no text` 会压字。
 - 极简 / 平面 / 低细节：`high complexity` 与 `low complexity` 互斥，按画面事实选一个。
-- 多角色：Quality 仍按上表；角色数量、摆位、per-character UC 归 `novelai-v5.md §4`。
+- 多角色：Quality 仍按上表；角色数量、摆位、per-character UC 归 `creation-model-novelai-v5/references/novelai-v5-handbook.md §4`。
 
 ## 四类测试样例（brief 侧）
 
@@ -89,10 +90,10 @@ verified: <实测记录链接或 TODO>
 
 ## TODO
 
-- [x] 补 Tsubaki.3 的质量段：`tsubaki3.md §13.1` 的自然语言质量写法已写；`quality_target` 映射仍待补。
+- [x] 补 Tsubaki.3 的质量段：`creation-model-tsubaki3/references/tsubaki3-handbook.md §13.1` 的自然语言质量写法已写；`quality_target` 映射仍待补。
 - [x] 补 NovelAI V5 Full/Curated 的 quality profile：参数层 + v0 `quality_target` 映射已写；图对图实测仍待补。
-- [x] 补本地 SDXL 各子家族的质量词 / negative 基线（v0）：见 `sdxl-local.md §2`；逐 checkpoint 实测仍待补。
+- [x] 补本地 SDXL 各子家族的质量词 / negative 基线（v0）：见 `creation-model-sdxl-local/references/sdxl-local-handbook.md §2`；逐 checkpoint 实测仍待补。
 - [x] 补 `quality_target` → V5 profile 的映射表（项目 v0）。
-- [ ] 补 Tsubaki.3 / 本地 SDXL / 第四类的 `quality_target` 映射。
+- [ ] 补 Tsubaki.3 / 本地 SDXL 的 `quality_target` 映射；Seedream 与 H3 Image 无质量开关，不适用。
 - [ ] 建实测记录：图、prompt、参数、seed、结果评价；V5 先按 §NovelAI V5 映射逐档验收。
 - [x] 与 `creation-image-brief/TODO.md` 的画质字段对齐：`quality_target` / `genre_anchor` / `render_facts` / `detail_density_map` 已进入 `creation-image-brief/SKILL.md` 公共信封。

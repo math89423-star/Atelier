@@ -6,8 +6,9 @@ description: 视频提示词唯一入口，按目标引擎分写到 MiniMax H3 �
 # Video Prompting（视频提示词入口）
 
 > 职责边界：本文件只做**引擎选择、跨引擎通用纪律、交接与门禁**；H3 字段格式读 `references/h3/h3.md`，PixAI 型号/参考图/时间分块读 `references/pixai/pixai.md`。
+> 机位、景别、运镜动因归 `creation-image-composition`（本文件只做执行句，不重定词表）；分镜拆解归 `creation/creation-story-short-drama/stages/storyboard`；成人向档位与体位/行为词表归 `creation-video-nsfw`；图像提示词归 `creation-image-prompt`。
 > 两套视频提示词互不通用：交付前先确认目标引擎，不能把 H3 字段塞进 PixAI，也不能把 PixAI 的 `@image` 语法塞进 H3。
-> 非 H3 / PixAI 的引擎（Seedance、Kling、Veo、Wan 等）只写跨引擎通用语义：主体、动作、镜头、光、时长、转场；各家私有字段与参数回外部适配器（如 `story/creation-story-drama`），本文件不伪造字段。
+> 非 H3 / PixAI 的引擎（Seedance、Kling、Veo、Wan 等）只写跨引擎通用语义：主体、动作、镜头、光、时长、转场；各家私有字段与参数回外部适配器（如 `creation-story-drama`），本文件不伪造字段。
 > 默认视觉：Atelier 主打二次元；视频画面风格默认来自 `anime-cel`，不自行改成写实/实拍，除非用户明确要求。
 
 ## 激活条件
@@ -17,8 +18,9 @@ description: 视频提示词唯一入口，按目标引擎分写到 MiniMax H3 �
 | 目标引擎是 MiniMax H3，或点名 T2VA/I2VA/FL2VA/L2VA/Ref2VA | 读 `references/h3/h3.md`，按其模式与字段写 |
 | 目标引擎是 PixAI 视频 / PixAI I2V，或提到椿 / Tsubaki 视频 | 读 `references/pixai/pixai.md`，先确认型号再出稿 |
 | 用户只说“写视频提示词”但没给引擎 | 先问引擎；若不能问，按交付侧默认（本项目分镜页默认 PixAI，H3 由显式 h3 选项进入），并在输出首行标假设 |
-| 还在拆镜、定机位、排分镜 | 不用本文件，走 `story/creation-story-short-drama/stages/storyboard` 或 `creation-image-composition` |
-| 要写图像提示词 | 不用本文件，走 `image/creation-image-prompt` |
+| 还在拆镜、定机位、排分镜 | 不用本文件，走 `creation/creation-story-short-drama/stages/storyboard` 或 `creation-image-composition` |
+| 要写图像提示词 | 不用本文件，走 `creation-image-prompt` |
+| 要写成人向水位/遮挡/行为词 | 转 `creation-video-nsfw`，本文件只接其结论 |
 | 目标引擎是 Seedance / Kling / Veo / Wan 等非 H3/PixAI | 只写通用语义；私有字段回外部适配器，不伪造 |
 
 ## 硬规则（IF → THEN）
@@ -42,19 +44,20 @@ description: 视频提示词唯一入口，按目标引擎分写到 MiniMax H3 �
 | 目标 | 先读 | 再读 |
 | --- | --- | --- |
 | MiniMax H3 全模式 | `references/h3/h3.md` | `references/h3/base-en.txt`（基础/关键帧）、`references/h3/ref-en.txt`（全参考） |
-| PixAI 视频 | `references/pixai/pixai.md` | `references/pixai/model-lineup.md`、`v4-preview-field-guide.md` |
+| PixAI 视频 | `references/pixai/pixai.md` | `references/pixai/model-lineup.md`、`references/pixai/v4-preview-field-guide.md` |
 | PixAI OSS 五段/negative | `references/pixai/pixai.md` 的 OSS 增补 | `references/pixai/oss-5stage-and-negative.md` |
 | 要确认 PixAI API 是否支持视频、图片 API 白名单与轮询限制 | `references/pixai/api-status.md` | 只读结论与限制；不把 API 能力当网页版能力 |
-| 短剧分镜到视频 | `story/creation-story-short-drama/stages/storyboard` | 本文件对应引擎分支 |
+| 短剧分镜到视频 | `creation/creation-story-short-drama/stages/storyboard` | 本文件对应引擎分支 |
 
 ## 执行流程
 
 1. 判引擎：H3 / PixAI；未定则问，不问就标默认假设。
 2. 读对应分支：H3 读 `references/h3/h3.md`，PixAI 读 `references/pixai/pixai.md`。
-3. 定输入：起终帧/参考图/参考视频/音频/时长；写清每个槽位的语义。
-4. 写时间线：按引擎规则分块或写对齐行；每拍只放一主体 + 一动作 + 一环境元素。
-5. 写声音：台词逐字、SFX 用引擎支持的格式；无配乐显式写 `N/A` 或按型号关闭。
-6. 过门禁：字段/型号/时长/参考标签/预算/失败模式逐项检查，再交付。
+3. 需要成人向视频分级时，先交由 `creation-video-nsfw` 判定；本文件只按其结论编译。
+4. 定输入：起终帧/参考图/参考视频/音频/时长；写清每个槽位的语义。
+5. 写时间线：按引擎规则分块或写对齐行；每拍只放一主体 + 一动作 + 一环境元素。
+6. 写声音：台词逐字、SFX 用引擎支持的格式；无配乐显式写 `N/A` 或按型号关闭。
+7. 过门禁：字段/型号/时长/参考标签/预算/失败模式逐项检查，再交付。
 
 ## 输出格式
 

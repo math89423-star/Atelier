@@ -5,7 +5,7 @@ description: creation-story-short-drama 的 storyboard 阶段，把中文短剧�
 
 # 短剧分镜与冻结关键帧（creation-story-short-drama / storyboard）
 
-> 职责边界：只做分镜 + 冻结关键帧。剧本归 `../write/index.md`；资产锁面来源归 `../assets/index.md`（本文件只注入与守边界，不新建条目）；审查归 `../review/index.md`；H3 句式归 `video/creation-video-prompt` 的 H3 分支；机位语法归 `creation-image-composition`。Scene Bible 此处管建立 + 机位命中，验收归审查。入口与门禁见 `../../SKILL.md`。
+> 职责边界：只做分镜 + 冻结关键帧。剧本归 `../write/index.md`；资产锁面来源归 `../assets/index.md`（本文件只注入与守边界，不新建条目）；审查归 `../review/index.md`；H3 句式归 `creation/creation-video-prompt` 的 H3 分支；机位语法归 `creation-image-composition`。Scene Bible 此处管建立 + 机位命中，验收归审查。入口与门禁见 `../../SKILL.md`。
 > 许可：MIT。
 
 ## 激活条件
@@ -14,7 +14,7 @@ description: creation-story-short-drama 的 storyboard 阶段，把中文短剧�
 | --- | --- |
 | 用户要求拆分镜、设计镜头、做镜头表、写冻结关键帧 | 按「工作流」0-7 执行 |
 | 用户要求比较多个导演方案 | 只在关键场次真有多方案时走 `references/scene-visual-plan.md` |
-| 用户要写 H3 视频提示词 | 分镜完成后走 `video/creation-video-prompt` 的 H3 分支；本文件只管冻结关键帧 |
+| 用户要写 H3 视频提示词 | 分镜完成后走 `creation/creation-video-prompt` 的 H3 分支；本文件只管冻结关键帧 |
 | 用户要改资产条目 | 不用本文件，走 `../assets/index.md` |
 
 ## 硬规则（IF → THEN）
@@ -123,7 +123,7 @@ REF-<slot>（顺序：<n>）· <项目相对路径>《<中文名称>》（用途
 | 拆镜/并镜/稳定镜头 ID | `references/shot-revision-identity.md` |
 | 完成前连续性检查 | `references/review-and-fixtures.md` |
 | OSS 导演包 | `references/oss-director-package.md` |
-| OSS 五段式与禁词 | `video/creation-video-prompt/references/pixai/oss-5stage-and-negative.md` |
+| OSS 五段式与禁词 | `creation/creation-video-prompt/references/pixai/oss-5stage-and-negative.md` |
 
 ## 完成标准
 

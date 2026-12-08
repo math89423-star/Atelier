@@ -5,7 +5,7 @@ description: creation-story-short-drama 的 write 阶段，编写或修订可拍
 
 # 短剧写作（creation-story-short-drama / write）
 
-> 职责边界：本文件只写 `剧本.md`。资产拆解归 `../assets/index.md`；分镜归 `../storyboard/index.md`；审查归 `../review/index.md`；发散归 `story/creation-story-development/references/divergence.md`。本文件不写资产、分镜、提示词与审查结论。入口与门禁见 `../../SKILL.md`。
+> 职责边界：本文件只写 `剧本.md`。资产拆解归 `../assets/index.md`；分镜归 `../storyboard/index.md`；审查归 `../review/index.md`；发散归 `creation/creation-story-development/references/divergence.md`。本文件不写资产、分镜、提示词与审查结论。入口与门禁见 `../../SKILL.md`。
 > 许可：MIT。出处与参考实现见文末「按需知识」。
 
 ## 激活条件

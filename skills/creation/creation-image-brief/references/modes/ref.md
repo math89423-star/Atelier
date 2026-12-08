@@ -2,7 +2,7 @@
 
 > 本文件是 `creation-image-brief` 的 ref 模式分支：没有要修改的底图，但有一张或多张参考图，目标是生成一张新图。参考图是约束来源，不是被修改对象。
 >
-> 本文件只产出参考图账本与画面 brief，不写模型 tag、权重、negative、参考图注入语法或引擎字段。跨图身份锁定归 `image/creation-image-consistency`；机位归 `image/creation-image-composition`；prompt 编译归 `image/creation-image-prompt`。
+> 本文件只产出参考图账本与画面 brief，不写模型 tag、权重、negative、参考图注入语法或引擎字段。跨图身份锁定归 `creation/creation-image-consistency`；机位归 `creation/creation-image-composition`；prompt 编译归 `creation/creation-image-prompt`。
 
 ## 输入形态
 

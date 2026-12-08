@@ -5,7 +5,7 @@ description: 画风矩阵 canonical，定义二次元平涂、厚涂、半写实
 
 # Style Lab（画风矩阵）
 
-> 职责边界：本文件只管**画风类型与风格参数**。项目级方向归 `image/creation-image-art`；配色/光影/材质细目归 `image/creation-image-aesthetics`；单图 prompt 组装归 `image/creation-image-prompt`；引擎语法归 `creation-image-prompt/references/models/`。
+> 职责边界：本文件只管**画风类型与风格参数**。项目级方向归 `creation/creation-image-art`；配色/光影/材质细目归 `creation/creation-image-aesthetics`；单图 prompt 组装归 `creation/creation-image-prompt`；引擎语法归 `creation/creation-image-prompt/references/models/`。
 
 ## 激活条件
 
@@ -38,6 +38,7 @@ description: 画风矩阵 canonical，定义二次元平涂、厚涂、半写实
 | 风格 | 线条 | 上色/阴影 | 材质 | 适合 | 引擎倾向 |
 |---|---|---|---|---|---|
 | `anime-cel` 二次元平涂 | 干净闭合线，外粗内细 | 2-3 级平涂阴影，硬边 | 布料/金属靠形状与色块 | 角色立绘、漫画、动画 key visual | NovelAI / Tsubaki.3 / Illustrious |
+| `anime-commercial` 商用动漫插画（仅在明确指定或做风格对照时选择） | 细线随受光变化，局部融入明暗 | 渐变上色与软阴影，环境反光有色温 | 布褶、金属用不同形状和软硬度的高光 | 单图成品、海报、主视觉 | 按目标引擎参考验样，不固定质量词或档位 |
 | `painterly` 厚涂 | 无线或弱线，笔触可见 | 连续明暗，色温过渡 | 笔触方向随体块 | 主视觉、封面、氛围图 | 本地 SDXL / 第四类待确认 |
 | `semi-real` 半写实 | 细线 + 局部无线 | 多级阴影，皮肤次表面感 | 皮肤/布料/金属分层高光 | 游戏宣发、写实角色、产品 | 本地 SDXL / 第四类待确认 |
 | `ink` 水墨/钢笔 | 单色线，粗细变化 | 留白/晕染，少量淡彩 | 纸纹、墨渗、飞白 | 东方主题、封面、概念图 | 本地 SDXL / 第四类待确认 |

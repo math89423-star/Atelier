@@ -5,7 +5,7 @@ description: 二次元角色服饰 flat 设定执行器，从人物与世界观�
 
 # Garment Flat（代码化 flat 落盘执行器）
 
-> 职责边界：本文件只做 `params → generate.py → flat.svg` 的落盘、门禁与事故复查。审美决策归上游：身份 `creation-character-design`、皮肤概念 `creation-character-skin`、服装细化 `creation-character-costume`、画前检查 `creation-character-costume/references/aesthetic-fashion.md`。本文件不发明风格。
+> 职责边界：本文件只做 `params → generate.py → flat.svg` 的落盘、门禁与事故复查。审美决策归上游：身份 `creation-character-design`、皮肤概念 `creation-character-skin`、服装细化 `creation-character-costume`、画前检查 `creation/creation-character-costume/references/aesthetic-fashion.md`。本文件不发明风格。
 
 ## 激活条件
 
@@ -13,7 +13,7 @@ description: 二次元角色服饰 flat 设定执行器，从人物与世界观�
 | --- | --- |
 | 用户要设计一件服装并出 flat / 款式图 | 按「输入契约」收齐 6 项后，走「执行流程」0-9 |
 | 用户要评审已有 flat | 直接跑「门禁」三条 + `references/qa-checklist.md` |
-| 只讨论审美方向、不落盘 | 不用本文件，走 `creation-character-costume/references/aesthetic-fashion.md` |
+| 只讨论审美方向、不落盘 | 不用本文件，走 `creation/creation-character-costume/references/aesthetic-fashion.md` |
 | 只做角色身份设定 | 不用本文件，走 `creation-character-design` |
 
 ## 硬规则（IF → THEN）

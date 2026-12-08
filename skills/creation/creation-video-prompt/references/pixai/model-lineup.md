@@ -33,6 +33,7 @@
 
 - **提示词栏**：左侧 `Start Frame` + 可选 `End Frame`（中间箭头表示过渡），右侧提示词框。
 - **控制条**：模型选择（Basic / Professional 两个档页签）→ 时长 → Show a Demo（官方示例）。
+- **内容模式**：与模型选择页签分开核对。上游界面记录的右上角下拉项为 `Normal`（仅 SFW）与 `Enhanced / Professional`（Plus+ 会员）；使用前以当前账户界面与模型限制为准。
 - **Add Audio**（v3.2 与 v4.0 系列）：`ON`（选语言 → 台词直接写进提示词框，自动配音对齐）/
   `SE Only`（仅音效）/ `OFF`（全静音）。语言：JA / EN / ZH / KO 等。
 - **Add Audio ON 时的写法**：台词写进提示词框，不要单独挂音频文件；只有想借"音色/音乐气质"时才用 `@audio1`。

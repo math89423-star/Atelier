@@ -5,14 +5,14 @@ description: 通用 SVG 插画绘制规范，管图层层级、路径纪律、re
 
 # SVG Illustration Craft（通用 SVG 插画 canonical）
 
-> 职责边界：通用 SVG 图层、渲染回看、文字纪律、seg 导出以本文件为准。服饰 flat 的代码落盘归 `creation-character-garment`；时尚画前检查归 `character/creation-character-costume/references/aesthetic-fashion.md`。
+> 职责边界：通用 SVG 图层、渲染回看、文字纪律、seg 导出以本文件为准。服饰 flat 的代码落盘归 `creation-character-garment`；时尚画前检查归 `creation/creation-character-costume/references/aesthetic-fashion.md`。
 
 ## 激活条件
 
 | IF | THEN |
 | --- | --- |
 | 要画任何 SVG 插画 | 按本文件「执行流程」+「文件纪律」 |
-| 要画技术 flat / zone map | 先过 `character/creation-character-costume/references/aesthetic-fashion.md`，再按本文件执行 |
+| 要画技术 flat / zone map | 先过 `creation/creation-character-costume/references/aesthetic-fashion.md`，再按本文件执行 |
 | 要出服饰 flat 的 params/generate.py | 不用本文件，走 `creation-character-garment` |
 | 只讨论审美方向 | 不用本文件 |
 

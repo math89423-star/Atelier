@@ -5,7 +5,7 @@ description: 图像后期与编辑 canonical，覆盖局部重绘、去物、换
 
 # Image Editing（图像后期与编辑）
 
-> 职责边界：本文件管**已生成图像的修改流程**：分类、mask、denoise、局部 prompt、合成、扩图、放大与验收。手/脚/肢体结构错误回 `creation-image-prompt/references/anatomy-integrity.md`；同一角色脸漂移回 `image/creation-image-consistency`；透明立绘去背走 `image/creation-image-standee`；引擎编辑语法回 `creation-image-prompt/references/models/`。
+> 职责边界：本文件管**已生成图像的修改流程**：分类、mask、denoise、局部 prompt、合成、扩图、放大与验收。手/脚/肢体结构错误回 `creation/creation-image-prompt/references/anatomy-integrity.md`；同一角色脸漂移回 `creation/creation-image-consistency`；透明立绘去背走 `creation/creation-image-standee`；引擎编辑语法回 `creation/creation-image-prompt/references/models/`。
 > 本文件不重新设计画面方向；要改方向回 `creation-image-art` / `creation-image-composition`。
 > 默认视觉：Atelier 二次元；修图保持源图的 `anime-cel` 语言，不顺手把二次元图改成写实/厚涂。
 
@@ -41,6 +41,7 @@ description: 图像后期与编辑 canonical，覆盖局部重绘、去物、换
 | 前后对比 | 同尺寸、同裁切、同显示条件对比；不看对比不算完成 |
 | 身份保持 | 修脸/换装时挂 identity 参考；修完过 `creation-image-consistency` 五项 |
 | 引擎 | 编辑语法按 `production-models` 对应引擎；无编辑通道的引擎不硬做 |
+| 成人向 | 只做后期，不借编辑绕过引擎限制；tier 回 `creation-image-adult` |
 
 ## 编辑类型路由
 
