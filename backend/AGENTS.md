@@ -270,7 +270,7 @@ PixAI 侧要点（细节回 skill）：参考图是语义锚 `@image1`，不是�
 | --- | --- |
 | 看 key / 模型真源 | 设置页（前端「设置」）的 `llm.api_key` 与 `llm.model` 是唯一真源；后端起 dsh 子进程前把 key 写进 `$DSH_HOME/.credentials.yaml`，按模型附加 `--patch` 覆盖 `agent-default-model` |
 | 配 key | 两条通道缺一不可：写 `$DSH_HOME/.credentials.yaml` 的 `refs`（dsh ≤0.2.0 交互式凭据存储）；注入进程环境 `OPENCODE_GO_API_KEY`（dsh ≥0.2.1 headless bundle 禁用 credentials/authorization，改用启动时凭据，见 dsh-headless 的 `cordis.patch.yml`） |
-| 换 dsh 版本 | 由 `.env` 的 `DSH_VERSION` 选（装在宿主 `dsh-runtime/<版本>/`，容器挂载）；升版用 `cmd.bash dsh install <版本>` + `cmd.bash dsh use <版本>`，不重建后端镜像 |
+| 换 dsh 版本 | 由 `.env` 的 `DSH_VERSION` 选（构建期装进镜像 `/opt/dsh/<版本>`）；升版用 `cmd.bash dsh install <版本>`（重建镜像）+ `cmd.bash dsh use <版本>` |
 | 手改 `dsh-home/.credentials.yaml` | 禁止 |
 | 手工删 `backend/data/model-patches/` | 禁止：会自动重建 |
 | 用 RightChat 模型下拉 | 选「跟随设置页」即用设置页模型；显式选了别的才覆盖 |

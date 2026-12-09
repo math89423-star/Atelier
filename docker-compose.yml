@@ -27,7 +27,11 @@ services:
   # （DNS 随机返回两个 IP → 解析到对方再连 :5001 必被拒，「有时通有时不通」）。
   # 改名后 infra 上只有 atelier-backend；私有网络上额外挂 backend 别名给自家 frontend。
   atelier-backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        # dsh 版本在构建期装进镜像（/opt/dsh/<版本>），改这里需 rebuild
+        DSH_VERSION: ${DSH_VERSION:-0.2.2-rc.5}
     container_name: atelier-backend-1
     ports:
       - "5001:5001"
@@ -48,11 +52,8 @@ services:
       # 首次部署先 mkdir dsh-home，把宿主 ~/.dsh/{profiles,.credentials.yaml} 拷进去；
       # sessions/凭据全落这里，不进镜像。详见 README 部署节。
       - ./dsh-home:/root/.dsh
-      # dsh CLI 各版本（宿主 dsh-runtime/<版本>/，由 scripts/dsh-runtime.sh 安装）：
-      # 挂进来后容器按 DSH_VERSION 选版本跑，dsh 升版不必重建镜像。
-      # 每版本目录自带完整的 @deepseek-ai/* bundle（profile 的 dsh-base/dsh-headless 从这里解析），
-      # 所以不同版本互不干扰。
-      - ./dsh-runtime:/opt/dsh
+      # dsh CLI 已打进镜像（/opt/dsh/<版本>，见 backend/Dockerfile）：
+      # 不再挂载宿主 dsh-runtime/，每个项目镜像自带一份，互不影响。
       # 项目指令链：容器 WORKDIR=/app，AGENTS.md 走"cwd 向上收集"，两处都要挂。
       - ./backend/AGENTS.md:/app/AGENTS.md:ro
       - ./AGENTS.md:/AGENTS.md:ro
@@ -71,11 +72,10 @@ services:
       - ATELIER_SECURE_COOKIES=${ATELIER_SECURE_COOKIES:-0}
       - ATELIER_TRUST_PROXY=${ATELIER_TRUST_PROXY:-0}
       - ATELIER_PUBLIC_ORIGIN=${ATELIER_PUBLIC_ORIGIN:-}
-      # dsh CLI 版本：装在宿主 dsh-runtime/<版本>/，容器挂载后按此选版本。
-      # 升版 = scripts/dsh-runtime.sh install <版本> + 改 .env 的 DSH_VERSION + 重启容器，
-      # 不重建镜像（dsh 已移出镜像，见 backend/Dockerfile）。
-      - DSH_VERSION=${DSH_VERSION:-0.2.0-rc.2}
-      - DSH_BIN=/opt/dsh/${DSH_VERSION:-0.2.0-rc.2}/bin/dsh
+      # dsh CLI 版本：构建期装进镜像（/opt/dsh/<版本>），容器直接用镜像内版本。
+      # 升版 = scripts/dsh-runtime.sh install <版本>（重建镜像）+ 改 .env 的 DSH_VERSION + 重启容器。
+      - DSH_VERSION=${DSH_VERSION:-0.2.2-rc.5}
+      - DSH_BIN=/opt/dsh/${DSH_VERSION:-0.2.2-rc.5}/bin/dsh
       - DSH_HOME=/root/.dsh
       - DSH_TIMEOUT_S=180
       # dsh 是 Node 进程，默认只认 Node 内置根（编在二进制里，apt/pip 都管不到）。

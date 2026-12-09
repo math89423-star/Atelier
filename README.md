@@ -234,7 +234,7 @@ cd docs && python3 -m http.server 8899
 | 数据 | `backend/data/*.json` 原子写 + `uploads/`；MySQL 8.4 只承载 LEGACY 表 |
 | 部署 | Docker Compose：`frontend`（nginx）/ `atelier-backend` / `atelier-mysql`；公网入口必须经 TLS 反代 |
 | 账号 | SQLite `backend/data/auth.sqlite3`；`admin` / `member` 两角色，项目按 owner/member 隔离 |
-| Agent | dsh CLI 装在宿主 `dsh-runtime/<版本>/`，容器按 `.env` 的 `DSH_VERSION` 挂载 |
+| Agent | dsh CLI 构建期装进后端镜像 `/opt/dsh/<版本>/`，按 `.env` 的 `DSH_VERSION` 选版本 |
 
 **樱粉与夜色**——界面是中性灰底，粉只出现在操作与激活态：
 
@@ -278,7 +278,7 @@ bash cmd.bash test                            # 快版；容器内以仓库根�
 1. `mkdir -p dsh-home && cp -r ~/.dsh/profiles ~/.dsh/.credentials.yaml dsh-home/`（会话与凭据落这里，不进镜像）。
 2. `cp .env.example .env`，填 `OPENCODE_API_KEY`；不填则 LLM 走本地模板回退。
 3. **鉴权**：`.env` 设 `ATELIER_ENV=production`、`ATELIER_SECURE_COOKIES=1`、`ATELIER_TRUST_PROXY=1`、`ATELIER_PUBLIC_ORIGIN`，以及首次的 `ATELIER_BOOTSTRAP_ADMIN_PASSWORD`。空库且没有该密码时 production 会拒绝启动。
-4. `./cmd.bash dsh install 0.2.0-rc.2`（装到宿主 `dsh-runtime/`）。
+4. `./cmd.bash dsh install 0.2.2-rc.5`（构建期装进后端镜像，不碰宿主）。
 5. `docker compose up --build -d`，登录后强制改密，再从 `.env` 删除 bootstrap 密码并 `docker compose up -d`。
 6. 验 `curl localhost:5001/api/health` 与 `http://127.0.0.1:5174/login`；未登录访问 `/api/v1/projects` 必须是 401。
 
@@ -287,14 +287,14 @@ bash cmd.bash test                            # 快版；容器内以仓库根�
 ### dsh 版本
 
 ```bash
-./cmd.bash dsh list                  # 已装版本 + 当前版本
-./cmd.bash dsh install 0.2.1-rc.2    # 装新版
-./cmd.bash dsh use 0.2.1-rc.2        # 写 .env 的 DSH_VERSION
-./cmd.bash dsh status                # 看版本状态
-docker compose up -d                 # 生效，不重建后端镜像
+./cmd.bash dsh list                  # 镜像内已带版本 + 当前版本
+./cmd.bash dsh install 0.2.2-rc.5    # 用该版本重建后端镜像
+./cmd.bash dsh use 0.2.2-rc.5        # 写 .env 的 DSH_VERSION
+./cmd.bash dsh status                # 在镜像里看版本状态
+docker compose up -d                 # 生效（版本变了必须 rebuild，不是 restart）
 ```
 
-dsh 版本异常时先 `./cmd.bash dsh status` 核对版本与挂载路径。
+dsh 版本异常时先 `./cmd.bash dsh status` 核对 `.env` 与镜像内版本（镜像标签 `dsh.version`）。
 
 ### 端口与数据
 

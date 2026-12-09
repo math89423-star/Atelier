@@ -10,7 +10,7 @@ __pycache__/
 .env
 # dsh 运行家（sessions/凭据/profiles 挂载目录）：含明文 API key，永不入库
 dsh-home/
-# dsh CLI 各版本（宿主安装目录，600+ 包/版本）：不入库，用 scripts/dsh-runtime.sh install 装
+# 旧宿主 dsh 安装目录（已改为镜像内置；目录仅留作回滚，不入库）
 dsh-runtime/
 # 运行期数据/素材（容器写入、可能含敏感素材，不入库）
 # 上传素材：默认全忽略，但**角色设定图例外**——

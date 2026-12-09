@@ -167,7 +167,7 @@ bash cmd.bash dsh list|install <版本>|use <版本>|status
 - 前端构建：`cd frontend && npm run build`；构建通过才算前端改完。
 - 后端源码热挂 `./backend/app:/app/app`：改 Python 后 `docker compose restart atelier-backend` 生效，不必重建镜像。
 - 前端 dist 是构建期打进镜像的：改前端后必须 `docker compose build frontend && docker compose up -d frontend`。
-- dsh 不在镜像里：装宿主 `dsh-runtime/<版本>/`，容器按 `.env` 的 `DSH_VERSION` 挂载；升版不重建后端镜像。
+- dsh 打进后端镜像（`/opt/dsh/<版本>`，构建期安装）：升版用 `cmd.bash dsh install <版本>` 重建镜像 + 改 `.env` 的 `DSH_VERSION`，不碰宿主。
 
 ## 9. 数据安全与仓库纪律
 

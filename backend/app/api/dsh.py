@@ -702,8 +702,8 @@ def _ui_skill_patch():
 def _resolve_dsh_bin():
     """定位 dsh 可执行文件。
 
-    DSH_BIN 是绝对路径（/opt/dsh/<版本>/bin/dsh，dsh 已移出镜像，
-    装在宿主 dsh-runtime/ 目录，版本由 DSH_VERSION 选）——
+    DSH_BIN 是绝对路径（/opt/dsh/<版本>/bin/dsh，dsh 由镜像自带，
+    版本在构建期由 DSH_VERSION 决定）——
     shutil.which 只在 PATH 里搜，给绝对路径会返回 None，所以这里分开处理：
     带路径分隔符的直接查可执行位，否则按 PATH 搜裸名。
     """

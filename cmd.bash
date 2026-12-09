@@ -8,10 +8,10 @@
 #   cmd.bash logs [backend|frontend]   看容器日志（默认 backend）
 #   cmd.bash build          只构建镜像不启动
 #   cmd.bash test [参数]    快版测试（容器内跑，跳过 test_agent.py；会写测试数据）
-#   cmd.bash dsh list       已装的 dsh 版本 + 当前使用版本
-#   cmd.bash dsh install <版本>   装一个 dsh 版本（宿主装，不重建镜像）
+#   cmd.bash dsh list       镜像内已带的 dsh 版本 + 当前使用版本
+#   cmd.bash dsh install <版本>   用该版本重建后端镜像（镜像内置，不装宿主）
 #   cmd.bash dsh use <版本>       切换默认 dsh 版本（写 .env 的 DSH_VERSION）
-#   cmd.bash dsh status [版本]    看某版本状态
+#   cmd.bash dsh status [版本]    在镜像里看版本状态
 set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
@@ -19,12 +19,13 @@ preflight() {
   # 首次部署三件套：只提醒/建目录，不拦流程
   [ -d "$ROOT/dsh-home" ] || { mkdir -p "$ROOT/dsh-home"; echo "已建 dsh-home/（空）：把宿主 ~/.dsh/{profiles,.credentials.yaml} 拷进去后再 restart，dsh 会话才可用"; }
   [ -f "$ROOT/.env" ] || echo "提醒：缺 .env（cp .env.example .env 填 OPENCODE_API_KEY，不填则 LLM 全走本地模板回退）"
-  # dsh CLI 已移出镜像（装在宿主 dsh-runtime/<版本>/），容器按 DSH_VERSION 选版本：
-  # 宿主没装对应版本 → 后端起得来但一调 agent 就报 dsh binary not found。
-  local ver
+  # dsh CLI 打进后端镜像（/opt/dsh/<版本>），容器不再挂载宿主目录：
+  # 镜像里没有 .env 指定的版本 → 后端起得来但一调 agent 就报 dsh binary not found。
+  local ver img_ver
   ver="$(grep -E '^DSH_VERSION=' "$ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
-  ver="${ver:-0.2.0-rc.2}"
-  [ -x "$ROOT/dsh-runtime/$ver/bin/dsh" ] || echo "提醒：dsh@$ver 未装（$ROOT/dsh-runtime/$ver）→ 跑 cmd.bash dsh install $ver"
+  ver="${ver:-0.2.2-rc.5}"
+  img_ver="$(docker image inspect --format '{{index .Config.Labels "dsh.version"}}' atelier-atelier-backend:latest 2>/dev/null || true)"
+  [ "$img_ver" = "$ver" ] || echo "提醒：镜像内 dsh 版本（${img_ver:-未知}）≠ DSH_VERSION=$ver → 跑 cmd.bash dsh install $ver 后 rebuild"
 }
 
 health() {

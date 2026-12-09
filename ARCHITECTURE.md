@@ -40,7 +40,7 @@ frontend (nginx:80)  ── /api/ proxy ──▶  atelier-backend:5001 (Flask)
 | compose 服务 | 容器名 | 端口 | 网络 | 关键挂载 |
 | --- | --- | --- | --- | --- |
 | `atelier-mysql` | `atelier-mysql-1` | `3307:3306` | default | `mysql-data` volume |
-| `atelier-backend` | `atelier-backend-1` | `5001:5001` | default（别名 `backend`）+ `infra`（别名 `atelier-backend`） | `./backend/data`、`./backend/app`（热挂）、`./skills`（读写）、`./dsh-home:/root/.dsh`、`./dsh-runtime:/opt/dsh`、L-Port 共享库、`AGENTS.md`、`backend/AGENTS.md`、`api/dsh.py` |
+| `atelier-backend` | `atelier-backend-1` | `5001:5001` | default（别名 `backend`）+ `infra`（别名 `atelier-backend`） | `./backend/data`、`./backend/app`（热挂）、`./skills`（读写）、`./dsh-home:/root/.dsh`、镜像内置 `/opt/dsh/<版本>`、L-Port 共享库、`AGENTS.md`、`backend/AGENTS.md`、`api/dsh.py` |
 | `frontend` | `atelier-frontend-1` | `5174:80` | default | 构建期把 `dist` 打进 nginx 镜像 |
 
 关键环境变量（值见 `.env` / compose，不在文档写密钥）：
@@ -224,7 +224,7 @@ API 层：`src/api/http.ts`（axios 实例 + 信封解包 + 错误）→ `client
 
 | 依赖 | 用途 | 位置 / 配置 |
 | --- | --- | --- |
-| dsh CLI | 规划 agent | 宿主 `dsh-runtime/<版本>/`，容器 `/opt/dsh/<版本>/bin/dsh` |
+| dsh CLI | 规划 agent | 后端镜像内 `/opt/dsh/<版本>/bin/dsh`（构建期安装，不依赖宿主） |
 | OpenCode Go | LLM / VLM | `https://opencode.ai/zen/go/v1`，key 在设置页 |
 | L-Port-Comfy | 生产调度侧 | 宿主 `~/projects/comfy/L-Port-Comfy`；共享卷 `/lport-lib` |
 | SearXNG | 本地搜索 | `http://searxng:8080`（宿主 `127.0.0.1:8888`） |
