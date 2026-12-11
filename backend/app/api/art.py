@@ -1,6 +1,6 @@
 """art 蓝图：美术工具页数据化。7个工具已原生化为前端组件（frontend/src/components/tools/），此处只给索引。
 另含出图引擎画像（image-models）：四家生产引擎的提示词形态/质量标签/纪律，craft 归
-skills/image/illustration-prompt/references/models/production-models.md（本文件只给机器可读真源，不重写规范）。
+skills/creation/creation-image-prompt/references/models/production-models.md（本文件只给机器可读真源，不重写规范）。
 """
 from flask import Blueprint, Response, jsonify, request, send_file as _send_file
 import json
@@ -29,7 +29,7 @@ IMAGE_MODELS = [
         "hint": "逗号 tag 为主，可夹短句；质量标签走开关不手写；一次只加 1-2 个关键权重",
         "negative_hint": "每镜现配、短、只点名真实风险：extra digits, cropped head, child, minor, underage, loli, shota, aged_down",
         "notes": "多角色用 Character Prompts（V4≤6 / V5≤22）；Precise Reference 分角色/风格且多张会融合；V4+ 约 512 T5 token",
-        "ref": "skills/image/illustration-prompt/references/models/novelai.md",
+        "ref": "skills/creation/creation-model-novelai-v5/SKILL.md",
     },
     {
         "key": "tsubaki3", "label": "PixAI Tsubaki.3",
@@ -39,7 +39,7 @@ IMAGE_MODELS = [
         "hint": "五槽顺序：主体 → 细节 → 构图机位 → 光 → 风格；介词动词比形容词值钱；禁 tag 堆",
         "negative_hint": "自然语言模型无负向栏；要排除的东西用正面写法或换参考图",
         "notes": "可中文/日文/韩文直写，专有名词与技术词留英文；参考图分 base image 与 reference slot 两通道；图上文字写内容+位置+职责",
-        "ref": "skills/image/illustration-prompt/references/models/tsubaki3.md",
+        "ref": "skills/creation/creation-model-tsubaki3/SKILL.md",
     },
     {
         "key": "seedream", "label": "Seedream（火山方舟 doubao-seedream 4.0/4.5/5.0）",
@@ -49,7 +49,7 @@ IMAGE_MODELS = [
         "hint": "一句用途开头 + 主体/行为/环境连贯短句 + 风格/色彩/光影/构图；避免碎片堆叠",
         "negative_hint": "无负向栏；用正向描述与参考图约束",
         "notes": "编辑用增加/删除/替换/修改 + 箭头线框涂鸦定位；参考图写“参考对象 + 生成画面”两部分；组图用“一系列/一套/组图”或给张数；限流约 500 IPM",
-        "ref": "skills/image/illustration-prompt/references/models/seedream.md",
+        "ref": "skills/creation/creation-model-seedream/SKILL.md",
     },
     {
         "key": "mango3", "label": "Mango 3（mage 平台 mango-v3）",
@@ -59,7 +59,7 @@ IMAGE_MODELS = [
         "hint": "四件套顺序：主体 → 场景 → 光 → 取景（景别+镜头）；逗号串联的连贯短句，主体在最前；光与取景必写",
         "negative_hint": "Mango 无负向栏：不输出负向段；要排除元素用正向改写，或换有负向栏的引擎",
         "notes": "@handle 挂载角色/参考图（Mango 3/3S/2 支持，共享 10 张额度；一代不支持；凭空造的 handle 会被拒）；无 LoRA/ControlNet；分辨率 1K·2K（3S 3K / v2 4K）；比例 9 档（默认 4:5）；seed 可复现",
-        "ref": "skills/image/illustration-prompt/references/models/mango3.md",
+        "ref": "skills/creation/creation-image-prompt/SKILL.md",
     },
 ]
 

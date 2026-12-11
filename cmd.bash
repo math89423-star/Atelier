@@ -26,6 +26,9 @@ preflight() {
   ver="${ver:-0.2.2-rc.5}"
   img_ver="$(docker image inspect --format '{{index .Config.Labels "dsh.version"}}' atelier-atelier-backend:latest 2>/dev/null || true)"
   [ "$img_ver" = "$ver" ] || echo "提醒：镜像内 dsh 版本（${img_ver:-未知}）≠ DSH_VERSION=$ver → 跑 cmd.bash dsh install $ver 后 rebuild"
+  # 技能只从 Agent-Skills 拉取；源缺失或清单不合法时直接停，不带着旧副本启动。
+  echo "同步 Agent-Skills 技能..."
+  bash "$ROOT/scripts/sync-skills.sh" || { echo "技能同步失败，已停止"; exit 1; }
 }
 
 health() {

@@ -11,7 +11,7 @@ Atelier 是短剧 / 漫剧 / 插画的**方案工作台**：把故事、角色�
 **视觉定位：主打二次元（anime-cel 二次元平涂）；未指定画风时一律按默认二次元，不先反问、不升级写实。**
 
 - 技术栈：Flask 3.1（Python 3.11）+ Vue 3 / TypeScript / Element Plus / Pinia，Docker Compose 部署。
-- 规模：后端 14 个蓝图、201 条 `/api/v1/*` 路由；前端 14 个视图（13 个内容页 + 剧本台壳）、5 条旧入口重定向，三栏壳（左导航 / 中工作区 / 右 Agent）+ 独立 `/agent` 全屏页；技能库 7 个领域 30 份 `SKILL.md`。
+- 规模：后端 14 个蓝图、201 条 `/api/v1/*` 路由；前端 14 个视图（13 个内容页 + 剧本台壳）、5 条旧入口重定向，三栏壳（左导航 / 中工作区 / 右 Agent）+ 独立 `/agent` 全屏页；技能库 3 大类 61 份 `SKILL.md`。
 - 业务真源：`backend/data/*.json`（原子写）+ `backend/data/uploads/`；MySQL 只承载 LEGACY SQLAlchemy 表，不承载业务读写。
 - 单人本地工作台：无账号、无多租户、无云端同步。
 
@@ -60,7 +60,7 @@ Atelier/                  # ~/projects/Atelier
 ├── frontend/
 │   ├── src/{views,components,api,stores,router,styles,utils,composables}
 │   ├── nginx.conf / vite.config.ts / Dockerfile
-├── skills/<领域>/<名称>/SKILL.md  # 技能唯一源头（7 域 30 份）
+├── skills/<大类>/<名称>/SKILL.md  # Agent-Skills 部署副本（3 类 61 份，运行目录 gitignore）
 ├── scripts/{dsh-runtime.sh,pre-push-check.sh}
 ├── docs/showcase/                 # GitHub Pages 展示页（单文件 HTML），不放项目文档
 ├── test/                          # 纯标准库集成测试
@@ -122,21 +122,22 @@ Atelier/                  # ~/projects/Atelier
 ## 6. 技能说明（skills/）
 
 - canonical 路径：`skills/<大类>/<名称>/SKILL.md`，目录名 = `name` = 正文英文名，全小写 kebab-case。
-- 3 大类：`coding`（8）/ `creation`（36）/ `tool`（17）；源头是 Agent-Skills，Atelier 只做部署副本，不再维护第二套 canonical。
-- 份数与加载顺序见 `skills/README.md`、`skills/LOADING.md`；**写 skill 前先读那里的《SKILL.md 文档规范》**。
+- 3 大类：`coding`（8）/ `creation`（35）/ `tool`（18）；源头是 Agent-Skills，Atelier 只做部署副本，不再维护第二套 canonical。
+- 份数与加载顺序见 `skills/README.md`、`skills/LOADING.md`；**写 skill 前先读 `Agent-Skills/skills/README.md` 的《SKILL.md 文档规范》**。
+- 同步：`bash scripts/sync-skills.sh` 从 Agent-Skills 生成 `skills/`；`skills/coding`、`creation`、`tool`、`LOADING.md` 均已 gitignore。
 - 受限创作能力不进公开仓：`creation-image-adult` / `creation-video-nsfw` 放在 `local-modules/skills/nsfw/`（gitignore），运行期经 `/root/.dsh/skills-imported` 挂载。
 
 | 大类 | 份数 | 什么时候读 |
 | --- | --- | --- |
 | `coding/*` | 8 | 代码实现、方案、审查、Git、运维；Atelier 自有工程的自查仍走 `coding-self-review` |
-| `creation/*` | 36 | 角色、图像、故事、视频、语音、UI；入口与旁路见 `skills/LOADING.md` |
-| `tool/*` | 17 | Agent 编排、记忆、工作区、Bot 调试、运维、检索、人格与专项工具 |
+| `creation/*` | 35 | 角色、图像、故事、视频、语音、UI；入口与旁路见 `skills/LOADING.md` |
+| `tool/*` | 18 | Agent 编排、记忆、工作区、Bot 调试、运维、检索、人格与专项工具 |
 
 硬规则：
 
 1. 找 skill 只按相对路径直读，禁止 `find /` 全盘搜索；缺文件按缺文件处理。
 2. 通用方法只在 canonical skill 写一次，其余引用路径，不重复定义。
-3. `backend/app/skills/creator-story-drama` 是 `skills/creation/creation-story-drama` 的运行期副本，改完必须同步。
+3. `backend/app/skills/drama-director` 是第三方导演技能的应用运行期副本（来源见其 `PROVENANCE.md`），不纳入 Agent-Skills 清单；升级按第三方许可单独处理。
 4. 内容边界：公开版只做通用创作与安全审核，不提供受限创作能力；角色必须成年虚构，不写真人可识别长相、不写非自愿叙事；露骨内容一律不做。历史数据里的受限档位读到时按普通处理，不生成露骨内容。
 5. 默认画风：Atelier 主打二次元 `anime-cel`；未指定画风时直接按默认，不先反问、不改写实/厚涂；只有明确换风格或单品类例外（Logo/信息图/3D 资产）才切换。
 6. 目标引擎决定提示词格式：PixAI 视频（主力，`Tsubaki Video`）/ MiniMax H3 / NovelAI V5 / Tsubaki.3 / 本地 SDXL 系 / 第四类待确认，**一套提示词不跨引擎硬套**。

@@ -373,7 +373,7 @@ async function genOutlineExpert() {
     `集号：${store.episodeId}`,
     '请按这张单图出方案大纲：看图写一份方案大纲markdown（含：方向一句话 / 基调与档位 / 分镜大纲表：镜号/内容一句话/预计时长/运镜方向/生成方式/备注（生成方式填 t2v / i2v-first / i2v-first-last / multi-ref） / 合计时长），2-5镜，单镜3-8秒。然后 PUT /api/v1/scriptboard/outline/<集号> 保存 {outline_md: 全文, outline_image: 本图basename}，最后回复方向一句话+镜数+合计时长。只出大纲，不要写分镜库。',
     `总时长要求：${total}秒内，按此时长分配镜数与每镜秒数（优先保证单镜3-8秒）。`,
-    '目标引擎：PixAI 视频（提示词按 PixAI 视频格式：@image1 参考行 + [0-Xs] beat + 相机动词 + Voice/SFX 行，见 skills/video/video-prompting/references/pixai/pixai.md）。',
+    '目标引擎：PixAI 视频（提示词按 PixAI 视频格式：@image1 参考行 + [0-Xs] beat + 相机动词 + Voice/SFX 行，见 skills/creation/creation-video-prompt/references/pixai/pixai.md）。',
   ].join('\n')
   agentProgress.value = 'Agent看图出大纲中…'
   const ac = new AbortController()

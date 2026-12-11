@@ -344,7 +344,7 @@ def clear_slot_prompts(cid):
 @bp.post("/<cid>/slot-prompts/generate")
 def gen_slot_prompt(cid):
     """槽位提示词：按目标出图引擎出稿（novelai=tag 轨 / tsubaki3=五槽自然语言 / seedream=用途+连贯描述）。
-    不传 engine 时保持默认行为。craft 归 skills/image/illustration-prompt/references/models/production-models.md。"""
+    不传 engine 时保持默认行为。craft 归 skills/creation/creation-image-prompt/references/models/production-models.md。"""
     b = request.get_json(force=True) or {}
     kind, slot = b.get("kind", ""), b.get("slot", "")
     engine = (b.get("engine") or "").strip()

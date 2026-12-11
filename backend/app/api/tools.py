@@ -564,7 +564,7 @@ def video_frames():
 
 
 # ---- 深度拉片（复刻级拆解）：S0 切点清单 + S1/S2 逐镜帧墙 ----
-# 设计口径见 skills/video/deep-teardown/SKILL.md：agent 先用 video-scenes 拿镜头表，
+# 设计口径见 skills/creation/creation-video-teardown/SKILL.md：agent 先用 video-scenes 拿镜头表，
 # 再用 shots-frames 把「每镜 2-4 帧」拼成带时间标签的接触表（一图看多镜，省读图次数）。
 _FONT_FILE = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 

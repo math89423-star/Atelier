@@ -737,7 +737,7 @@ async function runOutlineBrief(imgName: string) {
     '请按这张单图出方案大纲：看图写一份方案大纲markdown（含：方向一句话 / 基调与档位 / 分镜大纲表：镜号/内容一句话/预计时长/运镜方向/备注 / 合计时长），2-5镜，单镜3-8秒。然后 PUT /api/v1/scriptboard/outline/<集号> 保存 {outline_md: 全文, outline_image: 本图basename}，最后回复方向一句话+镜数+合计时长。只出大纲，不要写分镜库。',
     `总时长要求：${agentTotal.value}秒内，按此时长分配镜数与每镜秒数（优先保证单镜3-8秒）。`,
     castNames(loadCastInput()).length ? `出镜角色（点名照写，别自造人名）：${castNames(loadCastInput()).join('、')}。` : '出镜角色：查角色库取现有角色名，查不到用「主角/对手」占位，别自造人名。',
-    `目标引擎：${(engineOpts.value.find(e => e.key === engine.value) || {}).label || engine.value}${engine.value === 'pixai' ? '（提示词按 PixAI 视频格式：@image1 参考行 + [0-Xs] beat + 相机动词 + Voice/SFX 行，见 skills/video/video-prompting/references/pixai/pixai.md）' : '（提示词按 MiniMax H3 字段格式，见 skills/video/video-prompting/references/h3/h3.md）'}。`,
+    `目标引擎：${(engineOpts.value.find(e => e.key === engine.value) || {}).label || engine.value}${engine.value === 'pixai' ? '（提示词按 PixAI 视频格式：@image1 参考行 + [0-Xs] beat + 相机动词 + Voice/SFX 行，见 skills/creation/creation-video-prompt/references/pixai/pixai.md）' : '（提示词按 MiniMax H3 字段格式，见 skills/creation/creation-video-prompt/references/h3/h3.md）'}。`,
     agentTier.value === 'sfw' ? '内容级别：普通（非露骨）。只写可见、非性化的动作与构图。' : '',
   ].filter(Boolean).join('\n')
   await runBrief(brief, 'Agent看图出大纲中…', '大纲已存，确认后点 ② 生成分镜', loadOutline)

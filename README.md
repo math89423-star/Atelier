@@ -26,7 +26,7 @@
 <img src="https://img.shields.io/badge/Blueprints-14-FB7299?style=flat-square&labelColor=23233B" alt="14 blueprints" />
 <img src="https://img.shields.io/badge/API_Routes-201-23ADE5?style=flat-square&labelColor=23233B" alt="201 routes" />
 <img src="https://img.shields.io/badge/Views-14-FB7299?style=flat-square&labelColor=23233B" alt="14 views" />
-<img src="https://img.shields.io/badge/Skills-28-FFB84D?style=flat-square&labelColor=23233B" alt="28 skills" />
+<img src="https://img.shields.io/badge/Skills-61-FFB84D?style=flat-square&labelColor=23233B" alt="61 skills" />
 <img src="https://img.shields.io/badge/Domains-7-9B7EDE?style=flat-square&labelColor=23233B" alt="7 domains" />
 <img src="https://img.shields.io/badge/Containers-3-6E6E86?style=flat-square&labelColor=23233B" alt="3 containers" />
 
@@ -79,9 +79,9 @@
 
 静帧 8-block、H3 的 I2VA、PixAI 的视频句式，各走各的组装器；含 CJK 的英文段整段丢弃，缺啥空啥，不套默认。引擎分家：Tsubaki.3 / NovelAI V5 / 本地 SDXL 系 / 第四类待确认，以及视频的 H3 / PixAI——一套提示词不跨引擎硬套。
 
-**05 · 28 份 SKILL，是项目资产**
+**05 · 61 份 SKILL，是项目资产**
 
-7 个领域、28 份 `SKILL.md`，canonical 路径唯一。IF/THEN 规则、执行流程、输出格式、自检与反模式——换一个 agent 接手，直接读。加载顺序与触发矩阵统一在 `skills/LOADING.md`。
+3 大类、61 份 `SKILL.md`，canonical 路径唯一。IF/THEN 规则、执行流程、输出格式、自检与反模式——换一个 agent 接手，直接读。加载顺序与触发矩阵统一在 `skills/LOADING.md`。
 
 **06 · 数据是一条能回滚的线**
 
@@ -212,7 +212,7 @@ cd docs && python3 -m http.server 8899
 | 轨道 | 句式 | 说明 |
 | :--- | :--- | :--- |
 | 静帧 | 8-block | 逐镜组装；含 CJK 的英文段整段丢弃，缺啥空啥 |
-| 视频 · H3 | I2VA | 首帧 + 动作 + 运镜，句式归 `skills/video/creator-video-prompt/references/h3/h3.md` |
+| 视频 · H3 | I2VA | 首帧 + 动作 + 运镜，句式归 `skills/creation/creation-video-prompt/references/h3/h3.md` |
 | 视频 · PixAI | Tsubaki Video（主力） | @image 语义锚 / 时间分块 / Voice-SFX |
 
 方向由本仓定：镜数 / 时长 / 运镜 / 内容级别 / 着装状态 / `gen_mode`。L-Port 不改方向；方向变更必须回 Atelier。
@@ -326,7 +326,7 @@ Atelier/
 └── cmd.bash         启停 / 自检 / dsh 版本
 ```
 
-## ❀ 技能库 · 7 域 28 份
+## ❀ 技能库 · 3 大类 61 份
 
 | 领域 | 份 | 管什么 |
 | :--- | :---: | :--- |
@@ -347,7 +347,7 @@ Atelier/
 | `AGENTS.md` | 接手规则：职责边界、代码规范、技能说明、数据纪律、提交自检 |
 | `ARCHITECTURE.md` | 架构地图：运行时拓扑、14 蓝图、服务层、数据文件、前端路由、关键链路、改动定位表 |
 | `memory/` | 项目记忆：蓝图（`PROJECT-BLUEPRINT.md`）、计划（`PLAN.md`）、L-Port 契约、提示词出处、模型通道、演示手册、踩坑台账 |
-| `skills/README.md` | 7 个领域 27 份技能的索引与 `SKILL.md` 写作规范（另有 1 份本地私有技能不入库） |
+| `skills/README.md` | 部署范围与同步说明；正文与写作规范以 `Agent-Skills` 为准 |
 | `bench/EXPORT-E2E.md` | 导出包端到端读数：路由契约、pytest、P50/P95、manifest 校验与边界 |
 | `skills/LOADING.md` | 技能加载规范：入口/旁路/不加载、参考文件时机、冲突裁决 |
 | `docs/showcase/index.html` | 全屏展示页：单文件 HTML，9 章、18 槽位、8-block、交付回执；含当前实机分镜图 |

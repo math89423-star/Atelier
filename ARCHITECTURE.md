@@ -238,7 +238,7 @@ API 层：`src/api/http.ts`（axios 实例 + 信封解包 + 错误）→ `client
 | 加一个后端资源 / 路由 | `backend/app/api/<domain>.py` + `app/__init__.py` 注册 + `/api/health` 列表 + 前端 `api/<domain>.ts` + `views/*.vue` + `test/` |
 | 改导演提示词组装 | `services/director_prompts/{still,h3,pixai,genmode,tiers,images,text}.py`；路由层别写规则 |
 | 改故事 / 大纲 / 草案生成 | `services/draft.py` + `llm_heuristic.py`；`story.py` / `scriptboard.py` 只做编排 |
-| 改角色槽位 / 提示词 | `services/character_prompts.py` + `character.py` + `skills/character/*` |
+| 改角色槽位 / 提示词 | `services/character_prompts.py` + `character.py` + `skills/creation/creation-character-*` |
 | 改前端页面 / 布局 | `views/<View>.vue` + `router/index.ts` + `api/*.ts` + `stores/*.ts` + `styles/theme.css` |
 | 改 Agent / 会话 | `api/dsh.py` + `dsh_profile.py` + `components/RightChat.vue` + `composables/useAgentDirect.ts` + `views/ProjectRoomView.vue` + `views/AgentChatView.vue` |
 | 改模型 / 凭据 / 通道 | `api/settings.py` + `services/settings_store.py` + `memory/reference/model-channels.md` + `dsh-home/profiles/*` |

@@ -7,8 +7,8 @@
 
 | IF | THEN |
 | --- | --- |
-| 找 skill | 顶层源文件 `../skills/<领域>/<名称>/SKILL.md`（如 `../skills/video/video-prompting/SKILL.md`，可写）；聚合技能先读其顶层 `SKILL.md`，再按路由读 `../skills/<领域>/<名称>/stages/<stage>/index.md`；backend/ 下没有 skills 目录 |
-| 改 skill | 先读 `../skills/README.md` 的《SKILL.md 文档规范》和现有规则；只做最小 diff，改完用 `git diff` 自审，禁止用批量重写覆盖整份文件 |
+| 找 skill | 顶层部署副本 `../skills/<大类>/<技能>/SKILL.md`（如 `../skills/creation/creation-video-prompt/SKILL.md`）；聚合技能先读顶层 `SKILL.md`，再按路由读 `stages/<stage>/index.md`；backend/ 下没有 skills 目录 |
+| 改 skill | 不在本仓改；到 `Agent-Skills/skills/<大类>/<技能>/` 改正文，再回本仓跑 `scripts/sync-skills.sh`。写前读 `Agent-Skills/skills/README.md` 的写作规范 |
 | 想全盘搜索 skill | 禁止 `find /`；按名拼相对路径，缺文件就按缺文件处理，不去磁盘别处找 |
 | 找 `generate_*.py` | 不在本仓（在 Atlas 执行侧）；只借 SKILL.md 里的导演判断，不执行生成，也不搜索它们 |
 | 要查资料 | 先调本地搜索，不编答案、不先猜网址 fetch |
@@ -22,10 +22,10 @@
 
 | 项 | 规则 |
 | --- | --- |
-| 根 | 顶层 `../skills/<领域>/<名称>/SKILL.md` |
-| 聚合阶段 | `../skills/<领域>/<名称>/stages/<stage>/index.md`；必须先读顶层入口，不把阶段当独立技能 |
-| 领域 | `backend` / `character` / `engineering` / `frontend` / `image` / `story` / `video` |
-| 文档规范 | 改 skill 前读 `../skills/README.md` 的《SKILL.md 文档规范》 |
+| 根 | 顶层 `../skills/<大类>/<技能>/SKILL.md` |
+| 聚合阶段 | `../skills/<大类>/<技能>/stages/<stage>/index.md`；必须先读顶层入口，不把阶段当独立技能 |
+| 大类 | `coding` / `creation` / `tool`（共 61 份） |
+| 文档规范 | 改 skill 前读 `Agent-Skills/skills/README.md` 的写作规范 |
 
 ## 联网搜索（免 key，优先用它）
 
@@ -64,7 +64,7 @@
 | 用户已上传视频 | 消息里 `@data/uploads/<name>.mp4`，直接跳第 2 步 |
 | 找常规素材 | 只去一般素材站，检索词后加站定语（三选一）：`site:pexels.com` / `site:pixabay.com` / `site:coverr.co OR site:mixkit.co`；直链可直接抽帧 |
 | 抽帧失败 | 降级纯文字参考，不卡大纲主流程；上限：抽帧 24 张、视频 300MB |
-| 消息带【深度拉片请求】 | 先读 `../skills/video/deep-teardown/SKILL.md`：S0 切点扫描（`/v1/tools/video-scenes`）→ S1 全片帧墙（`/v1/tools/shots-frames`，格上带 `#镜号 绝对秒`）→ 逐镜镜头卡 → S2 关键镜大格精拆 → S3 节奏结构 → S4 逐镜复刻表 + 连续性账本 + 施工建议；只出报告（全文直接输出），不落盘、不出分镜、不改库 |
+| 消息带【深度拉片请求】 | 先读 `../skills/creation/creation-video-teardown/SKILL.md`：S0 切点扫描（`/v1/tools/video-scenes`）→ S1 全片帧墙（`/v1/tools/shots-frames`，格上带 `#镜号 绝对秒`）→ 逐镜镜头卡 → S2 关键镜大格精拆 → S3 节奏结构 → S4 逐镜复刻表 + 连续性账本 + 施工建议；只出报告（全文直接输出），不落盘、不出分镜、不改库 |
 | 容器里没有 curl | 用 python3 urllib 等价调用，JSON 同款；工具全走 `127.0.0.1:5001` |
 
 ## 单图导演（导演页发来一张图时）
@@ -230,11 +230,11 @@ curl -s -X POST "http://127.0.0.1:5001/api/v1/scriptboard/shots/<首镜id>/image
 
 | IF | THEN |
 | --- | --- |
-| 出 PixAI 视频提示词 | 读 `../skills/video/video-prompting/references/pixai/pixai.md`（型号分叉表：参考图语义/时长上限/音频/运镜写法按型号改）+ `references/pixai/model-lineup.md`、`references/pixai/v4-preview-field-guide.md` |
-| 出 MiniMax H3 提示词 | 读 `../skills/video/video-prompting/references/h3/h3.md`（对齐行 + 三字段） |
+| 出 PixAI 视频提示词 | 读 `../skills/creation/creation-video-prompt/references/pixai/pixai.md`（型号分叉表：参考图语义/时长上限/音频/运镜写法按型号改）+ `references/pixai/model-lineup.md`、`references/pixai/v4-preview-field-guide.md` |
+| 出 MiniMax H3 提示词 | 读 `../skills/creation/creation-video-prompt/references/h3/h3.md`（对齐行 + 三字段） |
 | 写一条提示词 | 只按目标引擎一套格式，不混两种 |
 | 以为 API 能出视频 | 不能：官方原文 `Video generation is not supported.`；Tsubaki Video 只能人工在界面跑，本项目出稿后由人粘贴 |
-| 想直连图片 API | 按 `../memory/contracts/lport-delivery.md` §8 红线，本仓不直连生成；接口留给执行侧（细节见 `../skills/video/video-prompting/references/pixai/api-status.md`） |
+| 想直连图片 API | 按 `../memory/contracts/lport-delivery.md` §8 红线，本仓不直连生成；接口留给执行侧（细节见 `../skills/creation/creation-video-prompt/references/pixai/api-status.md`） |
 
 PixAI 侧要点（细节回 skill）：参考图是语义锚 `@image1`，不是首帧；锁构图才用 Start Frame（Keyframe），两者互斥（对应 `gen_mode`：`multi-ref` 走语义锚，`i2v-first` / `i2v-first-last` 走 Keyframe）；单镜用 `[0-Xs]` beat，多镜才写 `[Scene 1: 0-3s]`；运镜写真动词（push in / tilt / orbit），不写 zoom in；台词三段式 `Voice — 音色, 情绪: 「原生语言」`（绝不罗马字）；音效破折号串 `SFX: a — b — c`；提示词 ≤2000 字符（Tsubaki Video 按界面 token 上限）；公开版只走 SFW 通道。
 
@@ -242,7 +242,7 @@ PixAI 侧要点（细节回 skill）：参考图是语义锚 `@image1`，不是�
 
 ## 出图引擎（NovelAI / Tsubaki.3 / Seedream / Mango 3）
 
-四家写法各不相同，别用一套提示词打天下。先读 `../skills/image/illustration-prompt/references/models/production-models.md`，再按需翻 references。
+四家写法各不相同，别用一套提示词打天下。先读 `../skills/creation/creation-image-prompt/references/models/production-models.md`，再按需翻 references。
 
 | 引擎 | 写法要点 |
 | --- | --- |
