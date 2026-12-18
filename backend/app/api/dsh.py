@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import sqlite3
 import subprocess
 import tempfile
@@ -14,6 +15,7 @@ import uuid
 import time
 import atexit
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import Blueprint, request, jsonify, Response, stream_with_context
 
@@ -342,6 +344,28 @@ def _sync_dsh_credentials():
     return key
 
 
+_PROXY_ERR_MARKS = ("getaddrinfo", "enotfound", "eai_again",
+                    "proxy connect", "proxy error", "cannot connect to proxy")
+
+
+def _proxy_alive(url, timeout=1.5):
+    """代理地址是否连得上：DNS 解析失败、端口拒绝都算不可用。"""
+    try:
+        u = urlsplit(str(url or "").strip())
+        if u.scheme not in ("http", "https") or not u.hostname:
+            return False
+        port = u.port or (443 if u.scheme == "https" else 80)
+        with socket.create_connection((u.hostname, port), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def _is_proxy_err(msg):
+    text = (msg or "").lower()
+    return any(k in text for k in _PROXY_ERR_MARKS)
+
+
 def _dsh_env(key=""):
     """起 dsh 子进程用的环境。
 
@@ -355,12 +379,16 @@ def _dsh_env(key=""):
     bash 里的 curl/urllib 不会走 Atelier tools.py 的代理链。默认走 infra 里的
     clash；开关在设置页「Agent bash 代理」。这里额外挂 BASH_ENV，让每次
     `bash -c` 都重新 source 当前设置，切换开关无需重建 runtime。
+
+    代理先做一次 TCP 预检：地址不可用就不注入（dsh 的 TRANSPORT 重试只会
+    重复撞死地址，默认 5 次退避白等十几秒）。运行中才挂掉的，由
+    _exec_dsh_with_retry 换一个直连 runtime 重跑一次。
     """
     env = dict(os.environ, DSH_HOME=DSH_HOME, DSH_PROFILE="headless")
     env.pop("DSH_PROFILE_DIR", None)
     env["BASH_ENV"] = str(DATA_ROOT / "agent_bash_proxy.env")
     proxy_enabled, proxy = _settings_agent_bash_proxy()
-    if proxy_enabled and proxy:
+    if proxy_enabled and proxy and _proxy_alive(proxy):
         for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             env.setdefault(name, proxy)
         no_proxy = os.getenv(
@@ -370,6 +398,12 @@ def _dsh_env(key=""):
         ).strip()
         for name in ("NO_PROXY", "no_proxy"):
             env.setdefault(name, no_proxy)
+    else:
+        # 开关关着，或代理地址本身不可达：这一轮直连。父进程若带了同名变量
+        # 也一并清掉，避免把宿主 shell 的代理误带进容器。
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                     "NO_PROXY", "no_proxy"):
+            env.pop(name, None)
     if key:
         env["OPENCODE_GO_API_KEY"] = key
     return env
@@ -586,6 +620,15 @@ def _is_transient_err(msg):
 def _exec_dsh_with_retry(msg, sid, run, tries=2, delay=30):
     """跑一次 dsh；上游临时故障退避重试 tries 次（同 sid 续跑，会话进度不丢）。"""
     res = _exec_dsh(msg, sid, run)
+    # 代理不可达是确定性错误：dsh 内部会在 TRANSPORT 上重试 5 次（默认 0.5s
+    # 起指数退避），但每次都撞同一个地址，最后仍以 Connection error 退出。
+    # 重跑时 _dsh_env 的代理预检会失败、改为直连，runtime 按代理状态换了 key
+    # 会新建一个不带死代理的进程，所以这里直接再跑一次即可。
+    if (res.get("rc") and run.get("status") == "running"
+            and _settings_agent_bash_proxy()[0] and _is_proxy_err(res.get("err"))):
+        run["retry_note"] = ("代理不可用，已切换直连重试：%s"
+                             % (res.get("err") or "")[:100])
+        res = _exec_dsh(msg, sid, run)
     t = 0
     while (res.get("rc") and _is_transient_err(res.get("err"))
            and t < tries and run.get("status") == "running"):

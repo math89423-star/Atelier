@@ -421,13 +421,18 @@ def ensure_plugin_links(dsh_bin, backend_dir):
 
 def get_runtime(*, dsh_bin, cwd, env, provider, model, reasoning_effort=None):
     ensure_plugin_links(dsh_bin, cwd)
-    # 代理不进 key： bash 通过 BASH_ENV 每次 source 当前设置，切换代理复用同一
-    # 个 runtime，避免两个 dsh 进程抢同一个 session.lock。
-    # key 也不进 key 本身，但进它的哈希：设置页换 API key 后必须重建进程，
+    # 代理进 key：runtime 是长驻进程，env 在启动时固定。代理切换（或预检
+    # 判定不可用而改直连）后必须换 key 才会起一个带新 env 的进程，否则旧
+    # HTTP(S)_PROXY 会一直挂在模型请求上。旧 key 的进程留着但不会被新请求
+    # 复用，等代理状态变回时才会重新命中；空闲 runtime 不持有 session 写句柄。
+    # API key 不进 key 本身，但进它的哈希：设置页换 API key 后必须重建进程，
     # 否则缓存复用的还是启动时 env 里的旧 key（403 订阅失效就是这么来的）。
+    proxy = str(env.get("HTTPS_PROXY") or env.get("HTTP_PROXY")
+                or env.get("https_proxy") or env.get("http_proxy") or "direct")
     key = (
         str(dsh_bin), str(provider), str(model), str(reasoning_effort or ""),
         hashlib.sha1((env.get("OPENCODE_GO_API_KEY") or "").encode()).hexdigest()[:12],
+        proxy,
     )
     rt = None
     with _RUNTIMES_LOCK:
