@@ -6,6 +6,7 @@
 // one-shot headless path). Fall back to `agents.resume` on that specific
 // collision so one long-lived runtime can reopen UI sessions after a restart.
 import Schema from "@deepseek-ai/schemastery";
+import { Context } from "@deepseek-ai/cordis";
 import { JsonRpcLineTransport } from "@deepseek-ai/dsh-sdk-protocol";
 import { HarnessSdkJsonRpcServer } from "@deepseek-ai/dsh-sdk-jsonrpc-server";
 
@@ -84,7 +85,7 @@ class ResumeServer extends HarnessSdkJsonRpcServer {
 
 function apply(ctx, config) {
   const resolved = config || {};
-  const rootFiber = ctx.root.fiber;
+  const rootFiber = ctx[Context.root].fiber;
   const input = resolved.input ?? process.stdin;
   const output = resolved.output ?? process.stdout;
   const exit = resolved.exit ?? ((code) => process.exit(code));

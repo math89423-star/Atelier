@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS dsh-runtime
 # dsh 运行时构建期装进本镜像：每个项目自带一份，不再依赖宿主 dsh-runtime/ 挂载。
 # 升版 = 改 DSH_VERSION 重建后端镜像（cmd.bash dsh install <版本>）。
-ARG DSH_VERSION=0.2.2-rc.5
+ARG DSH_VERSION=0.3.0-rc.4
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 RUN npm install -g --prefix "/opt/dsh/${DSH_VERSION}" "@deepseek-ai/dsh@${DSH_VERSION}" \
       --registry="${NPM_REGISTRY}" --no-audit --no-fund \
@@ -33,7 +33,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 镜像内 dsh 运行时（构建期由 node:24-bookworm-slim 安装，ABI 与这里的 node24 一致）
 # 放在 pip 之后：dsh 升版不会把 Python 依赖层一起打掉
-ARG DSH_VERSION=0.2.2-rc.5
+ARG DSH_VERSION=0.3.0-rc.4
 LABEL dsh.version=${DSH_VERSION}
 COPY --from=dsh-runtime /opt/dsh /opt/dsh
 COPY app ./app

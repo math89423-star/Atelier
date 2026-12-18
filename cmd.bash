@@ -23,7 +23,7 @@ preflight() {
   # 镜像里没有 .env 指定的版本 → 后端起得来但一调 agent 就报 dsh binary not found。
   local ver img_ver
   ver="$(grep -E '^DSH_VERSION=' "$ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
-  ver="${ver:-0.2.2-rc.5}"
+  ver="${ver:-0.3.0-rc.4}"
   img_ver="$(docker image inspect --format '{{index .Config.Labels "dsh.version"}}' atelier-atelier-backend:latest 2>/dev/null || true)"
   [ "$img_ver" = "$ver" ] || echo "提醒：镜像内 dsh 版本（${img_ver:-未知}）≠ DSH_VERSION=$ver → 跑 cmd.bash dsh install $ver 后 rebuild"
   # 技能只从 Agent-Skills 拉取；源缺失或清单不合法时直接停，不带着旧副本启动。
@@ -72,9 +72,9 @@ case "${1:-status}" in
     health;;
   logs)
     # 对外仍用 backend/frontend 这两个友好名，内部映射到 compose service 名
-    # （service 名是 suli-anime-backend，见 compose 里改名理由）。
+    # （service 名是 atelier-backend，见 compose 里改名理由）。
     case "${2:-backend}" in
-      backend)  svc="suli-anime-backend";;
+      backend)  svc="atelier-backend";;
       frontend) svc="frontend";;
       *)        svc="$2";;
     esac
@@ -82,7 +82,7 @@ case "${1:-status}" in
   build)
     (cd "$ROOT" && docker compose build);;
   test)
-    cid="$(cd "$ROOT" && docker compose ps -q suli-anime-backend)"
+    cid="$(cd "$ROOT" && docker compose ps -q atelier-backend)"
     [ -n "$cid" ] || { echo "后端容器未运行：先 cmd.bash start"; exit 1; }
     img="$(docker inspect -f '{{.Config.Image}}' "$cid")"
     lport="${LPORT_LIB_PATH:-$ROOT/.local/lport-lib}"

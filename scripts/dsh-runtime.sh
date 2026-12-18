@@ -20,7 +20,7 @@ die() { echo "✗ $*" >&2; exit 1; }
 current_version() {
   local v=""
   [ -f "$ROOT/.env" ] && v="$(grep -E '^DSH_VERSION=' "$ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
-  echo "${v:-0.2.2-rc.5}"
+  echo "${v:-0.3.0-rc.4}"
 }
 
 # 在镜像里执行命令，不依赖容器是否在跑
