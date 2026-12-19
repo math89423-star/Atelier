@@ -1,36 +1,55 @@
-# Atelier Android 内置前端版
+# Atelier Android 独立版（APK 内置 Flask + dsh 引擎）
 
-APK 里带一份 `frontend/dist`，页面从 APK 本地资源加载；数据与 Agent 仍走电脑上的 Atelier Flask。APK 内置一个本地 HTTP 端点，把页面的 `/api` 反代到设置页填的后端地址，所以前端的相对 API、图片、上传和 SSE 都不用改。
-
-## 适用方式
-
-- **模拟器**：默认地址 `http://10.0.2.2:5001`，直接进入。
-- **真机 USB**：先在电脑执行 `adb reverse tcp:5001 tcp:5001`，地址填 `http://127.0.0.1:5001`。
-- **真机 Wi-Fi**：地址填电脑局域网 IP + `5001`；需要把 WSL/Docker 的 5001 暴露到局域网（Windows 防火墙 + portproxy）。
-- **只开后端**：不再需要 5174/5173 的前端服务；`frontend/dist` 已打进 APK。
-
-首次打开有后端地址页；右上角“后端”可以改地址。地址保存在 SharedPreferences。后端地址必须是根地址，不要带 `/api`。
+APK 自带前端、Python/Flask 后端与 dsh 0.3.0-rc.4（Node 24.22.1 原生库），装上手机即可本地使用，不再依赖电脑上的 Atelier 后端。
 
 ## 构建
 
 ```bash
-cd <仓库根>/frontend && npm run build
-cd ../android && bash build.sh
+# 前端产物（已生成可跳过）
+cd frontend && npm ci && npm run build && cd ..
+
+# 构建完整 APK（Gradle + Chaquopy；产物 android/Atelier.apk，v1+v2+v3 签名）
+bash android/build.sh
 ```
 
-输出：`android/Atelier.apk`。APK 使用本地 debug keystore 签名，仅用于自测；正式分发前换成自己的 release keystore。
+`android/full/build.sh` 使用的构建期资源（均 gitignore，不入库）：
 
-认证版说明：`LocalServer` 会转发 Cookie 与 `X-CSRF-Token`；后端若设置 `Secure` Cookie，会在回环 HTTP 这一层去掉 `Secure`（上游仍是 HTTPS/HTTP 原协议），否则 WebView 在 `http://127.0.0.1:8765` 下会丢登录态。当前包面向本地/局域网 Flask 后端，不包含云端自签证书信任；接云端需另加证书 pin 或换正式证书。
+- `android/full/.work/engine.zip`：Node 24 兼容的 dsh 0.3.0-rc.4 引擎树（含 `dsh-corebreak` 2.0.0、`dsh-sdk-server-lilune`、`dsh-sdk-stream`、`@tr1v3r/dsh-ltm`、`android-env.cjs`；已打 Android 补丁并裁剪）
+- `android/full/.work/backend.zip`：`backend/` 源码（已含 `DSH_NODE_BIN` 节点启动兼容改动）+ `skills/`（61 份公开技能）
+- `android/full/.work/dsh-home.zip`：`profiles/{sdk-lilune,headless}` 与 `corebreak.md`
+- `android/full/app/src/main/jniLibs/arm64-v8a/`：`libnode.so`、`libdshnode.so`、`libc++_shared.so`、`libdsh_flock.so`、`libdsh_pty.so`、`librg.so`（缺省从相邻 `../tools/DSH-Android/toolchains/out/jniLibs/arm64-v8a` 复制）
 
-## 结构
+构建环境：JDK 21（默认 `~/opt/jdk-21`，可 `JAVA_HOME` 覆盖）、Android SDK build-tools 36.0.0、platform 36、Python 3.13（`ATELIER_BUILD_PYTHON`，默认 `python3`）。首次构建 Gradle/Chaquopy 需联网下载依赖。
 
-- `java/studio/lport/atelier/MainActivity.java`：原生设置页 + WebView。
-- `java/studio/lport/atelier/LocalServer.java`：本地静态资源服务 + `/api` 反代（含 chunked SSE 转发）。
-- `assets/dist`：构建时从 `frontend/dist` 复制，gitignore。
-- `AndroidManifest.xml`：明文 HTTP 允许局域网后端，minSdk 26。
+## 架构
 
-## 当前边界
+```text
+WebView
+  └─ http://127.0.0.1:18765/         LocalServer（静态 assets/dist + /api 反代）
+       └─ http://127.0.0.1:18766/    Flask（Chaquopy Python 3.13，backend/app）
+            └─ dsh 0.3.0-rc.4        libdshnode.so（Node 24.22.1，arm64）+ engine/node_modules
+```
 
-- 依赖远程后端；不包含 Flask、数据库或生成能力。
-- 支持网页文件选择、下载、Back 键回退、Cookie 和 localStorage。
-- 不申请相机/存储权限；文件选择走系统 Documents UI。
+- `android/full/app/src/main/python/atelier_android.py`：引导 Flask，准备 `DSH_HOME`、profile 软链、技能 overlay；`DSH_NODE_BIN=nativeLibraryDir/libdshnode.so`，`DSH_BIN=engine/node_modules/@deepseek-ai/dsh/lib/bin.js`
+- `AtelierBoot`：首次启动把 `assets/local/*.zip` 解到 `filesDir/{engine,backend,dsh-home}`，再 `Python.start`
+- `AtelierService`：前台服务保活本地 Flask + dsh；`MainActivity` 轮询就绪后加载 WebView
+- 端口固定 `18765`（本地静态/反代）与 `18766`（Flask），仅监听 `127.0.0.1`
+
+## 与已装 DSH-Android 共存
+
+- 包名 `studio.lport.atelier`（DSH-Android 是 `io.github.math89423star.sulidsh`），安装/升级不覆盖 DSH
+- 数据目录、进程、前台服务、端口（18765/18766）各自独立；DSH-Android 使用自己的 `filesDir/engine` 与本机 socket，不共享
+- APK 内 dsh 引擎放在 Atelier 自己的 `filesDir/engine`，不会写 DSH-Android 的目录
+
+## 数据与升级
+
+- 数据在应用私有目录 `files/backend/data`（JSON + uploads）与 `files/dsh-home`（会话/记忆/凭据）
+- 重新解压资源时保留 `backend/data` 与 `dsh-home` 的 `sessions`、`storages`、`memory`、`skills-*`、`.credentials.yaml`、扩展状态；`engine` 整包更新
+- 模型 Key 在应用内「设置 / 模型」填写，不随 APK 内置
+
+## 已装旧版 / 边界
+
+- 之前装过远程薄壳版（同包名、同 debug keystore、versionCode 3）可直接覆盖升级；旧版设置页填的后端地址不再使用
+- 仅 arm64-v8a、Android 10（API 29）及以上；debug keystore 仅自测，正式分发前换 release keystore
+- 不内置 MySQL（本机使用 SQLite）、ffmpeg、L-Port；视频抽帧等依赖 ffmpeg 的功能降级，模型仍走网络 API
+- 旧的远程薄壳构建脚本保留为 `android/build-thin.sh`（aapt2+javac+d8，把 `/api` 反代到电脑 `:5001`）

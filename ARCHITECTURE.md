@@ -34,7 +34,7 @@ frontend (nginx:80)  ── /api/ proxy ──▶  atelier-backend:5001 (Flask)
   │                                          ├─▶ /lport-lib（L-Port 共享卷，单图方案历史兼容）
   │                                          ├─▶ SearXNG（http://searxng:8080）
   │                                          └─▶ OpenCode Go（https://opencode.ai/zen/go/v1）
-  └─ 浏览器直连 :5001 也允许（CORS 私网放行；Android APK 内置前端也走同一后端）
+  └─ 浏览器直连 :5001 也允许（CORS 私网放行；Android 独立版在本机内起 Flask）
 ```
 
 | compose 服务 | 容器名 | 端口 | 网络 | 关键挂载 |
@@ -59,7 +59,7 @@ frontend (nginx:80)  ── /api/ proxy ──▶  atelier-backend:5001 (Flask)
 
 前端两种跑法：容器 `frontend` 走 `5174 → nginx 80`；本地开发用 Vite dev `5174`（代理 `/api` → `127.0.0.1:5001`）。两者都占 5174，二选一。
 
-Android：`android/` 用 `aapt2` + `javac` + `d8` 直接打包，`frontend/dist` 进 APK 的 `assets/dist`；APK 内起本地 `8765` 静态服务，把页面的 `/api` 反代到设置页填的后端，所以只依赖 Flask `5001`，不再需要手机端前端服务。
+Android：`android/full/` 用 Gradle + Chaquopy 打完整独立版（`bash android/build.sh` → `android/Atelier.apk`）：APK 内置 `frontend/dist`、Chaquopy Python 3.13 + Flask 后端、Node 24 原生库（`libnode.so`/`libdshnode.so`）与 dsh 0.3.0-rc.4 引擎；本机 `127.0.0.1:18765` 发静态资源并把 `/api` 反代到本机 Flask `18766`，前台服务保活。包名 `studio.lport.atelier`，与 DSH-Android 共存不冲突。旧远程薄壳（aapt2+javac+d8、反代到电脑 `:5001`）保留在 `android/build-thin.sh`。
 
 ## 3. 后端地图
 

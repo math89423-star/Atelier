@@ -1,0 +1,9 @@
+.gradle/
+.engine-build/
+.work/
+local.properties
+build/
+app/build/
+app/src/main/assets/dist/
+app/src/main/assets/local/*.zip
+app/src/main/jniLibs/

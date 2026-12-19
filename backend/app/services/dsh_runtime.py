@@ -25,6 +25,24 @@ from pathlib import Path
 SDK_PROFILE = os.getenv("DSH_SDK_PROFILE", "sdk-lilune")
 
 
+def dsh_command(dsh_bin):
+    """dsh 启动命令前缀。
+
+    桌面/容器直接用 dsh 可执行文件；Android 独立包里 DSH_BIN 指向
+    dsh 的 JS 入口，由 DSH_NODE_BIN（libdshnode.so）执行，并带上
+    --expose-internals（Android 版 Node 没有 require-builtin 原生插件）。
+    """
+    node = os.getenv("DSH_NODE_BIN")
+    if not node:
+        return [str(dsh_bin)]
+    argv = [node, "--expose-internals", "--max-old-space-size=768", "--use-env-proxy"]
+    preload = os.getenv("DSH_PRELOAD")
+    if preload:
+        argv += ["--require", preload]
+    argv.append(str(dsh_bin))
+    return argv
+
+
 class DshRuntimeError(RuntimeError):
     pass
 
@@ -104,7 +122,7 @@ class DshSdkRuntime:
         if self.alive:
             return
         self._closed.clear()
-        cmd = [self.dsh_bin, "--profile", SDK_PROFILE]
+        cmd = dsh_command(self.dsh_bin) + ["--profile", SDK_PROFILE]
         # UI-managed skill roots are supplied as an extra patch.  The profile
         # itself stays untouched so disabling one skill does not rewrite the
         # shared sdk-lilune bundle.
@@ -398,6 +416,11 @@ def ensure_plugin_links(dsh_bin, backend_dir):
     rely on a checked-in symlink (it would dangle in test containers that do not
     mount /opt/dsh). Create it inside the running backend instead.
     """
+    node_modules = os.getenv("DSH_NODE_MODULES")
+    if node_modules:
+        # Android 独立包：引擎是扁平 node_modules，插件本身就在其中，
+        # ESM 从插件目录向上即可解析 @deepseek-ai/*，无需再建软链。
+        return Path(node_modules).is_dir()
     plugin = Path(backend_dir) / "app" / "dsh_plugins" / "sdk-server-lilune"
     # Do not resolve dsh_bin: the installed `bin/dsh` is itself a symlink into
     # lib/node_modules, and resolving it hides the version root we need.

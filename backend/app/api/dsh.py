@@ -751,6 +751,9 @@ def _resolve_dsh_bin():
     带路径分隔符的直接查可执行位，否则按 PATH 搜裸名。
     """
     if os.sep in DSH_BIN:
+        if os.getenv("DSH_NODE_BIN"):
+            # Android 独立包：DSH_BIN 是 dsh 的 JS 入口，由 DSH_NODE_BIN 执行。
+            return DSH_BIN if os.path.isfile(DSH_BIN) else None
         return DSH_BIN if os.access(DSH_BIN, os.X_OK) else None
     return shutil.which(DSH_BIN)
 
@@ -957,7 +960,7 @@ def _run_headless_legacy(message, session_id=None, model=None):
     if not _resolve_dsh_bin():
         raise FileNotFoundError(f"dsh binary not found: {DSH_BIN}")
     key = _sync_dsh_credentials()
-    cmd = [DSH_BIN, "headless"]
+    cmd = dsh_runtime.dsh_command(DSH_BIN) + ["headless"]
     mp = _agent_model_patch(override=model)
     if mp:
         cmd += ["--patch", str(mp)]
@@ -1613,7 +1616,7 @@ def _exec_dsh_legacy(msg, sid, run):
     if not _resolve_dsh_bin():
         raise FileNotFoundError(f"dsh binary not found: {DSH_BIN}")
     key = _sync_dsh_credentials()
-    cmd = [DSH_BIN, "headless"]
+    cmd = dsh_runtime.dsh_command(DSH_BIN) + ["headless"]
     mp = _agent_model_patch(override=run.get("model"))
     if mp:
         cmd += ["--patch", str(mp)]
