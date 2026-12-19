@@ -111,9 +111,9 @@
           <b>{{ currentTitle || '新对话' }}</b>
         </div>
         <span class="head-spacer" />
-        <button ref="deskToggleRef" class="head-action desk-toggle" type="button" aria-controls="agent-desk-panel" @click="openDesk()">
+        <button ref="deskToggleRef" class="head-action desk-toggle" type="button" aria-controls="agent-desk-panel" title="莉露恩与产物" @click="openDesk()">
           <el-icon><User /></el-icon>
-          莉露恩
+          <span class="head-action-label">莉露恩</span>
         </button>
         <button v-if="curKey" class="head-action rename-action" type="button" @click="renameCurrent">重命名</button>
         <button v-if="projectName && !OFFLINE" class="head-action" type="button" @click="openArtifacts" title="浏览最近项目的产物，不进入 Agent 上下文">
@@ -2797,7 +2797,7 @@ async function loadCapabilityCounts() {
 onMounted(async () => {
   viewEpoch += 1
   leavingView = false
-  mobileMedia = window.matchMedia('(max-width: 760px)')
+  mobileMedia = window.matchMedia('(max-width: 760px), (max-width: 960px) and (max-height: 500px)')
   syncMobile()
   mobileMedia.addEventListener('change', syncMobile)
   deskMedia = window.matchMedia('(min-width: 1281px)')
@@ -3981,7 +3981,7 @@ onBeforeUnmount(() => {
   .composer-shell { padding: 8px 22px 14px; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 500px) {
   .agent-home {
     display: block;
     height: 100vh;
@@ -4038,15 +4038,20 @@ onBeforeUnmount(() => {
     background: transparent;
     color: var(--at-muted);
   }
-  .chat-head { min-height: 58px; padding: 8px 12px; gap: 8px; }
+  .chat-head { min-height: 54px; padding: 7px 10px; gap: 6px; }
+  .side-toggle { width: 36px; height: 36px; flex-basis: 36px; }
+  .chat-kicker { font-size: 7px; letter-spacing: .07em; white-space: nowrap; }
   .chat-ident { flex: 1; min-width: 0; }
-  .chat-ident b { max-width: none; font-size: 15px; }
+  .chat-ident b { max-width: none; font-size: 14.5px; }
   .head-spacer { display: none; }
-  .head-action { min-height: 40px; padding: 4px 6px; font-size: 10px; }
+  .head-action { min-height: 36px; padding: 4px 5px; font-size: 10px; white-space: nowrap; }
   .head-action.rename-action, .head-action.clear-action { display: none; }
-  .chat-column { padding: 22px 16px 12px; }
+  .desk-toggle { width: 34px; padding: 0; justify-content: center; }
+  .desk-toggle .head-action-label { display: none; }
+  .desk-toggle .el-icon { font-size: 15px; }
+  .chat-column { padding: 22px 14px 12px; }
   .agent-result-dock { max-height: 38vh; padding: 6px 12px 8px; }
-  .composer-shell { padding: 8px 12px max(10px, env(safe-area-inset-bottom)); }
+  .composer-shell { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
   .agent-row { gap: 9px; }
   .agent-mark { flex-basis: 45px; }
   .user-bubble { max-width: 84%; padding: 10px 12px; }
@@ -4068,11 +4073,18 @@ onBeforeUnmount(() => {
     font-size: 16px;
     line-height: 1.6;
   }
-  .composer-bar { min-height: 46px; padding: 4px 6px 7px 8px; }
-  .tool-btn { width: 40px; height: 40px; }
-  .manage-chip { height: 36px; padding: 0 9px; font-size: 11px; }
-  .composer-hint { font-size: 9.5px; }
-  .stop-btn, .send-btn { min-height: 38px; padding: 8px 12px; font-size: 11.5px; }
+  .composer-bar { min-height: 40px; gap: 4px; padding: 4px 4px 6px; flex-wrap: nowrap; }
+  .composer-tools { gap: 0; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+  .tool-btn { width: 32px; height: 32px; flex: 0 0 32px; }
+  .tool-btn .el-icon { font-size: 15px; }
+  .composer-tools :deep(.agent-effort-chip) { height: 32px; margin-left: 1px; padding: 0 7px; gap: 3px; font-size: 10px; flex: 0 0 auto; }
+  .composer-tools :deep(.agent-effort-chip > span) { display: none; }
+  .composer-tools :deep(.agent-effort-chip b) { font-size: 9.5px; }
+  .manage-chip { height: 32px; margin-left: 1px; padding: 0 7px; gap: 3px; font-size: 10px; white-space: nowrap; flex: 0 0 auto; }
+  .manage-chip em { font-size: 8.5px; }
+  .composer-hint { margin-left: 4px; font-size: 9px; white-space: nowrap; }
+  .composer-send { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; }
+  .stop-btn, .send-btn { min-height: 34px; padding: 6px 9px; font-size: 11px; white-space: nowrap; }
   .composer-foot { margin-top: 6px; font-size: 9px; }
   .pending-chip button { width: 24px; height: 24px; }
   .approval-card { flex-wrap: wrap; gap: 10px; }

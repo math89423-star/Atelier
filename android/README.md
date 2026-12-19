@@ -1,4 +1,4 @@
-# Atelier Android 独立版（APK 内置 Flask + dsh 引擎）
+# Atelier Android 独立版 1.0.0（APK 内置 Flask + dsh 引擎）
 
 APK 自带前端、Python/Flask 后端与 dsh 0.3.0-rc.4（Node 24.22.1 原生库），装上手机即可本地使用，不再依赖电脑上的 Atelier 后端。
 
@@ -8,8 +8,8 @@ APK 自带前端、Python/Flask 后端与 dsh 0.3.0-rc.4（Node 24.22.1 原生�
 # 前端产物（已生成可跳过）
 cd frontend && npm ci && npm run build && cd ..
 
-# 构建完整 APK（Gradle + Chaquopy；产物 android/Atelier.apk，v1+v2+v3 签名）
-bash android/build.sh
+# 构建完整 APK（Gradle + Chaquopy；产物 android/Atelier-1.0.0.apk，v1+v2+v3 签名）
+bash android/build.sh   # → android/Atelier-<versionName>.apk
 ```
 
 `android/full/build.sh` 使用的构建期资源（均 gitignore，不入库）：
@@ -49,7 +49,8 @@ WebView
 
 ## 已装旧版 / 边界
 
-- 之前装过远程薄壳版（同包名、同 debug keystore、versionCode 3）可直接覆盖升级；旧版设置页填的后端地址不再使用
+- 当前版本 `versionName 1.0.0` / `versionCode 5`；之前装过远程薄壳版（versionCode 3）、内置版 0.3.0（versionCode 4）同包名同 debug keystore，可直接覆盖升级；旧版设置页填的后端地址不再使用
+- 自适应：360px 起流体间距/字号（`clamp()`），宽度 320–1920 多档验证无横向溢出；手机横屏 Agent 切为全宽抽屉布局；Android 15 edge-to-edge 由 `MainActivity` 处理状态栏/导航栏/刘海/输入法 inset
 - 仅 arm64-v8a、Android 10（API 29）及以上；debug keystore 仅自测，正式分发前换 release keystore
 - 不内置 MySQL（本机使用 SQLite）、ffmpeg、L-Port；视频抽帧等依赖 ffmpeg 的功能降级，模型仍走网络 API
 - 旧的远程薄壳构建脚本保留为 `android/build-thin.sh`（aapt2+javac+d8，把 `/api` 反代到电脑 `:5001`）

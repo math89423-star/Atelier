@@ -175,11 +175,16 @@ const settings = useSettingsStore()
 const route = useRoute()
 const router = useRouter()
 const isMobileViewport = ref(false)
+const isCompactViewport = ref(false)
 const mobileNavOpen = ref(false)
 watch(() => route.fullPath, () => { mobileNavOpen.value = false })
 let mobileMq: MediaQueryList | null = null
+let compactMq: MediaQueryList | null = null
 function syncMobileViewport(event?: MediaQueryListEvent) {
   isMobileViewport.value = event ? event.matches : !!mobileMq?.matches
+}
+function syncCompactViewport(event?: MediaQueryListEvent) {
+  isCompactViewport.value = event ? event.matches : !!compactMq?.matches
 }
 function goAgent() {
   router.push('/agent')
@@ -235,6 +240,8 @@ function episodeOptionLabel(e: any) {
   const title = e.title && e.title !== e.id ? ` · ${e.title}` : ''
   const count = typeof e.shot_count === 'number' ? ` · ${e.shot_count}镜` : ''
   const scope = e.unassigned ? '（未归属）' : ''
+  // 窄屏选集框只有一百多像素：省掉镜数，保留集号/标题/归属提示。
+  if (isCompactViewport.value) return `${e.id}${title}${scope}`
   return `${e.id}${title}${count}${scope}`
 }
 function apiError(e: any, fallback: string) {
@@ -562,6 +569,9 @@ onMounted(async () => {
   mobileMq = window.matchMedia('(max-width: 900px)')
   syncMobileViewport()
   mobileMq.addEventListener('change', syncMobileViewport)
+  compactMq = window.matchMedia('(max-width: 560px)')
+  syncCompactViewport()
+  compactMq.addEventListener('change', syncCompactViewport)
   try { settings.apply() } catch {}
   store.leftCollapsed = settings.settings.leftCollapsed
   store.rightCollapsed = settings.settings.rightCollapsed
@@ -579,6 +589,7 @@ onMounted(async () => {
 })
 onUnmounted(() => {
   mobileMq?.removeEventListener('change', syncMobileViewport)
+  compactMq?.removeEventListener('change', syncCompactViewport)
 })
 </script>
 <style>
@@ -587,8 +598,8 @@ html,body,#app{height:100%;margin:0;overflow:hidden}
 .shell{display:flex;height:100vh;max-height:100vh;overflow:hidden;background:var(--suli-bg)}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .topbar{
-  margin:10px 18px 0;
-  padding:0 16px;
+  margin:clamp(6px,1vw,10px) clamp(8px,1.6vw,18px) 0;
+  padding:0 clamp(8px,1.4vw,16px);
   height:58px;
   display:flex;
   align-items:center;
@@ -705,7 +716,7 @@ html,body,#app{height:100%;margin:0;overflow:hidden}
 .topbar-studio .page-ident .page-name{color:#fff}
 .topbar-studio .page-code{color:var(--studio-pink-2);border-color:rgba(255,95,159,.24);background:rgba(255,95,159,.07)}
 .page-quickref{display:none}
-.center{flex:1;padding:12px 18px 18px;overflow:auto}
+.center{flex:1;padding:12px clamp(10px,2vw,18px) max(18px,env(safe-area-inset-bottom));overflow:auto}
 html body .center.center-immersive{padding:0;overflow:hidden}
 .rail{width:42px;display:flex;align-items:flex-start;justify-content:center;padding-top:12px;flex:0 0 42px;gap:10px;flex-direction:column}
 .rail-tag{writing-mode:vertical-rl;letter-spacing:.18em;font-size:10px;font-weight:800;color:var(--suli-primary);opacity:.75;user-select:none}
@@ -827,7 +838,7 @@ html body .center.center-immersive{padding:0;overflow:hidden}
     -webkit-overflow-scrolling:touch;
     position:relative;
     z-index:21;
-    padding:8px 10px calc(16px + env(safe-area-inset-bottom));
+    padding:8px clamp(8px,2.5vw,12px) calc(16px + env(safe-area-inset-bottom));
   }
   html body .center.center-immersive{padding:0;overflow:hidden}
   .rail{display:none}
@@ -870,14 +881,27 @@ html body .center.center-immersive{padding:0;overflow:hidden}
   .el-overlay-dialog{overflow:auto}
 }
 @media (max-width:560px){
-  .page-ident{width:100%}
-  .ctx-wrap{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);width:100%;flex:1 1 100%;justify-content:stretch;gap:8px}
-  .ctx-group{flex:none;width:100%;min-width:0}
-  .ctx-project{flex:1 1 auto;min-width:0;max-width:none}
-  .ctx-project-name{max-width:none}
+  .topbar{margin:6px 8px 0;padding:0 8px}
+  .topbar-row{padding:6px 0;gap:6px}
+  .page-ident{width:100%;gap:8px}
+  .page-code{font-size:9px;padding:3px 6px}
+  .page-name{font-size:16px}
+  .mobile-nav-inline{width:32px;height:32px;flex:0 0 32px}
+  .page-quickref{height:32px;padding:0 7px}
+  .ctx-wrap{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);width:100%;flex:1 1 100%;justify-content:stretch;gap:6px}
+  .ctx-group{flex:none;width:100%;min-width:0;gap:4px}
+  .ctx-project{flex:1 1 auto;min-width:0;max-width:none;height:32px;padding:0 8px}
+  .ctx-project-name{max-width:none;font-size:12px}
   .ctx-project-lobby{display:none}
   .top-sel-project,.top-sel-episode{width:100%;min-width:0;flex:1 1 auto}
+  .top-sel-episode .el-select__wrapper{min-height:32px;padding:0 6px}
   .studio-project-pill{max-width:none;width:100%;box-sizing:border-box}
-  .more-btn{width:36px;min-height:36px}
+  .more-btn{width:32px;height:32px;min-height:32px;flex:0 0 32px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .topbar{margin-top:4px}
+  .center{padding-top:6px;padding-bottom:10px}
+  .el-dialog{margin-top:8px !important;max-height:calc(100dvh - 16px) !important}
+  .el-message-box{max-height:calc(100dvh - 24px);overflow:auto}
 }
 </style>

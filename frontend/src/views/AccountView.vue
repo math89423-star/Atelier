@@ -76,33 +76,35 @@
           </div>
         </div>
 
-        <el-table :data="users" size="small" class="user-table">
-          <el-table-column prop="username" label="用户名" min-width="140" />
-          <el-table-column label="角色" width="110">
-            <template #default="{ row }">
-              <el-tag size="small" :type="row.role === 'admin' ? 'danger' : 'info'">
-                {{ row.role === 'admin' ? '管理员' : '成员' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" width="90">
-            <template #default="{ row }">
-              <span :class="row.disabled ? 'state-off' : 'state-on'">{{ row.disabled ? '停用' : '正常' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" min-width="260">
-            <template #default="{ row }">
-              <el-button link type="primary" @click="toggleUser(row)">{{ row.disabled ? '启用' : '停用' }}</el-button>
-              <el-button link type="primary" @click="resetPassword(row)">重置密码</el-button>
-              <el-button v-if="row.id !== auth.user?.id" link type="danger" @click="removeUser(row)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div class="table-scroll">
+          <el-table :data="users" size="small" class="user-table">
+            <el-table-column prop="username" label="用户名" min-width="140" />
+            <el-table-column label="角色" width="110">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.role === 'admin' ? 'danger' : 'info'">
+                  {{ row.role === 'admin' ? '管理员' : '成员' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="90">
+              <template #default="{ row }">
+                <span :class="row.disabled ? 'state-off' : 'state-on'">{{ row.disabled ? '停用' : '正常' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" min-width="260">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="toggleUser(row)">{{ row.disabled ? '启用' : '停用' }}</el-button>
+                <el-button link type="primary" @click="resetPassword(row)">重置密码</el-button>
+                <el-button v-if="row.id !== auth.user?.id" link type="danger" @click="removeUser(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
 
         <div class="create-user">
           <div class="create-title">直接创建账号</div>
           <el-input v-model="newUser.username" placeholder="用户名" class="create-input" />
-          <el-input v-model="newUser.password" placeholder="初始密码（至少 8 位）" class="create-input" show-password />
+          <el-input v-model="newUser.password" placeholder="初始密码（≥8位）" class="create-input" show-password />
           <el-select v-model="newUser.role" class="create-role">
             <el-option label="成员" value="member" />
             <el-option label="管理员" value="admin" />
@@ -274,7 +276,24 @@ onMounted(async () => {
 .invite-strip { margin-bottom: 12px; display: grid; gap: 6px; }
 .invite-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.035); font-size: 12px; color: rgba(255, 255, 255, 0.55); }
 .invite-row code { color: #ff9ac2; font-size: 12px; }
+.table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .user-table { --el-table-bg-color: transparent; --el-table-tr-bg-color: transparent; --el-table-header-bg-color: rgba(255, 255, 255, 0.03); --el-table-border-color: rgba(255, 255, 255, 0.07); --el-table-text-color: rgba(255, 255, 255, 0.72); --el-table-header-text-color: rgba(255, 255, 255, 0.42); }
+.account-page :deep(.el-card) { --el-card-bg-color: transparent; }
+.account-page :deep(.el-card__header) { border-bottom-color: rgba(255, 255, 255, 0.08); }
+.account-page :deep(.el-input__wrapper),
+.account-page :deep(.el-select__wrapper) { background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset; }
+.account-page :deep(.el-select__wrapper.is-focused) { background: rgba(255, 255, 255, 0.09); box-shadow: 0 0 0 1px rgba(255, 125, 174, 0.6) inset; }
+.account-page :deep(.el-select__selected-item),
+.account-page :deep(.el-select__placeholder.is-transparent) { color: #fff; }
+.account-page :deep(.el-select__caret) { color: rgba(255, 255, 255, 0.45); }
+.account-page :deep(.el-input__wrapper.is-focus) { background: rgba(255, 255, 255, 0.09); box-shadow: 0 0 0 1px rgba(255, 125, 174, 0.6) inset; }
+.account-page :deep(.el-input__inner) { color: #fff; -webkit-text-fill-color: #fff; caret-color: #fff; }
+.account-page :deep(.el-input__inner::placeholder) { color: rgba(255, 255, 255, 0.32); }
+.account-page :deep(.el-input__suffix .el-icon) { color: rgba(255, 255, 255, 0.45); }
+.account-page .head-actions :deep(.el-button),
+.account-page :deep(.el-card__header .el-button:not(.el-button--primary)) { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); color: #fff; }
+.account-page .head-actions :deep(.el-button:hover),
+.account-page :deep(.el-card__header .el-button:not(.el-button--primary):hover) { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
 .state-on { color: #7ee2a8; }
 .state-off { color: #ff8b8b; }
 .create-user { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -283,7 +302,19 @@ onMounted(async () => {
 .create-role { width: 110px; }
 @media (max-width: 860px) {
   .account-grid { grid-template-columns: 1fr; }
-  .account-page { padding: 18px 14px 50px; }
+  .account-page { padding: 18px clamp(12px, 3.4vw, 16px) calc(50px + env(safe-area-inset-bottom)); }
   .account-head { flex-direction: column; }
+  .head-actions { width: 100%; flex-wrap: wrap; }
+  .head-actions .el-button { flex: 1 1 auto; margin-left: 0; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-actions { width: 100%; flex-wrap: wrap; }
+  .panel-actions .el-button { flex: 1 1 auto; margin-left: 0; }
+  .invite-row { flex-wrap: wrap; row-gap: 4px; }
+  .create-input { width: 100%; flex: 1 1 140px; }
+  .create-role { flex: 0 0 110px; }
+  .create-user .el-button { flex: 1 1 auto; }
+  .account-page :deep(.el-card__header) { padding: 12px; }
+  .account-page :deep(.el-card__body) { padding: 14px 12px; }
+  .user-table { min-width: 560px; }
 }
 </style>

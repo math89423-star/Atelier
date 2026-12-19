@@ -63,6 +63,8 @@ PY
   "$BUILD_TOOLS/zipalign" -f 4 app-with-dex.apk app-aligned.apk
 )
 
+VERSION="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$ROOT/AndroidManifest.xml" | head -1)"
+VERSION="${VERSION:-1.0.0}"
 KEYSTORE="$ROOT/atelier-debug.keystore"
 if [[ ! -f "$KEYSTORE" ]]; then
   keytool -genkeypair \
@@ -80,10 +82,10 @@ fi
   --ks "$KEYSTORE" \
   --ks-pass pass:atelier \
   --key-pass pass:atelier \
-  --out "$ROOT/Atelier.apk" \
+  --out "$ROOT/Atelier-${VERSION}-thin.apk" \
   "$ROOT/build/app-aligned.apk"
 
-"$BUILD_TOOLS/apksigner" verify --print-certs "$ROOT/Atelier.apk"
+"$BUILD_TOOLS/apksigner" verify --print-certs "$ROOT/Atelier-${VERSION}-thin.apk"
 echo "--- badging ---"
-"$BUILD_TOOLS/aapt2" dump badging "$ROOT/Atelier.apk" | head -8
-echo "apk: $ROOT/Atelier.apk"
+"$BUILD_TOOLS/aapt2" dump badging "$ROOT/Atelier-${VERSION}-thin.apk" | head -8
+echo "apk: $ROOT/Atelier-${VERSION}-thin.apk"

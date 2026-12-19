@@ -3,3 +3,5 @@ assets/
 atelier-debug.keystore
 Atelier.apk
 Atelier.apk.idsig
+Atelier-*.apk
+Atelier-*.apk.idsig

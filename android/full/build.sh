@@ -5,7 +5,7 @@
 #   frontend/dist/                        前端构建产物
 #   android/full/.work/{engine,backend,dsh-home}.zip
 #   android/full/app/src/main/jniLibs/arm64-v8a/  （缺省时从 DSH-Android 复制）
-# 产物：android/Atelier.apk（v1+v2+v3 签名）。
+# 产物：android/Atelier-<versionName>.apk（如 Atelier-1.0.0.apk，v1+v2+v3 签名）。
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -49,10 +49,13 @@ if [ ! -f "$KS" ]; then
 fi
 TMP_ALIGNED="${TMPDIR:-/tmp}/atelier-full-aligned.apk"
 "$BT/zipalign" -f 4 "$HERE/app/build/outputs/apk/debug/app-debug.apk" "$TMP_ALIGNED"
+VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "$HERE/app/build.gradle.kts" | head -1)"
+[ -n "$VERSION" ] || { echo "无法读取 versionName" >&2; exit 1; }
+OUT="$ROOT/android/Atelier-${VERSION}.apk"
 "$BT/apksigner" sign \
   --ks "$KS" --ks-pass pass:atelier --key-pass pass:atelier --ks-key-alias atelier \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-  --out "$ROOT/android/Atelier.apk" "$TMP_ALIGNED"
-"$BT/apksigner" verify --print-certs "$ROOT/android/Atelier.apk" >/dev/null
-echo "apk: $ROOT/android/Atelier.apk ($(du -h "$ROOT/android/Atelier.apk" | cut -f1))"
-sha256sum "$ROOT/android/Atelier.apk"
+  --out "$OUT" "$TMP_ALIGNED"
+"$BT/apksigner" verify --print-certs "$OUT" >/dev/null
+echo "apk: $OUT ($(du -h "$OUT" | cut -f1))"
+sha256sum "$OUT"

@@ -5,7 +5,7 @@
     <!-- 模型 -->
     <div class="suli-card rel" style="padding:16px;margin-bottom:14px">
       <div v-if="mloading" class="wait-veil"><LoadingSpinner text="加载中…" /></div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div class="settings-head" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <h3 style="margin:0">模型</h3>
         <el-tag size="small" :type="app.health ? 'success' : 'warning'">{{ app.health ? '后端已接通' : '后端未接通' }}</el-tag>
         <span style="flex:1" />
@@ -222,6 +222,7 @@
     <div class="suli-card" style="padding:16px;margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div>
         <h3 style="margin:0">数据与关于</h3>
+        <span class="about-ver mono">Atelier v{{ appVersion }}</span>
       </div>
       <span style="flex:1" />
       <el-popconfirm title="恢复全部默认设置？" @confirm="onReset">
@@ -232,6 +233,8 @@
 </template>
 
 <script setup lang="ts">
+
+const appVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useSettingsStore, ACCENT_PRESETS } from '../stores/settings'
@@ -388,12 +391,18 @@ onMounted(async () => {
 /* 整页排版：页面向下撑满，卡片栅格吃掉剩余高度（矮窗不收缩，交给整页滚动） */
 .settings-page{min-height:100%;display:flex;flex-direction:column}
 .settings-page .suli-grid-3{flex:1 0 auto;min-height:0}
+.about-ver{display:inline-block;margin-top:3px;color:var(--at-muted);font-size:10px;letter-spacing:.06em}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
 @media (max-width: 900px) {
   .suli-grid-3{grid-template-columns:1fr !important}
 }
 @media (max-width: 560px) {
-  .settings-page{padding:12px 10px 20px !important}
+  .settings-page{padding:10px 10px 20px !important}
+  .settings-head{gap:5px !important}
+  .settings-head h3{font-size:16px}
+  .settings-head .el-tag{height:22px;padding:0 6px;font-size:10px}
+  .settings-head .el-button{padding:7px 8px;font-size:11px;white-space:nowrap}
+  .settings-head .el-button + .el-button{margin-left:0}
   .settings-page :deep(.el-form-item){
     display:block;
     margin-bottom:12px;

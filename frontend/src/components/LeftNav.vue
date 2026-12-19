@@ -68,7 +68,7 @@ const store = useAppStore()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
-const appVersion = import.meta.env.VITE_APP_VERSION || 'dev'
+const appVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
 const props = defineProps<{ showAgentShortcut?: boolean; mobileOpen?: boolean }>()
 const emit = defineEmits<{ (event: 'open-agent'): void; (event: 'close'): void }>()
 const navScroll = ref<HTMLElement | null>(null)

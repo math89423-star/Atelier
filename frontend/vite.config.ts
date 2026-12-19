@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import pkg from './package.json'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
@@ -24,5 +25,6 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
   },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { rollupOptions: { output: { manualChunks: { vendor: ['vue', 'vue-router', 'pinia', 'axios'] } } } },
 })
